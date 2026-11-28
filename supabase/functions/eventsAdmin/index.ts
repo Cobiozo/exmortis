@@ -1,4 +1,5 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
+import { cancelRegTicket, regTicket } from "../_shared/tickets.ts";
 import { waitUntil } from "../_shared/shim.ts";
 import { runSql, escStr, textField, requireAdmin } from "../_shared/supabase.ts";
 import { getSetting, loadAppUrl } from "../_shared/settings.ts";
@@ -491,7 +492,8 @@ const handler = async function (req) {
       // Bilet z zapisu (darmowe stacjonarne): wypisanie anuluje, przywrócenie wydaje/przywraca.
       const r0 = upd?.[0];
       if (r0) {
-        const tk = await import("../_shared/tickets.ts");
+        // Import statyczny (29.11.2026) — dynamiczny mógł nie trafić do paczki wdrożenia.
+        const tk = { cancelRegTicket, regTicket };
         await (status === "Wypisany" ? tk.cancelRegTicket(base44, r0.id) : status === "Lista rezerwowa" ? Promise.resolve() : tk.regTicket(base44, r0.event_id, r0)).catch((e) => console.error("bilet zapisu:", e?.message));
       }
       return Response.json({ ok: true });
