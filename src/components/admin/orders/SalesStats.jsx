@@ -102,6 +102,27 @@ export default function SalesStats() {
               </div>
               <p className="text-sm text-foreground/65">Zwroty w okresie: <span className="font-mono blood-text">−{zl(ref)}</span> ({c.refunds_n || 0}){refPrev > 0 ? ` · poprzednio −${zl(refPrev)}` : ""}</p>
               <Daily rows={d.daily} days={d.days} />
+              {d.customers && (() => {
+                const k = d.customers;
+                const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+                return (
+                  <div>
+                    <p className="technical text-[9px] text-foreground/45 mb-2">POWRACAJĄCY KLIENCI (OD POCZĄTKU, BEZ TESTÓW)</p>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#3D3D3F]/40 border hairline">
+                      {[["Kupili drugi raz", `${k.repeat} z ${k.buyers}`, pct(k.repeat, k.buyers)],
+                        ["Czas do drugiego zakupu", k.days_to_second != null ? `${Math.round(k.days_to_second)} dni` : "—", "średnio"],
+                        ["Wartość klienta", zl(k.ltv), "średnio na osobę"],
+                        ["Subskrybenci, którzy kupili", `${k.subs_bought} z ${k.subs}`, pct(k.subs_bought, k.subs)]].map(([t, v, sub]) => (
+                        <div key={t} className="bg-[#0A0A0B] p-4">
+                          <p className="technical text-[9px] text-foreground/45">{t.toUpperCase()}</p>
+                          <p className="font-mono text-xl text-[#F5EFE1] mt-1.5 whitespace-nowrap">{v}</p>
+                          <p className="text-[11px] text-foreground/45 mt-1">{sub}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
               <div className="grid lg:grid-cols-2 gap-8">
                 <div>
                   <p className="technical text-[9px] text-foreground/45 mb-2">PRODUKTY (WARTOŚĆ WG CEN, PRZED RABATEM)</p>

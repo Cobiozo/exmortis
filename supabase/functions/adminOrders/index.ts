@@ -79,7 +79,16 @@ SELECT
     FROM public.waitlist w LEFT JOIN public.products p ON p.id::text = w.product_id::text GROUP BY 1) w) AS waitlist,
   (SELECT COALESCE(json_agg(s ORDER BY s.revenue DESC), '[]'::json) FROM (
     SELECT COALESCE(NULLIF(o.source, ''), 'nieznane') AS source, COUNT(*)::int AS orders, SUM(o.total)::float8 AS revenue
-    FROM o WHERE o.total > 0 GROUP BY 1) s) AS sources`;
+    FROM o WHERE o.total > 0 GROUP BY 1) s) AS sources,
+  -- Powracający klienci (od początku, bez testów): ilu kupiło drugi raz, po ilu dniach, wartość klienta, subskrybent → kupujący.
+  (SELECT json_build_object('buyers', COUNT(*)::int, 'repeat', COUNT(*) FILTER (WHERE c.n >= 2)::int,
+      'ltv', COALESCE(AVG(c.spent), 0)::float8, 'days_to_second', AVG(EXTRACT(EPOCH FROM (c.second - c.first)) / 86400) FILTER (WHERE c.second IS NOT NULL),
+      'subs', (SELECT COUNT(*)::int FROM public.subscribers s WHERE s.status = 'active' AND NOT public.exm_test_email(s.email)),
+      'subs_bought', (SELECT COUNT(*)::int FROM public.subscribers s WHERE s.status = 'active' AND NOT public.exm_test_email(s.email)
+        AND EXISTS (SELECT 1 FROM public.orders x WHERE lower(x.buyer_email) = lower(s.email) AND x.status = 'COMPLETED' AND COALESCE(x.total, 0) > 0 AND NOT public.exm_test_order(x))))
+    FROM (SELECT lower(x.buyer_email) AS e, COUNT(*) AS n, SUM(x.total) AS spent, MIN(x.created_date) AS first,
+            (array_agg(x.created_date ORDER BY x.created_date))[2] AS second
+          FROM public.orders x WHERE x.status = 'COMPLETED' AND COALESCE(x.total, 0) > 0 AND NOT public.exm_test_order(x) GROUP BY 1) c) AS customers`;
 
 // Zwroty w oknie czasu (bieżące i poprzednie) — jedna linia w statystykach sprzedaży.
 const RF_CUR = `, 'refunds', (SELECT COALESCE(SUM(r.amount), 0)::float8 FROM public.order_refunds r, win WHERE r.status = 'przyjety' AND r.created_at >= win.a),

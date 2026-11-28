@@ -39,7 +39,7 @@ export default function LessonsManager({ productId }) {
       <p className="text-xs text-foreground/50 leading-relaxed">
         Kupujący dostaje dostęp od razu po płatności (Moje konto → Moje produkty → Otwórz kurs). Widzi tylko lekcje oznaczone „Widoczna dla klientów”.
         Wideo: wklej adres filmu z własnego serwera (https, .mp4 lub .webm) i kliknij „Sprawdź odtwarzanie”. Filmy do 500 MB można też wgrać. Kolejność = pole z numerem; „Moduł” grupuje lekcje w spisie.
-        Podgląd jak klient: nadaj sobie dostęp w „Klienci i dostępy”.
+        Podgląd jak klient: nadaj sobie dostęp w „Osoby i klienci” → karta osoby.
       </p>
       {!lessons ? <SkeletonList rows={3} /> : lessons.length === 0 && (
         <p className="text-sm text-foreground/50">Brak lekcji. Dodaj pierwszą i wgraj do niej wideo.</p>

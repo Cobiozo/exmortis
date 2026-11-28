@@ -66,7 +66,7 @@ export default function SecurityPanel() {
             })}
           </div>
         )}
-        <p className="text-xs text-foreground/40 mt-3">Blokada wstrzymuje odtwarzanie materiałów na koncie; zdejmiesz ją przyciskiem „Odblokuj" na liście powyżej. Odebranie dostępu do produktów: sekcja „Klienci i dostępy”.</p>
+        <p className="text-xs text-foreground/40 mt-3">Blokada wstrzymuje odtwarzanie materiałów na koncie; zdejmiesz ją przyciskiem „Odblokuj" na liście powyżej. Odebranie dostępu do produktów: sekcja „Osoby i klienci” → karta osoby.</p>
       </section>
     </div>
   );

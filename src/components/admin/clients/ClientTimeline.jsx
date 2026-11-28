@@ -9,6 +9,37 @@ const day = (d) => (d ? new Date(d).toLocaleDateString("pl-PL", { day: "numeric"
 const ORDER = { COMPLETED: "opłacone", CANCELED: "anulowane", PENDING: "oczekuje", NEW: "oczekuje", FAILED: "nieudane", FREE: "darmowe" };
 const SUB = { active: "zapisana/y", pending: "czeka na potwierdzenie", unsubscribed: "wypisana/y" };
 
+// Zgody (28.11.2026): rejestr zgód z kasy, formularzy i newslettera — rodzaj, data, wersja dokumentu, wycofanie.
+const CONSENT = {
+  newsletter: "Newsletter (Listy Powrotu)", regulamin: "Regulamin sklepu", tresci_cyfrowe: "Dostęp do treści cyfrowych przed upływem 14 dni",
+  usluga: "Rozpoczęcie usługi przed upływem 14 dni", konto: "Założenie konta", umowa_powrot: "Umowa POWRÓT", wydarzenie: "Zapis na wydarzenie",
+};
+function Consents({ list, subscriber }) {
+  // Najnowsza zgoda każdego rodzaju na górze; pełna historia rozwijana.
+  const latest = [];
+  const seen = new Set();
+  for (const c of list) { if (!seen.has(c.kind)) { seen.add(c.kind); latest.push(c); } }
+  return (
+    <div className="border hairline p-4 space-y-2">
+      <p className="technical text-[10px] gold-text">ZGODY</p>
+      {!latest.length ? <p className="text-sm text-foreground/50">Brak zapisanych zgód.</p> : (
+        <ul className="space-y-1.5 text-sm">
+          {latest.map((c) => (
+            <li key={c.kind} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
+              <span className={c.withdrawn_at ? "text-foreground/45 line-through" : "text-foreground/85"}>{CONSENT[c.kind] || c.kind}</span>
+              <span className="text-xs text-foreground/50">
+                {c.withdrawn_at ? `wycofana ${day(c.withdrawn_at)}` : `udzielona ${day(c.at)}`}{c.version ? ` · wersja ${c.version}` : ""}{c.source ? ` · ${c.source}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {subscriber && <p className="text-xs text-foreground/45">Newsletter teraz: {SUB[subscriber.status] || subscriber.status}{subscriber.confirmed_at ? ` · potwierdzony ${day(subscriber.confirmed_at)}` : ""}.</p>}
+      {list.length > latest.length && <p className="text-[11px] text-foreground/40">Wszystkich wpisów: {list.length} (pokazuję najnowszy każdego rodzaju). Pełny wykaz: Dane osoby (RODO).</p>}
+    </div>
+  );
+}
+
 export default function ClientTimeline({ email }) {
   const [d, setD] = useState(null);
   const [note, setNote] = useState("");
@@ -91,6 +122,8 @@ export default function ClientTimeline({ email }) {
           placeholder="Np. poznaliśmy się na Wieczorze powrotu, chce mentoringu od stycznia"
           className="w-full bg-[#0A0A0B] border hairline px-3 py-2 text-sm focus:border-[#C9A24A] focus:outline-none" />
       </div>
+
+      <Consents list={d.consents || []} subscriber={d.subscriber} />
 
       <div>
         <p className="technical text-[10px] gold-text mb-3">HISTORIA OSOBY</p>

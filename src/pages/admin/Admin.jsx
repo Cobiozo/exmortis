@@ -75,7 +75,7 @@ const SECTIONS = {
   podcast: ["Głos — podcast i muzyka", () => <Navigate to="/admin/glos?widok=podcast" replace />],
   obok: ["Obok", () => <C.obok />],
   rozdroza: ["Rozdroża", () => <C.rozdroza />],
-  klienci: ["Klienci i dostępy", () => <C.klienci />],
+  klienci: ["Osoby i klienci", () => <C.klienci />],
   biblioteka: ["Biblioteka", () => <C.biblioteka />],
   grupy: ["Grupy", () => <C.grupy />],
   // Sekcje modułu biblioteki i wiadomości — wyłącznie dla roli „admin".

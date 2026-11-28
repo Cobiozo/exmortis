@@ -11,7 +11,7 @@ export const NAV_GROUPS = [
   // Układ według codziennej pracy (28.11.2026): klienci → sprzedaż → praca indywidualna i spotkania → treści → wyniki → ustawienia.
   ["Klienci", [
     { key: "skrzynka", label: "Skrzynka", icon: Inbox },
-    { key: "klienci", label: "Klienci i dostępy", icon: Users },
+    { key: "klienci", label: "Osoby i klienci", icon: Users },
     { key: "kontakty", label: "Baza kontaktów", icon: Contact },
     { key: "newsletter", label: "Newsletter", icon: Newspaper },
     { key: "wiadomosci", label: "Wiadomości w koncie", icon: Mail, lib: true },

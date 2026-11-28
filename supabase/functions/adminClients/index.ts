@@ -6,6 +6,46 @@ import { expandBundles } from "../_shared/bundles.ts";
 import { sendMail } from "../_shared/smtp.ts";
 import { APP_URL } from "../_shared/settings.ts";
 
+// Osoby (28.11.2026): jedna lista e-maili ze wszystkich źródeł — konto, zamówienia, newsletter, spotkania, POWRÓT,
+// Rozmowa na progu, wiadomości, dostępy — z sumą zakupów, produktami, tagami i datami. Bez treści i danych wrażliwych.
+const PEOPLE_SQL = `WITH
+paid AS (SELECT o.* FROM public.orders o WHERE o.status = 'COMPLETED' AND COALESCE(o.total, 0) > 0 AND NOT public.exm_test_order(o)),
+ord AS (SELECT lower(o.buyer_email) AS e, MAX(o.buyer_name) AS name, COUNT(*)::int AS n, SUM(o.total)::float8 AS spent,
+          MIN(o.created_date) AS first_paid, MAX(o.created_date) AS last_paid FROM paid o GROUP BY 1),
+anyord AS (SELECT lower(buyer_email) AS e, MAX(buyer_name) AS name, MIN(created_date) AS first, MAX(created_date) AS last,
+          COUNT(*) FILTER (WHERE status = 'COMPLETED' AND COALESCE(total, 0) = 0)::int AS free FROM public.orders GROUP BY 1),
+acc AS (SELECT lower(data->>'email') AS e, MAX(data->>'full_name') AS name, MIN(created_date) AS first FROM public.exm_user GROUP BY 1),
+sub AS (SELECT lower(email) AS e, MAX(name) AS name, MAX(status) AS status, MIN(created_date) AS first FROM public.subscribers GROUP BY 1),
+reg AS (SELECT lower(email) AS e, MAX(first_name) AS name, COUNT(*)::int AS n, MIN(created_at) AS first, MAX(created_at) AS last FROM public.registrations GROUP BY 1),
+pw AS (SELECT lower(email) AS e, MAX(full_name) AS name, MIN(created_date) AS first, MAX(created_date) AS last FROM public.powrot_applications GROUP BY 1),
+pr AS (SELECT lower(email) AS e, MAX(full_name) AS name, MIN(created_date) AS first, MAX(created_date) AS last FROM public.prog_applications GROUP BY 1),
+cm AS (SELECT lower(email) AS e, MAX(name) AS name, MIN(created_date) AS first, MAX(created_date) AS last FROM public.contact_messages GROUP BY 1),
+ax AS (SELECT lower(a.data->>'user_email') AS e, array_agg(DISTINCT a.data->>'product_id') AS products,
+          MIN((a.data->>'valid_until')::timestamptz) FILTER (WHERE COALESCE(a.data->>'valid_until', '') <> '' AND (a.data->>'valid_until')::timestamptz > now()) AS expires
+        FROM public.exm_access a WHERE COALESCE((a.data->>'revoked')::boolean, false) = false AND COALESCE((a.data->>'is_sample')::boolean, false) = false
+          AND (COALESCE(a.data->>'valid_until', '') = '' OR (a.data->>'valid_until')::timestamptz > now()) GROUP BY 1),
+bought AS (SELECT lower(o.buyer_email) AS e, array_agg(DISTINCT it->>'product_id') AS products FROM paid o,
+          jsonb_array_elements(CASE WHEN jsonb_typeof(o.items::jsonb) = 'array' THEN o.items::jsonb ELSE '[]'::jsonb END) it WHERE it->>'product_id' IS NOT NULL GROUP BY 1),
+nt AS (SELECT lower(email) AS e, tags, (COALESCE(note, '') <> '') AS has_note FROM public.client_notes),
+emails AS (SELECT e FROM anyord UNION SELECT e FROM acc UNION SELECT e FROM sub UNION SELECT e FROM reg UNION SELECT e FROM pw UNION SELECT e FROM pr UNION SELECT e FROM cm UNION SELECT e FROM ax)
+SELECT m.e AS email,
+  COALESCE(NULLIF(acc.name, ''), NULLIF(ord.name, ''), NULLIF(anyord.name, ''), NULLIF(sub.name, ''), NULLIF(pw.name, ''), NULLIF(pr.name, ''), NULLIF(cm.name, ''), NULLIF(reg.name, '')) AS name,
+  public.exm_test_email(m.e) AS test,
+  acc.e IS NOT NULL AS konto, sub.status AS newsletter, COALESCE(reg.n, 0) AS spotkania, pw.e IS NOT NULL AS powrot, pr.e IS NOT NULL AS rozmowa, cm.e IS NOT NULL AS wiadomosc,
+  COALESCE(ord.n, 0) AS zakupy, COALESCE(ord.spent, 0)::float8 AS wydal, COALESCE(anyord.free, 0) AS pobrania,
+  ord.first_paid, ord.last_paid, ax.expires AS dostep_do,
+  COALESCE((SELECT array_agg(DISTINCT x) FROM unnest(COALESCE(ax.products, '{}') || COALESCE(bought.products, '{}')) x WHERE x IS NOT NULL), '{}') AS produkty,
+  COALESCE(nt.tags, '{}') AS tagi, COALESCE(nt.has_note, false) AS notatka,
+  LEAST(acc.first, sub.first, reg.first, pw.first, pr.first, cm.first, anyord.first) AS od,
+  GREATEST(anyord.last, reg.last, pw.last, pr.last, cm.last, sub.first, acc.first) AS ostatnio
+FROM emails m
+LEFT JOIN ord ON ord.e = m.e LEFT JOIN anyord ON anyord.e = m.e LEFT JOIN acc ON acc.e = m.e LEFT JOIN sub ON sub.e = m.e
+LEFT JOIN reg ON reg.e = m.e LEFT JOIN pw ON pw.e = m.e LEFT JOIN pr ON pr.e = m.e LEFT JOIN cm ON cm.e = m.e
+LEFT JOIN ax ON ax.e = m.e LEFT JOIN bought ON bought.e = m.e LEFT JOIN nt ON nt.e = m.e
+WHERE m.e IS NOT NULL AND m.e LIKE '%@%'
+ORDER BY ostatnio DESC NULLS LAST LIMIT 5000`;
+const SEG_KEY = "osoby_segmenty";
+
 function addMonths(ymd: string, m: number) {
   const [y, mo, d] = ymd.split("-").map(Number);
   return new Date(Date.UTC(y, mo - 1 + m, d)).toISOString().slice(0, 10);
@@ -90,7 +130,7 @@ const handler = async function (req) {
       if (!email.includes("@")) return Response.json({ error: "Podaj e-mail" }, { status: 400 });
       const e = escStr(email);
       const part = (sql) => runSql(base44, sql, true).catch(() => []);
-      const [orders, regs, subs, powrot, prog, podcast, msgs, bookings, notes, test] = await Promise.all([
+      const [orders, regs, subs, powrot, prog, podcast, msgs, bookings, notes, test, consents] = await Promise.all([
         part(`SELECT o.id::text AS id, o.created_date AS at, o.status, o.total::float8 AS total, to_jsonb(o)->>'discount_code' AS code,
             (SELECT string_agg(it->>'name', ', ') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(o.items) = 'array' THEN o.items ELSE '[]'::jsonb END) it) AS items,
             public.exm_test_order(o) AS test
@@ -106,6 +146,10 @@ const handler = async function (req) {
           WHERE lower(COALESCE(b.email_norm, b.email)) = ${e} ORDER BY b.starts_at DESC LIMIT 50`),
         part(`SELECT note, tags, updated_at FROM public.client_notes WHERE email = ${e}`),
         part(`SELECT public.exm_test_email(${e}) AS t`),
+        part(`SELECT data->>'kind' AS kind, COALESCE(data->>'given_at', created_date::text) AS at, data->>'withdrawn_at' AS withdrawn_at,
+            data->>'doc_version' AS version, data->>'source' AS source, data->>'order_id' AS order_id
+          FROM public.exm_consent WHERE lower(data->>'email') = ${e} AND COALESCE((data->>'is_sample')::boolean, false) = false
+          ORDER BY created_date DESC LIMIT 100`),
       ]);
       const paid = (orders || []).filter((o) => o.status === "COMPLETED" && !o.test && Number(o.total) > 0);
       return Response.json({
@@ -114,7 +158,7 @@ const handler = async function (req) {
         subscriber: subs?.[0] || null,
         note: notes?.[0] || null,
         orders: orders || [], registrations: regs || [], powrot: powrot || [], prog: prog || [], podcast: podcast || [],
-        messages: msgs || [], bookings: bookings || [],
+        messages: msgs || [], bookings: bookings || [], consents: consents || [],
       });
     }
     // Wyszukiwarka panelu (28.11.2026): osoby, zamówienia, produkty, spotkania, wiadomości — po jednym zapytaniu na rodzaj.
@@ -141,6 +185,45 @@ const handler = async function (req) {
         part(`SELECT id::text AS id, name, email, created_date, left(message, 120) AS preview FROM public.contact_messages WHERE message ILIKE ${like} OR name ILIKE ${like} OR email ILIKE ${like} ORDER BY created_date DESC LIMIT 10`),
       ]);
       return Response.json({ people, orders, products, events, messages });
+    }
+
+    if (body.action === "people") {
+      return Response.json({ people: await runSql(base44, PEOPLE_SQL, true) });
+    }
+    // Zapisane segmenty: nazwa + filtry (bez e-maili) w app_settings.
+    if (body.action === "segments_list" || body.action === "segment_save" || body.action === "segment_delete") {
+      const [row] = await runSql(base44, `SELECT value FROM public.app_settings WHERE key = ${escStr(SEG_KEY)}`, true).catch(() => []);
+      let list = Array.isArray(row?.value) ? row.value : [];
+      if (body.action !== "segments_list") {
+        if (body.action === "segment_save") {
+          const name = String(body.name || "").trim().slice(0, 60);
+          if (!name) return Response.json({ error: "Podaj nazwę segmentu" }, { status: 400 });
+          const filters = body.filters && typeof body.filters === "object" ? JSON.parse(JSON.stringify(body.filters).slice(0, 2000)) : {};
+          list = [...list.filter((x) => x.name !== name), { id: crypto.randomUUID(), name, filters, at: new Date().toISOString() }].slice(-30);
+        } else {
+          list = list.filter((x) => x.id !== String(body.id || ""));
+        }
+        await runSql(base44, `INSERT INTO public.app_settings (key, value, updated_date) VALUES (${escStr(SEG_KEY)}, ${escStr(JSON.stringify(list))}::jsonb, now())
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now()`);
+      }
+      return Response.json({ segments: list });
+    }
+    // Segment → grupa newslettera: tylko aktywni subskrybenci (zgoda na newsletter jest warunkiem).
+    if (body.action === "segment_to_group") {
+      const emails = (Array.isArray(body.emails) ? body.emails : []).map((x) => String(x).trim().toLowerCase()).filter((x) => x.includes("@")).slice(0, 5000);
+      if (!emails.length) return Response.json({ error: "Segment jest pusty" }, { status: 400 });
+      let gid = String(body.group_id || "");
+      if (!gid) {
+        const name = String(body.new_name || "").trim().slice(0, 100);
+        if (!name) return Response.json({ error: "Wybierz grupę albo podaj nazwę nowej" }, { status: 400 });
+        const [g] = await runSql(base44, `INSERT INTO public.newsletter_groups (id, name) VALUES (gen_random_uuid()::text, ${escStr(name)}) RETURNING id`);
+        gid = g.id;
+      }
+      const list = emails.map(escStr).join(",");
+      const r = await runSql(base44, `UPDATE public.subscribers SET groups = COALESCE(groups, '[]'::jsonb) || to_jsonb(${escStr(gid)}::text), updated_date = now()
+        WHERE status = 'active' AND lower(email) IN (${list}) AND NOT COALESCE(groups, '[]'::jsonb) @> to_jsonb(${escStr(gid)}::text) RETURNING id`);
+      const [c] = await runSql(base44, `SELECT COUNT(*)::int AS n FROM public.subscribers WHERE status = 'active' AND lower(email) IN (${list})`, true);
+      return Response.json({ ok: true, group_id: gid, added: (r || []).length, subscribers: c?.n || 0, total: emails.length });
     }
 
     if (body.action === "note_save") {
