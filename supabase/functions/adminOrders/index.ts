@@ -25,7 +25,8 @@ const LIST_SQL = (where) => `SELECT o.id, o.payu_order_id, o.created_date, o.upd
     to_jsonb(o)->>'fulfill_error' AS fulfill_error, to_jsonb(o)->>'fulfill_review' AS fulfill_review,
     COALESCE((to_jsonb(o)->>'is_test')::boolean, false) AS is_test,
     public.exm_test_order(o) AS test,
-    COALESCE((to_jsonb(o)->>'refunded_total')::numeric, 0)::float8 AS refunded_total
+    COALESCE((to_jsonb(o)->>'refunded_total')::numeric, 0)::float8 AS refunded_total,
+    to_jsonb(o)->>'admin_note' AS admin_note, to_jsonb(o)->>'admin_note_at' AS admin_note_at
   FROM public.orders o WHERE ${where} ORDER BY o.created_date DESC LIMIT 500`;
 
 // Przychody i liczby bez zamówień testowych (28.11.2026); faktury do wystawienia — wszystkie (to obowiązek księgowy).
@@ -237,6 +238,17 @@ const handler = async function (req) {
 
     // Wyślij dostęp ponownie na ten sam adres (28.11.2026): nowy link do materiałów + karty podarunkowe z zamówienia.
     // Przerwane płatności (28.11.2026): lista z informacją, czy link do dokończenia już wysłano i czy da się go wysłać.
+    // Notatka wewnętrzna przy zamówieniu (28.11.2026) — widzi tylko administrator; także na karcie osoby.
+    if (body.action === "note_save") {
+      const me = await requireAdmin(base44);
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak zamówienia" }, { status: 400 });
+      const note = String(body.note || "").trim().slice(0, 2000);
+      await runSql(base44, `UPDATE public.orders SET admin_note = ${note ? escStr(note) : "NULL"}, admin_note_at = now() WHERE id::text = ${escStr(id)}`);
+      await runSql(base44, `INSERT INTO public.mb_log (at, actor, action, object_type, object_id, summary)
+        VALUES (now(), ${escStr(me?.email || "")}, 'zamowienie_notatka', 'zamowienie', ${escStr(id)}, ${escStr(`Notatka przy zamówieniu ${id.slice(0, 8).toUpperCase()}`)})`).catch(() => {});
+      return Response.json({ ok: true, admin_note: note || null });
+    }
     if (body.action === "abandoned") {
       const rows = await listAbandoned(base44);
       for (const r of rows) r.restorable = !!(await recoverLink(base44, r.items).catch(() => null));

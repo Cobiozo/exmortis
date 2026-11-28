@@ -225,9 +225,11 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
         <ArrowLeft className="h-3 w-3" /> POWRÓT DO LISTY
       </button>
 
-      <h2 className="relic-heading text-3xl mb-10">
+      <h2 className="relic-heading text-3xl mb-2">
         {form.product_type === "pakiet" ? (product ? "Edytuj pakiet" : "Nowy pakiet") : product ? "Edytuj produkt" : "Nowy produkt"}
       </h2>
+      {/* Historia tego produktu (28.11.2026): zmiany zapisują się w Historii zmian. */}
+      {product?.name ? <a href={`/admin/historia?q=${encodeURIComponent(product.name)}`} className="inline-block text-xs text-foreground/50 hover:gold-text underline-offset-4 hover:underline mb-10">Historia zmian tego produktu →</a> : <div className="mb-8" />}
 
       {/* ===== DRABINA POWROTU ===== */}
       <p className="technical text-[10px] gold-text mb-6">DRABINA POWROTU</p>

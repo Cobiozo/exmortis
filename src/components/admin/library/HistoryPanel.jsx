@@ -14,14 +14,20 @@ const ACTIONS = {
   wiadomosc_anulowana: "Anulowano wiadomość", wiadomosc_poprawiona: "Poprawiono wiadomość", wiadomosc_szkic: "Zapisano szkic wiadomości",
   wiadomosc_usunieta: "Usunięto wiadomość", wiadomosc_wycofana: "Wycofano wiadomość", wiadomosc_wyslana: "Wysłano wiadomość",
   wiadomosc_zmiana: "Zmieniono wiadomość", zmiana_adresu: "Zmiana adresu e-mail",
+  produkt_dodany: "Dodano produkt", produkt_zmiana: "Zmieniono produkt", produkt_kopia: "Skopiowano produkt", produkt_usuniety: "Usunięto produkt",
+  zamowienie_notatka: "Notatka przy zamówieniu",
 };
+// Szukanie w opisie (28.11.2026), także z linku „Historia zmian tego produktu” (?q=…).
+const initialQ = () => { try { return new URLSearchParams(window.location.search).get("q") || ""; } catch { return ""; } };
 const actionLabel = (a) => ACTIONS[a] || String(a || "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 export default function HistoryPanel() {
+  const shown = (data) => { const t = q.trim().toLowerCase(); return t ? data.items.filter((r) => String(r.summary || "").toLowerCase().includes(t)) : data.items; };
   const [d, setD] = useState(null);
   const [action, setAction] = useState("");
   const [days, setDays] = useState("30");
   const [err, setErr] = useState("");
+  const [q, setQ] = useState(initialQ);
 
   useEffect(() => {
     setErr("");
@@ -35,6 +41,7 @@ export default function HistoryPanel() {
           <option value="">Wszystkie działania</option>
           {(d?.akcje || []).map((a) => <option key={a} value={a}>{actionLabel(a)}</option>)}
         </select>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Szukaj w opisie, np. nazwa produktu" aria-label="Szukaj w historii" className={`${inputCls} max-w-[280px]`} />
         <select value={days} onChange={(e) => setDays(e.target.value)} className={`${inputCls} max-w-[200px]`}>
           <option value="7">Ostatnie 7 dni</option>
           <option value="30">Ostatnie 30 dni</option>
@@ -46,11 +53,11 @@ export default function HistoryPanel() {
       {err && <p className="text-sm blood-text">{err}</p>}
       <p className="text-xs text-foreground/45">Bez treści wiadomości. Adresy e-mail są maskowane (da***@gmail.com).</p>
 
-      {!d ? <SkeletonList rows={3} /> : d.items.length === 0 ? (
+      {!d ? <SkeletonList rows={3} /> : shown(d).length === 0 ? (
         <EmptyState>Brak wpisów dla tych filtrów.</EmptyState>
       ) : (
         <div className="border hairline divide-y divide-[#3D3D3F]/60">
-          {d.items.map((r, i) => (
+          {shown(d).map((r, i) => (
             <div key={`${r.at}-${i}`} className="p-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <span className="text-[11px] text-foreground/40 w-[150px]">{plDateTime(r.at)}</span>
               <span className="text-xs gold-text min-w-[150px]">{actionLabel(r.action)}</span>

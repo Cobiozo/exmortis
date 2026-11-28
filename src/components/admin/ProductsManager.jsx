@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { Plus, Pencil, Trash2, Eye, EyeOff, Star, Package, AlertTriangle, Users } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye, EyeOff, Star, Package, AlertTriangle, Users, Copy } from "lucide-react";
 import HoldersPanel from "./HoldersPanel";
 import { ModuleBar, FilterChips, SearchField, EmptyState, SkeletonList, Notice } from "@/components/admin/ui/kit";
 import { unitPrice, zl } from "@/lib/productPrice";
@@ -156,6 +156,21 @@ export default function ProductsManager() {
     }
   };
 
+  // Kopia produktu (28.11.2026): powstaje jako ukryta — do poprawienia nazwy, adresu i treści przed publikacją.
+  const duplicate = async (p) => {
+    if (!(await confirmDialog(`Utworzyć kopię „${p.name}”? Kopia będzie ukryta w sklepie, dopóki jej nie opublikujesz. Plik do pobrania jest wspólny z oryginałem; lekcji kursu kopia nie przenosi.`, "Utwórz kopię"))) return;
+    setBusy(true);
+    try {
+      const r = await base44.functions.invoke("adminProducts", { action: "duplicate", id: p.id });
+      await alertDialog(`Gotowe: „${r.data?.name}” (adres /skarbiec/${r.data?.slug}) — w zakładce Ukryte.`);
+      load();
+    } catch (e) {
+      await alertDialog(e?.response?.data?.error || "Nie udało się utworzyć kopii.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async (p) => {
     if (!(await confirmDialog(`Usunąć produkt „${p.name}"? Tej operacji nie da się cofnąć.`))) return;
     setBusy(true);
@@ -277,6 +292,9 @@ export default function ProductsManager() {
               </button>}
               <button onClick={() => setEditing(p)} className="text-foreground/50 hover:gold-text transition-colors p-2" aria-label="Edytuj">
                 <Pencil className="h-4 w-4" />
+              </button>
+              <button onClick={() => duplicate(p)} disabled={busy} className="text-foreground/40 hover:gold-text transition-colors p-2" aria-label="Utwórz kopię" title="Utwórz kopię">
+                <Copy className="h-4 w-4" />
               </button>
               <button
                 onClick={() => remove(p)}

@@ -20,7 +20,7 @@ const EVENT_LABEL = {
   home_bezplatne_click: "Strona główna — „Zobacz bezpłatne materiały”", home_ksiazka_click: "Strona główna — „Poznaj książkę”",
   cta_rozpoznanie: "Strona główna — „Poznaj drogę powrotu”", cta_o_mnie: "Strona główna — „Poznaj moją historię”",
   cta_test_src_home: "Strona główna — „Sprawdź, która śmierć jest Twoja”", test_start: "Test — start", test_complete: "Test — ukończony",
-  Purchase: "Zakup opłacony",
+  Purchase: "Zakup — strona podziękowania (także 0 zł i testy)",
   CompleteRegistration_konto_po_zakupie: "Konto założone po zakupie", CompleteRegistration_konto: "Założenie konta",
   home_player_play: "Strona główna — odtworzenie nagrania",
 };

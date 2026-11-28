@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, FileText, Loader2, Mail, MessageSquare, Mic, Newspaper, ShoppingBag, Tag, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { confirmDialog, alertDialog } from "@/components/admin/ui/confirmDialog";
 
 // Karta klienta 360° (28.11.2026): suma zakupów, newsletter, notatka i tagi, oś czasu wszystkich zdarzeń osoby.
 const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
@@ -17,6 +18,36 @@ const CONSENT = {
   newsletter: "Newsletter (Listy Powrotu)", regulamin: "Regulamin sklepu", tresci_cyfrowe: "Dostęp do treści cyfrowych przed upływem 14 dni",
   usluga: "Rozpoczęcie usługi przed upływem 14 dni", konto: "Założenie konta", umowa_powrot: "Umowa POWRÓT", wydarzenie: "Zapis na wydarzenie",
 };
+// Ponowne wysłanie dostępu z karty osoby (28.11.2026): nowy link do materiałów z wybranego opłaconego zamówienia.
+function ResendAccess({ orders, email }) {
+  const [busy, setBusy] = useState("");
+  if (!orders.length) return null;
+  const send = async (o) => {
+    if (!(await confirmDialog(`Wysłać na ${email} nowy link do materiałów z zamówienia z ${day(o.at || o.created_date)} (${o.items || "zamówienie"})?`, "Wyślij"))) return;
+    setBusy(o.id);
+    try {
+      const r = await base44.functions.invoke("adminOrders", { action: "resend_access", id: o.id });
+      await alertDialog(`Wysłano na ${r.data?.email || email}.`);
+    } catch (e) {
+      await alertDialog(e?.response?.data?.error || "Nie udało się wysłać.");
+    }
+    setBusy("");
+  };
+  return (
+    <div className="border hairline p-4 space-y-2">
+      <p className="technical text-[10px] gold-text">DOSTĘP DO MATERIAŁÓW</p>
+      <ul className="space-y-2 text-sm">
+        {orders.slice(0, 10).map((o) => (
+          <li key={o.id} className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-foreground/80 [overflow-wrap:anywhere]">{o.items || "Zamówienie"} <span className="text-xs text-foreground/45">· {day(o.at || o.created_date)} · {zl(o.total)}</span></span>
+            <button type="button" onClick={() => send(o)} disabled={!!busy} className="btn-ghost !px-3 !py-1.5 text-[10px] disabled:opacity-50">{busy === o.id ? "Wysyłam…" : "Wyślij dostęp ponownie"}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Consents({ list, subscriber }) {
   // Najnowsza zgoda każdego rodzaju na górze; pełna historia rozwijana.
   const latest = [];
@@ -76,7 +107,7 @@ export default function ClientTimeline({ email }) {
   const events = useMemo(() => {
     if (!d) return [];
     const ev = [];
-    for (const o of d.orders || []) ev.push({ at: o.created_date || o.at, icon: ShoppingBag, title: `${o.items || "Zamówienie"}`, sub: `${zl(o.total)} · ${ORDER[o.status] || o.status}${o.code ? ` · kod ${o.code}` : ""}${o.test ? " · test" : ""}`, to: "/admin/zamowienia" });
+    for (const o of d.orders || []) ev.push({ at: o.created_date || o.at, icon: ShoppingBag, title: `${o.items || "Zamówienie"}`, sub: `${zl(o.total)} · ${ORDER[o.status] || o.status}${o.code ? ` · kod ${o.code}` : ""}${o.test ? " · test" : ""}${o.admin_note ? ` · notatka: ${o.admin_note}` : ""}`, to: "/admin/zamowienia" });
     for (const r of d.registrations || []) ev.push({ at: r.at, icon: CalendarDays, title: `Zapis: ${r.title || "spotkanie"}`, sub: `${r.status || ""}${r.start_datetime ? ` · ${day(r.start_datetime)}` : ""}`, to: "/admin/spotkania" });
     for (const b of d.bookings || []) ev.push({ at: b.at, icon: CalendarDays, title: `Rezerwacja: ${b.name || "spotkanie"}`, sub: b.status || "", to: "/admin/rezerwacje" });
     for (const p of d.powrot || []) ev.push({ at: p.at, icon: FileText, title: "Zgłoszenie POWRÓT", sub: p.status || "", to: `/admin/powrot?email=${encodeURIComponent(email)}` });
@@ -127,6 +158,8 @@ export default function ClientTimeline({ email }) {
       </div>
 
       <Consents list={d.consents || []} subscriber={d.subscriber} />
+
+      <ResendAccess orders={(d.orders || []).filter((o) => o.status === "COMPLETED")} email={email} />
 
       <div>
         <p className="technical text-[10px] gold-text mb-3">HISTORIA OSOBY</p>

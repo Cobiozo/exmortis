@@ -24,6 +24,27 @@ const payNote = (o) => `${o.is_test || o.test ? " · TEST" : ""}${o.payu_status 
 // Wznowienie dotyczy zamówień z numerem PayU (albo FREE-), jeszcze niezrealizowanych; sporne wymagają drugiego kliknięcia.
 const canResume = (o) => !o.fulfilled_at && !!o.payu_order_id && (o.status === "COMPLETED" || o.payu_status === "MISMATCH" || ["PENDING", "NEW", "WAITING_FOR_CONFIRMATION", "FAILED", "CANCELED"].includes(o.status));
 
+// Notatka wewnętrzna przy zamówieniu (28.11.2026): zapis po wyjściu z pola; widoczna też na karcie osoby.
+function AdminNote({ o }) {
+  const [v, setV] = useState(o.admin_note || "");
+  const [saved, setSaved] = useState("");
+  const save = async () => {
+    if (v.trim() === (o.admin_note || "").trim()) return;
+    try {
+      await base44.functions.invoke("adminOrders", { action: "note_save", id: o.id, note: v });
+      o.admin_note = v.trim();
+      setSaved("Zapisano"); setTimeout(() => setSaved(""), 2000);
+    } catch { setSaved("Nie zapisano"); }
+  };
+  return (
+    <label className="block pt-3">
+      <span className="flex justify-between technical text-[10px] text-foreground/45"><span>NOTATKA WEWNĘTRZNA</span>{saved && <span className="gold-text">{saved}</span>}</span>
+      <textarea value={v} onChange={(e) => setV(e.target.value)} onBlur={save} rows={2} placeholder="Np. klient pytał o fakturę — wysłana mailem 29.11"
+        className="mt-1 w-full bg-[#0A0A0B] border hairline px-3 py-2 text-sm focus:border-[#C9A24A] focus:outline-none" />
+    </label>
+  );
+}
+
 function ResumeBox({ o, onDone }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -208,6 +229,7 @@ function SalesPanel() {
                       ))}
                       <p className="flex justify-between gap-4 border-t hairline pt-2"><span className="text-foreground/50">Razem</span><span className="font-mono gold-text">{zl(o.total)}</span></p>
                       {o.note && <p className="text-xs text-foreground/50 whitespace-pre-line pt-2">{o.note}</p>}
+                      <AdminNote o={o} />
                       <p className="text-xs text-foreground/35 pt-2 break-all">Pełny numer: {o.id}{o.payu_order_id ? ` · PayU: ${o.payu_order_id}` : ""}</p>
                     </div>
                     <div className="space-y-4">

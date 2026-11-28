@@ -65,7 +65,7 @@ export default function FunnelPanel() {
     { label: "Test ukończony (anonimowy licznik)", value: data.quiz ? sumDays(data.quiz, range) : null },
     { label: "Darmowy materiał (zamówienia 0 zł)", value: data.free ? sum(data.free.products || [], freeKey) : null },
     { label: "Zapis na spotkanie (registrations)", value: sum(evsIn, "registered") },
-    { label: "Udział w spotkaniu (dołączył / Obecny)", value: evsIn.reduce((s, e) => s + (data.joinedBy[String(e.id)] || 0), 0) },
+    { label: "Udział w spotkaniu (obecność)", value: evsIn.reduce((s, e) => s + (data.joinedBy[String(e.id)] || 0), 0) },
     { label: "Zgłoszenie POWRÓT", value: data.powrot.filter((a) => inRange(a.created_date, range)).length },
     { label: "Ankieta POWRÓT wypełniona", value: data.powrot.filter((a) => inRange(a.survey_done_at, range)).length },
     {

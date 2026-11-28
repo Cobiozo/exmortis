@@ -34,6 +34,8 @@ export default function SearchPanel() {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Testowe (Twoje adresy, zamówienia testowe) domyślnie ukryte — 28.11.2026.
+  const [showTest, setShowTest] = useState(false);
 
   useEffect(() => {
     const t = q.trim();
@@ -51,7 +53,9 @@ export default function SearchPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const empty = res && !["people", "orders", "products", "events", "messages"].some((k) => res[k]?.length);
+  const view = res ? { ...res, people: (res.people || []).filter((p) => showTest || !p.test), orders: (res.orders || []).filter((o) => showTest || !o.test) } : null;
+  const tests = res ? (res.people || []).filter((p) => p.test).length + (res.orders || []).filter((o) => o.test).length : 0;
+  const empty = view && !["people", "orders", "products", "events", "messages"].some((k) => view[k]?.length);
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -64,32 +68,37 @@ export default function SearchPanel() {
       {err && <p className="text-sm blood-text">{err}</p>}
       {q.trim().length < 2 && <p className="text-sm text-foreground/50">Wpisz co najmniej 2 znaki. Szukam w kontach, zamówieniach, newsletterze, zapisach na spotkania, zgłoszeniach POWRÓT, wiadomościach, produktach i spotkaniach.</p>}
       {empty && <p className="text-sm text-foreground/50">Brak wyników dla „{q.trim()}”.</p>}
-      {res && (
+      {tests > 0 && (
+        <label className="flex items-center gap-2 text-xs text-foreground/60 cursor-pointer">
+          <input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} className="accent-[#C9A24A]" /> Pokaż testowe ({tests})
+        </label>
+      )}
+      {view && (
         <div className="space-y-5">
-          <Group icon={User} title="OSOBY" rows={res.people} render={(p) => (
+          <Group icon={User} title="OSOBY" rows={view.people} render={(p) => (
             <li key={p.email}><Link to={`/admin/klienci?email=${enc(p.email)}`} className={rowCls}>
-              <span>{p.name || "—"}</span><span className="font-mono text-foreground/60">{p.email}</span>
+              <span>{p.name || "—"}</span><span className="font-mono text-foreground/60">{p.email}</span>{p.test && <span className="technical text-[9px] text-foreground/45 border hairline px-1.5">TEST</span>}
               <span className="text-xs text-foreground/40 basis-full sm:basis-auto sm:ml-auto">{p.sources}</span>
             </Link></li>
           )} />
-          <Group icon={ShoppingBag} title="ZAMÓWIENIA" rows={res.orders} render={(o) => (
+          <Group icon={ShoppingBag} title="ZAMÓWIENIA" rows={view.orders} render={(o) => (
             <li key={o.id}><Link to={`/admin/zamowienia?q=${enc(o.buyer_email || o.id)}`} className={rowCls}>
               <span className="text-foreground/50">{day(o.created_date)}</span><span>{o.buyer_name || o.buyer_email}</span>
-              <span className="font-mono">{zl(o.total)}</span><span className="text-xs text-foreground/50">{st(ORDER_ST, o.status)}</span>
+              <span className="font-mono">{zl(o.total)}</span><span className="text-xs text-foreground/50">{st(ORDER_ST, o.status)}</span>{o.test && <span className="technical text-[9px] text-foreground/45 border hairline px-1.5">TEST</span>}
               {o.items && <span className="text-xs text-foreground/40 basis-full truncate">{o.items}</span>}
             </Link></li>
           )} />
-          <Group icon={Package} title="PRODUKTY" rows={res.products} render={(p) => (
+          <Group icon={Package} title="PRODUKTY" rows={view.products} render={(p) => (
             <li key={p.id}><Link to="/admin/skarbiec" className={rowCls}>
               <span>{p.name}</span><span className="text-xs text-foreground/50">{TYPE_LABEL[p.product_type] || p.product_type} · {st(PROD_ST, p.status)}</span>
             </Link></li>
           )} />
-          <Group icon={CalendarDays} title="SPOTKANIA" rows={res.events} render={(e) => (
+          <Group icon={CalendarDays} title="SPOTKANIA" rows={view.events} render={(e) => (
             <li key={e.id}><Link to="/admin/spotkania" className={rowCls}>
               <span>{e.title}</span><span className="text-foreground/50">{day(e.start_datetime)}</span><span className="text-xs text-foreground/50">{st(EVENT_ST, e.status)}</span>
             </Link></li>
           )} />
-          <Group icon={Mail} title="WIADOMOŚCI" rows={res.messages} render={(m) => (
+          <Group icon={Mail} title="WIADOMOŚCI" rows={view.messages} render={(m) => (
             <li key={m.id}><Link to={`/admin/skrzynka?q=${enc(m.email || m.name || "")}`} className={rowCls}>
               <span className="text-foreground/50">{day(m.created_date)}</span><span>{m.name}</span><span className="font-mono text-foreground/60">{m.email}</span>
               <span className="text-xs text-foreground/40 basis-full truncate">{m.preview}</span>

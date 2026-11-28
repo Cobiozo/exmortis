@@ -192,6 +192,10 @@ const SHOP_SELECT = `id, name, slug, subtitle, description, long_description,
   to_jsonb(p)->>'release_at' AS release_at, to_jsonb(p)->>'release_note' AS release_note,
   (SELECT COUNT(*)::int FROM public.waitlist w WHERE w.product_id = p.id) AS waitlist_count`;
 
+// Dziennik zmian produktów (28.11.2026) — wpis w mb_log, widoczny w Panelu → Historia zmian. Błąd zapisu nie blokuje zmiany.
+const plog = (base44, actor, action, id, summary) => runSql(base44, `INSERT INTO public.mb_log (at, actor, action, object_type, object_id, summary)
+  VALUES (now(), ${escStr(String(actor || ""))}, ${escStr(action)}, 'produkt', ${escStr(String(id || ""))}, ${escStr(String(summary || "").slice(0, 300))})`).catch(() => {});
+
 const handler = async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -357,6 +361,7 @@ const handler = async function (req) {
           waitUntil(notifyAll(base44, String(p.id), "").catch((e) => console.error("lista: premiera", String(e?.message || e).slice(0, 200))));
         }
       }
+      await plog(base44, user?.email, p.id ? "produkt_zmiana" : "produkt_dodany", p.id || "", `${p.id ? "Zmieniono" : "Dodano"} produkt „${String(p.name || "").slice(0, 120)}”`);
       return Response.json({ ok: true, waitlist_auto: waitlistAuto });
     }
 
@@ -405,10 +410,33 @@ Style: brutalist sanctum — obsidian black, raw stone and concrete textures, dr
       return Response.json({ url: r.url });
     }
 
+    // Kopia produktu (28.11.2026): wszystkie pola, nowy adres „…-kopia”, zawsze ukryta; bez sprzedaży, opinii i listy oczekujących.
+    if (body.action === "duplicate") {
+      const id = String(body.id || "");
+      const [src] = await runSql(base44, `SELECT name, slug FROM public.products WHERE id = ${escStr(id)}`, true);
+      if (!src) return Response.json({ error: "Nie ma takiego produktu" }, { status: 404 });
+      const base = `${String(src.slug || "produkt").replace(/-kopia(-\d+)?$/, "")}-kopia`;
+      const taken = new Set(((await runSql(base44, `SELECT slug FROM public.products WHERE slug LIKE ${escStr(base + "%")}`, true)) || []).map((r) => r.slug));
+      let slug = base; let n = 2;
+      while (taken.has(slug)) slug = `${base}-${n++}`;
+      const newId = crypto.randomUUID();
+      const name = `${String(src.name || "").slice(0, 180)} (kopia)`;
+      await runSql(base44, `INSERT INTO public.products
+        SELECT (jsonb_populate_record(NULL::public.products, to_jsonb(p) || jsonb_build_object(
+          'id', ${escStr(newId)}, 'slug', ${escStr(slug)}, 'name', ${escStr(name)}, 'active', false, 'archiwum', false,
+          'featured', false, 'is_featured', false, 'show_home', false, 'wyroznienie', 'auto', 'wyroznienie_od', NULL,
+          'available_at', NULL, 'release_notify', false, 'created_date', now(), 'updated_date', now(), 'created_by_id', ${escStr(String(user?.id || ""))}))).*
+        FROM public.products p WHERE p.id = ${escStr(id)}`);
+      await clearSnap(base44, "products:").catch(() => {});
+      await plog(base44, user?.email, "produkt_kopia", newId, `Kopia produktu „${String(src.name || "").slice(0, 120)}” → ${slug}`);
+      return Response.json({ ok: true, id: newId, slug, name });
+    }
     if (body.action === "delete") {
       const id = String(body.id || "");
       if (!id) throw new Error("Brak id produktu");
+      const [gone] = await runSql(base44, `SELECT name FROM public.products WHERE id = ${escStr(id)}`, true).catch(() => []);
       await runSql(base44, `DELETE FROM public.products WHERE id = ${escStr(id)}`);
+      await plog(base44, user?.email, "produkt_usuniety", id, `Usunięto produkt „${String(gone?.name || id).slice(0, 120)}”`);
       await clearSnap(base44, "products:").catch(() => {});
       return Response.json({ ok: true });
     }

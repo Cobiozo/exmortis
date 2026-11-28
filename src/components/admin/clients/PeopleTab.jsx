@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Download, Mail, Newspaper, Save, X, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ClientDetail from "./ClientDetail";
+import { isTestProduct } from "@/components/admin/ui/testProducts";
 import MessageForm from "@/components/admin/library/MessageForm";
 import { confirmDialog } from "@/components/admin/ui/confirmDialog";
 import { FilterChips, SearchField, Toggle, SkeletonList, EmptyState, Notice } from "@/components/admin/ui/kit";
@@ -60,7 +61,7 @@ export default function PeopleTab() {
   useEffect(() => {
     load();
     call({ action: "segments_list" }).then((d) => setSegments(d.segments || [])).catch(() => {});
-    base44.functions.invoke("adminProducts", { action: "list" }).then((r) => setProducts((r.data.products || []).filter((p) => !p.archiwum || p.holders))).catch(() => {});
+    base44.functions.invoke("adminProducts", { action: "list" }).then((r) => setProducts((r.data.products || []).filter((p) => (!p.archiwum || p.holders) && !isTestProduct(p)))).catch(() => {});
   }, []);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
 

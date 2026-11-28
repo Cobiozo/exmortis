@@ -410,6 +410,15 @@ const handler = async function (req) {
       SUMMARY = null; // licznik „Do zrobienia” od razu aktualny
       return Response.json({ ok: true });
     }
+    // Dziennik błędów stron (28.11.2026): chwila „przejrzane do…” — wspólna dla wszystkich urządzeń administratora.
+    if (body.action === "errors_seen") {
+      if (body.set === true) {
+        await runSql(base44, `INSERT INTO public.app_settings (key, value, updated_date) VALUES ('bledy_przejrzane', jsonb_build_object('at', now(), 'by', ${escStr(me?.email || "")}), now())
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now()`);
+      }
+      const [row] = await runSql(base44, `SELECT value->>'at' AS at FROM public.app_settings WHERE key = 'bledy_przejrzane'`, true).catch(() => []);
+      return Response.json({ at: row?.at || null });
+    }
     // Darmowe materiały: tylko agregaty (bez e-maili, bez IP).
     if (body.action === "free_stats") {
       return Response.json(await freeStats(base44));

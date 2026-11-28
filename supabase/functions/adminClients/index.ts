@@ -133,7 +133,7 @@ const handler = async function (req) {
       const [orders, regs, subs, powrot, prog, podcast, msgs, bookings, notes, test, consents] = await Promise.all([
         part(`SELECT o.id::text AS id, o.created_date AS at, o.status, o.total::float8 AS total, to_jsonb(o)->>'discount_code' AS code,
             (SELECT string_agg(it->>'name', ', ') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(o.items) = 'array' THEN o.items ELSE '[]'::jsonb END) it) AS items,
-            public.exm_test_order(o) AS test
+            public.exm_test_order(o) AS test, to_jsonb(o)->>'admin_note' AS admin_note
           FROM public.orders o WHERE lower(o.buyer_email) = ${e} ORDER BY o.created_date DESC LIMIT 100`),
         part(`SELECT r.created_at AS at, r.status, ev.title, ev.start_datetime FROM public.registrations r LEFT JOIN public.events ev ON ev.id = r.event_id
           WHERE lower(r.email) = ${e} ORDER BY r.created_at DESC LIMIT 100`),
@@ -168,7 +168,7 @@ const handler = async function (req) {
       const like = escStr(`%${q.replace(/[%_\\]/g, "")}%`);
       const part = (sql) => runSql(base44, sql, true).catch(() => []);
       const [people, orders, products, events, messages] = await Promise.all([
-        part(`SELECT email, MAX(name) AS name, string_agg(DISTINCT src, ', ') AS sources FROM (
+        part(`SELECT email, MAX(name) AS name, string_agg(DISTINCT src, ', ') AS sources, public.exm_test_email(email) AS test FROM (
             SELECT lower(data->>'email') AS email, data->>'full_name' AS name, 'konto' AS src FROM public.exm_user WHERE data->>'email' ILIKE ${like} OR data->>'full_name' ILIKE ${like}
             UNION ALL SELECT lower(buyer_email), buyer_name, 'zamówienie' FROM public.orders WHERE buyer_email ILIKE ${like} OR buyer_name ILIKE ${like}
             UNION ALL SELECT lower(email), name, 'newsletter' FROM public.subscribers WHERE email ILIKE ${like} OR name ILIKE ${like}
@@ -177,7 +177,8 @@ const handler = async function (req) {
             UNION ALL SELECT lower(email), name, 'wiadomość' FROM public.contact_messages WHERE email ILIKE ${like} OR name ILIKE ${like}
           ) x WHERE email IS NOT NULL GROUP BY email ORDER BY email LIMIT 20`),
         part(`SELECT o.id::text AS id, o.created_date, o.buyer_name, o.buyer_email, o.total::float8 AS total, o.status,
-            (SELECT string_agg(it->>'name', ', ') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(o.items) = 'array' THEN o.items ELSE '[]'::jsonb END) it) AS items
+            (SELECT string_agg(it->>'name', ', ') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(o.items) = 'array' THEN o.items ELSE '[]'::jsonb END) it) AS items,
+            public.exm_test_order(o) AS test
           FROM public.orders o WHERE o.id::text ILIKE ${like} OR o.buyer_email ILIKE ${like} OR o.buyer_name ILIKE ${like} OR o.items::text ILIKE ${like}
           ORDER BY o.created_date DESC LIMIT 15`),
         part(`SELECT id::text AS id, name, slug, product_type, COALESCE(status, 'dostępny') AS status FROM public.products WHERE name ILIKE ${like} OR slug ILIKE ${like} ORDER BY name LIMIT 10`),

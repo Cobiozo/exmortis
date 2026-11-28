@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { X, Loader2, Plus, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { isTestProduct } from "@/components/admin/ui/testProducts";
 import { unitPrice } from "@/lib/productPrice";
 import { confirmDialog } from "@/components/admin/ui/confirmDialog";
 import { Notice } from "@/components/admin/ui/kit";
@@ -24,7 +25,7 @@ export default function ManualOrderDialog({ onClose, onDone }) {
 
   useEffect(() => {
     base44.functions.invoke("adminProducts", { action: "list" })
-      .then((r) => setProducts((r.data.products || []).filter((p) => !p.archiwum && p.product_type !== "karta")))
+      .then((r) => setProducts((r.data.products || []).filter((p) => !p.archiwum && p.product_type !== "karta" && !isTestProduct(p))))
       .catch(() => setProducts([]));
   }, []);
   const byId = useMemo(() => new Map((products || []).map((p) => [String(p.id), p])), [products]);
