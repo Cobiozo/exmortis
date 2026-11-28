@@ -1,5 +1,5 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
-import { runSql, requireAdmin, clientIp } from "../_shared/supabase.ts";
+import { runSql, requireAdmin, clientIp, escStr } from "../_shared/supabase.ts";
 import { safeEqual } from "../_shared/libraryAccess.ts";
 import { createBackup, KEEP } from "../_shared/backup.ts";
 
@@ -65,6 +65,63 @@ const handler = async function (req) {
       }).catch(() => {});
       const stamp = String(rec.created_at || rec.created_date || "").slice(0, 10);
       return Response.json({ url: signed_url, name: `exmortis-kopia-${stamp}.${rec.format || "json"}` });
+    }
+
+    // Test odtworzenia (28.11.2026): najnowsza kopia → tymczasowy schemat restore_test (struktura tabel jak w public,
+    // bez ograniczeń NOT NULL, bo pola z sekretami są w kopii puste) → porównanie liczby wierszy → usunięcie schematu.
+    // Nic nie trafia do tabel produkcyjnych. Wynik zapisany w app_settings „kopia_test”.
+    if (action === "verify") {
+      const list = await base44.asServiceRole.entities.BackupFile.list("-created_date", 20);
+      const rec = (Array.isArray(list) ? list : list.items || []).find((b) => b.status === "gotowa" && b.file_uri);
+      if (!rec) return Response.json({ error: "Nie ma gotowej kopii do sprawdzenia" }, { status: 404 });
+      const t0 = Date.now();
+      const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: rec.file_uri, expires_in: 300 });
+      const res = await fetch(signed_url);
+      if (!res.ok) throw new Error(`Nie udało się pobrać pliku kopii (${res.status})`);
+      let stream: ReadableStream = res.body as ReadableStream;
+      if (String(rec.format || "").endsWith(".gz")) stream = stream.pipeThrough(new DecompressionStream("gzip"));
+      const parsed = JSON.parse(await new Response(stream).text());
+      const data = parsed?.data || {};
+      const metaRows = Object.fromEntries((parsed?.meta?.tables || []).map((t) => [t.table, Number(t.rows) || 0]));
+      const tables = [];
+      const live = async (t) => Number((await runSql(base44, `SELECT COUNT(*)::int AS n FROM public."${t}"`, true).catch(() => [{ n: null }]))?.[0]?.n ?? NaN);
+      try {
+        await runSql(base44, `DROP SCHEMA IF EXISTS restore_test CASCADE; CREATE SCHEMA restore_test`);
+        for (const [t, rowsRaw] of Object.entries(data)) {
+          const rows = Array.isArray(rowsRaw) ? rowsRaw : [];
+          if (!/^[a-z_][a-z0-9_]*$/.test(t)) { tables.push({ table: t, kind: "encja", backup: rows.length, meta: metaRows[t] ?? null, ok: rows.length === (metaRows[t] ?? rows.length) }); continue; }
+          const exists = (await runSql(base44, `SELECT to_regclass(${escStr("public." + t)}) IS NOT NULL AS ok`, true))?.[0]?.ok;
+          if (!exists) { tables.push({ table: t, backup: rows.length, restored: null, live: null, ok: false, note: "brak tabeli w bazie" }); continue; }
+          try {
+            await runSql(base44, `CREATE TABLE restore_test."${t}" (LIKE public."${t}" INCLUDING DEFAULTS);
+              DO $d$ DECLARE c record; BEGIN FOR c IN SELECT column_name FROM information_schema.columns WHERE table_schema = 'restore_test' AND table_name = ${escStr(t)} AND is_nullable = 'NO'
+                LOOP EXECUTE format('ALTER TABLE restore_test.%I ALTER COLUMN %I DROP NOT NULL', ${escStr(t)}, c.column_name); END LOOP; END $d$`);
+            const fixed = t === "app_settings" ? rows.map((r) => { const { name, ...rest } = r || {}; return { key: name, ...rest }; }) : rows;
+            for (let i = 0; i < fixed.length; i += 300) {
+              const chunk = JSON.stringify(fixed.slice(i, i + 300));
+              await runSql(base44, `INSERT INTO restore_test."${t}" SELECT * FROM jsonb_populate_recordset(NULL::restore_test."${t}", ${escStr(chunk)}::jsonb)`);
+            }
+            const restored = Number((await runSql(base44, `SELECT COUNT(*)::int AS n FROM restore_test."${t}"`, true))?.[0]?.n ?? -1);
+            tables.push({ table: t, backup: rows.length, restored, live: await live(t), ok: restored === rows.length });
+          } catch (e) {
+            tables.push({ table: t, backup: rows.length, restored: null, live: await live(t), ok: false, note: String(e?.message || e).slice(0, 200) });
+          }
+        }
+      } finally {
+        await runSql(base44, `DROP SCHEMA IF EXISTS restore_test CASCADE`).catch(() => {});
+      }
+      const result = {
+        at: new Date().toISOString(), by: me.email || "", backup_at: rec.created_at || rec.created_date || null,
+        size: rec.size || 0, seconds: Math.round((Date.now() - t0) / 1000),
+        ok: tables.every((t) => t.ok), failed: tables.filter((t) => !t.ok).length, tables,
+      };
+      await runSql(base44, `INSERT INTO public.app_settings (key, value, updated_date) VALUES ('kopia_test', ${escStr(JSON.stringify({ ...result, tables: result.tables.filter((t) => !t.ok) }))}::jsonb, now())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now()`).catch(() => {});
+      return Response.json(result);
+    }
+    if (action === "verify_last") {
+      const [row] = await runSql(base44, `SELECT value FROM public.app_settings WHERE key = 'kopia_test'`, true).catch(() => []);
+      return Response.json({ last: row?.value || null });
     }
 
     return Response.json({ error: "Nieznana akcja" }, { status: 400 });
