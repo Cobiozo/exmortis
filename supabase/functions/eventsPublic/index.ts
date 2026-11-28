@@ -509,6 +509,8 @@ const handler = async function (req) {
     return Response.json({ error: "Nieznana akcja" }, { status: 400 });
   } catch (error) {
     // Błąd walidacji to błąd użytkownika — wraca jako 400 z polskim komunikatem, nie jako awaria serwera.
+    // Awaria serwera trafia do logów funkcji (28.11.2026) — wcześniej 500 z przebiegu „tick” nie zostawiało śladu.
+    if (!error?.isValidation) console.error("eventsPublic:", String(error?.message || error).slice(0, 500), String(error?.stack || "").slice(0, 800));
     return Response.json({ error: error.message }, { status: error?.isValidation ? 400 : 500 });
   }
 }
