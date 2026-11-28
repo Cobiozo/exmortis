@@ -58,7 +58,8 @@ function Kpi({ icon: Icon, label, value, sub, to, loading }) {
       <span className="flex items-center gap-2 text-xs text-foreground/55"><Icon className="h-4 w-4 text-[#C9A24A]" />{label}</span>
       {loading ? <><Sk className="h-9 w-20 mt-1" /><Sk className="h-3 w-24 mt-2" /></> : (
         <>
-          <span className="relic-heading normal-case text-4xl leading-tight tabular-nums">{value}</span>
+          {/* Dłuższe kwoty (z groszami) mniejszą czcionką i bez łamania „zł” do nowej linii — 28.11.2026. */}
+          <span className={`relic-heading normal-case ${String(value ?? "").length > 7 ? "text-[1.7rem]" : "text-4xl"} leading-tight tabular-nums whitespace-nowrap`}>{value}</span>
           <span className="text-xs text-foreground/45">{sub}</span>
         </>
       )}
