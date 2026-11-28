@@ -431,11 +431,11 @@ const handler = async function (req) {
       const [events, campaigns, releases, podcast, bookings] = await Promise.all([
         part(`SELECT 'spotkanie' AS kind, e.title, e.start_datetime AS at, e.status, e.slug,
             (SELECT COUNT(*)::int FROM public.registrations r WHERE r.event_id = e.id AND r.status IN ('Zapisany','Obecny')) AS n
-          FROM public.events e WHERE e.start_datetime >= ${A} AND e.start_datetime < ${Z} ORDER BY e.start_datetime`),
+          FROM public.events e WHERE e.start_datetime >= ${A} AND e.start_datetime < ${Z} AND e.title !~ '\\mTEST\\M' ORDER BY e.start_datetime`),
         part(`SELECT 'kampania' AS kind, c.subject AS title, COALESCE(c.sent_date, c.scheduled_at, c.created_date) AS at, c.status, c.sent_count AS n
-          FROM public.campaigns c WHERE COALESCE(c.sent_date, c.scheduled_at) >= ${A} AND COALESCE(c.sent_date, c.scheduled_at) < ${Z}`),
+          FROM public.campaigns c WHERE COALESCE(c.sent_date, c.scheduled_at) >= ${A} AND COALESCE(c.sent_date, c.scheduled_at) < ${Z} AND COALESCE(c.subject, '') !~ '\\mTEST\\M'`),
         part(`SELECT 'premiera' AS kind, p.name AS title, COALESCE(to_jsonb(p)->>'release_at', p.available_at::text)::timestamptz AS at, p.status, p.slug
-          FROM public.products p WHERE NOT COALESCE(p.archiwum, false)
+          FROM public.products p WHERE NOT COALESCE(p.archiwum, false) AND p.name !~ '\\mTEST\\M' AND p.name !~* 'test\\s*sprzeda'
             AND COALESCE(to_jsonb(p)->>'release_at', p.available_at::text)::timestamptz >= ${A}
             AND COALESCE(to_jsonb(p)->>'release_at', p.available_at::text)::timestamptz < ${Z}`),
         part(`SELECT 'podcast' AS kind, x.data->>'tytul' AS title, (x.data->>'publikacja')::timestamptz AS at, x.data->>'status' AS status, x.data->>'slug' AS slug
