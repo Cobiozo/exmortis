@@ -9,7 +9,7 @@ import RoleBox from "./RoleBox";
 import ClientTimeline from "./ClientTimeline";
 import { SkeletonList } from "@/components/admin/ui/kit";
 
-export default function ClientDetail({ email, onChange, libOn }) {
+export default function ClientDetail({ email, name = "", onChange, libOn }) {
   const [d, setD] = useState(null);
   const load = () => base44.functions.invoke("adminClients", { action: "detail", email }).then((r) => setD(r.data));
   useEffect(() => { load(); }, [email]);
@@ -18,8 +18,8 @@ export default function ClientDetail({ email, onChange, libOn }) {
   return (
     <div className="space-y-10">
       <div>
-        <h2 className="shop-heading text-2xl text-[#F5EFE1]">{d.user?.full_name || email}</h2>
-        <p className="text-sm text-foreground/50 mt-1">{email} · {d.user ? `konto od ${plDate(d.user.created_date)}` : "bez konta (zaproszenie wysłane)"} · ukończone lekcje: {d.completed}</p>
+        <h2 className="shop-heading text-2xl text-[#F5EFE1]">{d.user?.full_name || name || email}</h2>
+        <p className="text-sm text-foreground/50 mt-1">{email} · {d.user ? `konto od ${plDate(d.user.created_date)}` : "bez konta"}{d.completed ? ` · ukończone lekcje: ${d.completed}` : ""}</p>
       </div>
       <ClientTimeline email={email} />
       {d.user && <RoleBox email={email} onChange={onChange} />}

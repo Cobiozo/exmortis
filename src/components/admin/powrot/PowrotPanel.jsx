@@ -90,7 +90,7 @@ export default function PowrotPanel() {
           <Stat label="PRZYJĘCI" value={s.przyjeci} hint={`w programie: ${s.aktywni}/${POWROT.capacity}`} />
           <Stat label="ODROCZENIA I INNE" value={s.odroczenia} />
           <Stat label="CZAS NA PRZYJĘTEGO" value={perPerson != null ? `${perPerson} min` : "—"} hint={`łącznie ${s.czas_min} min`} />
-          <Stat label="PRZYCHÓD (OPŁACONE)" value={`${Number(s.przychod || 0).toLocaleString("pl-PL")} zł`} />
+          <Stat label="PRZYCHÓD (OPŁACONE)" value={`${Number(s.przychod || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`} />
         </div>
       )}
       {notice && <p className="text-xs gold-text">{notice}</p>}

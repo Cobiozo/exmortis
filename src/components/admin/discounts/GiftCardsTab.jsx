@@ -8,7 +8,7 @@ import { FilterChips, SearchField, SkeletonList, EmptyState, Notice } from "@/co
 
 // Karty podarunkowe (28.11.2026): kto kupił, dla kogo, kwota, stan, ważność; podgląd karty i ponowna wysyłka.
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
-const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} zł`;
+const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
 const day = (s) => (s ? new Date(`${String(s).slice(0, 10)}T12:00:00Z`).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" }) : "—");
 function cardState(c, d) {
   if (!c.active) return "wyłączona";

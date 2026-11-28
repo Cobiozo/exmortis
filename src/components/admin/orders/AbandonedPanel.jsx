@@ -37,7 +37,7 @@ export default function AbandonedPanel() {
     <div className="space-y-5">
       <p className="text-sm text-foreground/60 max-w-3xl">
         Zamówienia z ostatnich 60 dni, za które nikt nie zapłacił, a ta osoba nie kupiła później niczego innego.
-        Automat wysyła jedno przypomnienie 24–72 godziny po próbie (w godzinach 8–20, od 28.11.2026). Możesz też wysłać link sam.
+        Automat wysyła jedno przypomnienie 24–72 godziny po próbie (w godzinach 8–20, od 28.11.2026). Link możesz też wysłać ręcznie.
         Łącznie: <span className="gold-text">{zl(rows.reduce((s, r) => s + Number(r.total || 0), 0))}</span>, bez przypomnienia: {open.length}.
       </p>
       {msg && <Notice>{msg}</Notice>}

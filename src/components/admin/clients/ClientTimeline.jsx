@@ -4,7 +4,10 @@ import { CalendarDays, FileText, Loader2, Mail, MessageSquare, Mic, Newspaper, S
 import { base44 } from "@/api/base44Client";
 
 // Karta klienta 360° (28.11.2026): suma zakupów, newsletter, notatka i tagi, oś czasu wszystkich zdarzeń osoby.
-const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} zł`;
+const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
+// Odmiana liczebników (28.11.2026): 1 / 2–4 / 5+ (z wyjątkiem 12–14).
+const few = (n) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+const ordersLabel = (n) => (n === 1 ? "1 opłacone zamówienie" : few(n) ? `${n} opłacone zamówienia` : `${n} opłaconych zamówień`);
 const day = (d) => (d ? new Date(d).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Warsaw" }) : "");
 const ORDER = { COMPLETED: "opłacone", CANCELED: "anulowane", PENDING: "oczekuje", NEW: "oczekuje", FAILED: "nieudane", FREE: "darmowe" };
 const SUB = { active: "zapisana/y", pending: "czeka na potwierdzenie", unsubscribed: "wypisana/y" };
@@ -90,7 +93,7 @@ export default function ClientTimeline({ email }) {
     <section className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          ["Wydane", zl(d.totals?.spent), `${d.totals?.orders || 0} opłac. zamówień`],
+          ["Wydane", zl(d.totals?.spent), ordersLabel(d.totals?.orders || 0)],
           ["Spotkania", String((d.registrations || []).length), "zapisy"],
           ["Newsletter", d.subscriber ? (SUB[d.subscriber.status] || d.subscriber.status) : "nie", d.subscriber ? `od ${day(d.subscriber.at)}` : ""],
           ["Zgłoszenia", String((d.powrot || []).length + (d.prog || []).length + (d.podcast || []).length), "POWRÓT, Rozmowa, podcast"],

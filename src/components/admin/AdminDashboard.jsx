@@ -11,12 +11,12 @@ import { plWhenFull } from "@/components/exmortis/events/time";
 
 const TZ = "Europe/Warsaw";
 const card = "rounded-xl border hairline bg-[#111113]";
-const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} zł`;
+const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
 const Sk = ({ className = "" }) => <span className={`block rounded bg-white/[0.06] animate-pulse ${className}`} />;
 
 // Okazje sprzedażowe (28.11.2026): kto jest o krok od zakupu. Pokazujemy tylko niezerowe.
 function Chances({ t }) {
-  const zl0 = (n) => `${Number(n || 0).toLocaleString("pl-PL")} zł`;
+  const zl0 = zl;
   const items = [
     [t.chance_abandoned, "Przerwane płatności (14 dni)", `${t.chance_abandoned} na ${zl0(t.chance_abandoned_sum)} — wyślij link do dokończenia`, "/admin/zamowienia?widok=przerwane"],
     [t.chance_expiring, "Dostęp wygasa w 14 dni", "osoby, którym kończy się dostęp — dobry moment na przedłużenie albo kolejny krok", "/admin/klienci"],

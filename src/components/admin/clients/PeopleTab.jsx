@@ -9,7 +9,11 @@ import { FilterChips, SearchField, Toggle, SkeletonList, EmptyState, Notice } fr
 // Osoby (28.11.2026): jedna lista wszystkich ludzi, z którymi exmortis ma kontakt — konto, zakupy, newsletter,
 // spotkania, POWRÓT, Rozmowa na progu, wiadomości, dostępy. Gotowe segmenty, własne zapisane widoki, tagi,
 // filtr „ma produkt / nie ma produktu” i działania na wyniku: CSV, grupa newslettera, wiadomość w koncie.
-const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { maximumFractionDigits: 2 })} zł`;
+const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
+// Odmiana liczebników (28.11.2026): 1 / 2–4 / 5+ (z wyjątkiem 12–14).
+const few = (n) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+const osoby = (n) => (n === 1 ? "osoba" : few(n) ? "osoby" : "osób");
+const osobyAcc = (n) => (n === 1 ? "1 osobę" : few(n) ? `${n} osoby` : `${n} osób`);
 const day = (s) => (s ? new Date(s).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" }) : "—");
 const in14 = (s) => s && new Date(s) - Date.now() < 14 * 86400000;
 const PRESETS = [
@@ -107,7 +111,7 @@ export default function PeopleTab() {
     setBusy(true);
     try {
       const d = await call({ action: "segment_to_group", emails: shown.map((p) => p.email), group_id: toGroup.group_id, new_name: toGroup.new_name });
-      setMsg(`Grupa newslettera: dodano ${d.added} ${d.added === 1 ? "osobę" : "osób"} (z ${d.subscribers} aktywnych subskrybentów w segmencie; pozostali nie mają zgody na newsletter).`);
+      setMsg(`Grupa newslettera: dodano ${osobyAcc(d.added)} (z ${d.subscribers} aktywnych subskrybentów w segmencie; pozostali nie mają zgody na newsletter).`);
       setToGroup(null);
     } catch (e) { setMsg(e?.response?.data?.error || "Nie udało się dodać do grupy."); }
     setBusy(false);
@@ -118,7 +122,7 @@ export default function PeopleTab() {
     return (
       <div className="space-y-6">
         <button type="button" onClick={() => setPicked(null)} className="inline-flex items-center gap-2 text-sm text-foreground/60 hover:gold-text"><ArrowLeft className="h-4 w-4" /> Wszystkie osoby</button>
-        <ClientDetail key={picked} email={picked} onChange={load} />
+        <ClientDetail key={picked} email={picked} name={(people || []).find((p) => p.email === picked)?.name || ""} onChange={load} />
       </div>
     );
   }
@@ -174,7 +178,7 @@ export default function PeopleTab() {
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-y hairline py-3">
-        <span className="text-sm text-foreground/70">Wynik: <span className="gold-text">{shown.length}</span> {shown.length === 1 ? "osoba" : "osób"} · wydali łącznie {zl(shown.reduce((s, p) => s + Number(p.wydal || 0), 0))}</span>
+        <span className="text-sm text-foreground/70">Wynik: <span className="gold-text">{shown.length}</span> {osoby(shown.length)} · łączne zakupy: {zl(shown.reduce((s, p) => s + Number(p.wydal || 0), 0))}</span>
         <span className="flex-1" />
         <button type="button" onClick={csv} disabled={!shown.length} className="btn-ghost !px-3 !py-2 text-[10px] disabled:opacity-40"><Download className="h-3.5 w-3.5" /> CSV</button>
         <button type="button" onClick={openGroup} disabled={!subsInShown} className="btn-ghost !px-3 !py-2 text-[10px] disabled:opacity-40" title="Tylko osoby z aktywną zgodą na newsletter">

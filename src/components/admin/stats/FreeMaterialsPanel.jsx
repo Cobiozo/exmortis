@@ -7,6 +7,10 @@ import { downloadFreeCsv } from "./freeCsv";
 const RANGES = [7, 30, 90];
 
 // Darmowe materiały: ile osób pobrało, ile zapisało się na Listy powrotu, ile plików wyszło z maila.
+// Odmiana liczebników (28.11.2026): 1 / 2–4 / 5+ (z wyjątkiem 12–14).
+const few = (n) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+const zamowienia = (n) => (n === 1 ? "zamówienie" : few(n) ? "zamówienia" : "zamówień");
+
 export default function FreeMaterialsPanel() {
   const [data, setData] = useState(null);
   const [range, setRange] = useState(30);
@@ -29,7 +33,7 @@ export default function FreeMaterialsPanel() {
         <div>
           <p className="technical text-[11px] gold-text mb-2">DARMOWE MATERIAŁY · STATYSTYKI</p>
           <p className="text-sm text-foreground/70">
-            Razem {sum("total")} zamówień · 7 dni: {sum("d7")} · 30 dni: {sum("d30")} · e-maile: {sum("emails")}
+            Razem: {sum("total")} {zamowienia(sum("total"))} · 7 dni: {sum("d7")} · 30 dni: {sum("d30")} · e-maile: {sum("emails")}
           </p>
         </div>
         <div className="flex items-center gap-2">

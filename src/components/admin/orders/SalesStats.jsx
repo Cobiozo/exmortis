@@ -5,7 +5,7 @@ import { base44 } from "@/api/base44Client";
 // Statystyki sprzedaży (tylko opłacone zamówienia): przychód z porównaniem do poprzedniego okresu,
 // przychód dzienny, produkty, kody rabatowe i skuteczność list oczekujących.
 const PERIODS = [[7, "7 dni"], [30, "30 dni"], [90, "90 dni"], [365, "12 mies."]];
-const zl = (n) => `${Number(n || 0).toFixed(2).replace(".", ",").replace(",00", "")} zł`;
+const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
 const BAR = "#A8873A"; // złoto przyciemnione do pasma jasności wykresów (sprawdzone na tle #0A0A0B)
 
 function Change({ cur, prev }) {
@@ -100,7 +100,7 @@ export default function SalesStats() {
                   </div>
                 ))}
               </div>
-              <p className="text-sm text-foreground/65">Zwroty w okresie: <span className="font-mono blood-text">−{zl(ref)}</span> ({c.refunds_n || 0}){refPrev > 0 ? ` · poprzednio −${zl(refPrev)}` : ""}</p>
+              <p className="text-sm text-foreground/65">Zwroty w okresie: {ref > 0 ? <><span className="font-mono blood-text">−{zl(ref)}</span> ({c.refunds_n || 0})</> : "brak"}{refPrev > 0 ? ` · poprzednio −${zl(refPrev)}` : ""}</p>
               <Daily rows={d.daily} days={d.days} />
               {(d.events || []).length > 0 && (
                 <div>
@@ -150,7 +150,7 @@ export default function SalesStats() {
                 </div>
                 <div className="space-y-8">
                   <div>
-                    <p className="technical text-[9px] text-foreground/45 mb-2">SKĄD PRZYSZLI KUPUJĄCY</p>
+                    <p className="technical text-[9px] text-foreground/45 mb-2">ŹRÓDŁA ZAKUPÓW</p>
                     {(d.sources || []).length ? (d.sources.map((x) => (
                       <p key={x.source} className="flex justify-between border-t hairline py-2 text-sm">
                         <span className="text-foreground/85">{SOURCE_LABEL[x.source] || x.source}</span>

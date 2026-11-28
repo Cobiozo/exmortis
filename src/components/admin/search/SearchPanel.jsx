@@ -2,10 +2,16 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, Loader2, User, ShoppingBag, Package, CalendarDays, Mail } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { TYPE_LABEL } from "@/components/account/accountUtils";
 
 // Wyszukiwarka panelu (28.11.2026): jedno pole → osoby, zamówienia, produkty, spotkania, wiadomości.
 const qs = () => { try { return new URLSearchParams(window.location.search).get("q") || ""; } catch { return ""; } };
-const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} zł`;
+const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
+// Statusy po polsku (28.11.2026) — wcześniej wyszukiwarka pokazywała surowe COMPLETED / available.
+const ORDER_ST = { COMPLETED: "opłacone", CANCELED: "anulowane", PENDING: "oczekuje", NEW: "oczekuje", WAITING_FOR_CONFIRMATION: "oczekuje", FAILED: "nieudane", FREE: "darmowe", REFUNDED: "zwrócone" };
+const PROD_ST = { available: "w sprzedaży", coming_soon: "zapowiedź", soon: "zapowiedź", hidden: "ukryty", draft: "szkic", archived: "archiwum", unavailable: "niedostępny" };
+const EVENT_ST = { published: "opublikowane", draft: "szkic", cancelled: "odwołane", canceled: "odwołane", finished: "zakończone", ended: "zakończone", scheduled: "zaplanowane" };
+const st = (map, v) => map[v] || map[String(v || "").toLowerCase()] || v || "";
 const day = (d) => (d ? new Date(d).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" }) : "");
 const enc = encodeURIComponent;
 
@@ -57,7 +63,7 @@ export default function SearchPanel() {
       </label>
       {err && <p className="text-sm blood-text">{err}</p>}
       {q.trim().length < 2 && <p className="text-sm text-foreground/50">Wpisz co najmniej 2 znaki. Szukam w kontach, zamówieniach, newsletterze, zapisach na spotkania, zgłoszeniach POWRÓT, wiadomościach, produktach i spotkaniach.</p>}
-      {empty && <p className="text-sm text-foreground/50">Nic nie znalazłem dla „{q.trim()}”.</p>}
+      {empty && <p className="text-sm text-foreground/50">Brak wyników dla „{q.trim()}”.</p>}
       {res && (
         <div className="space-y-5">
           <Group icon={User} title="OSOBY" rows={res.people} render={(p) => (
@@ -69,18 +75,18 @@ export default function SearchPanel() {
           <Group icon={ShoppingBag} title="ZAMÓWIENIA" rows={res.orders} render={(o) => (
             <li key={o.id}><Link to={`/admin/zamowienia?q=${enc(o.buyer_email || o.id)}`} className={rowCls}>
               <span className="text-foreground/50">{day(o.created_date)}</span><span>{o.buyer_name || o.buyer_email}</span>
-              <span className="font-mono">{zl(o.total)}</span><span className="text-xs text-foreground/50">{o.status}</span>
+              <span className="font-mono">{zl(o.total)}</span><span className="text-xs text-foreground/50">{st(ORDER_ST, o.status)}</span>
               {o.items && <span className="text-xs text-foreground/40 basis-full truncate">{o.items}</span>}
             </Link></li>
           )} />
           <Group icon={Package} title="PRODUKTY" rows={res.products} render={(p) => (
             <li key={p.id}><Link to="/admin/skarbiec" className={rowCls}>
-              <span>{p.name}</span><span className="text-xs text-foreground/50">{p.product_type} · {p.status}</span>
+              <span>{p.name}</span><span className="text-xs text-foreground/50">{TYPE_LABEL[p.product_type] || p.product_type} · {st(PROD_ST, p.status)}</span>
             </Link></li>
           )} />
           <Group icon={CalendarDays} title="SPOTKANIA" rows={res.events} render={(e) => (
             <li key={e.id}><Link to="/admin/spotkania" className={rowCls}>
-              <span>{e.title}</span><span className="text-foreground/50">{day(e.start_datetime)}</span><span className="text-xs text-foreground/50">{e.status}</span>
+              <span>{e.title}</span><span className="text-foreground/50">{day(e.start_datetime)}</span><span className="text-xs text-foreground/50">{st(EVENT_ST, e.status)}</span>
             </Link></li>
           )} />
           <Group icon={Mail} title="WIADOMOŚCI" rows={res.messages} render={(m) => (

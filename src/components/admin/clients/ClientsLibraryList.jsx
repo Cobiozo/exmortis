@@ -23,6 +23,8 @@ export default function ClientsLibraryList() {
   const [groupMode, setGroupMode] = useState("all");
   const [noGroup, setNoGroup] = useState(false);
   const [hasPackage, setHasPackage] = useState(false);
+  // Konta testowe domyślnie ukryte (28.11.2026), jak w zakładce Konta.
+  const [showTest, setShowTest] = useState(false);
   const [sel, setSel] = useState([]);
   const [picked, setPicked] = useState("");
   const [confirm, setConfirm] = useState(null);
@@ -41,7 +43,9 @@ export default function ClientsLibraryList() {
   // Każde zawężenie to nowe zapytanie do serwera.
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [q, groupId, groupMode, noGroup, hasPackage]);
 
-  const emails = items ? items.map((c) => c.email) : [];
+  const tests = items ? items.filter((c) => c.test).length : 0;
+  const shownItems = items ? items.filter((c) => showTest || !c.test) : null;
+  const emails = shownItems ? shownItems.map((c) => c.email) : [];
   const toggle = (e) => setSel((s) => (s.includes(e) ? s.filter((x) => x !== e) : [...s, e]));
 
   const runBulk = async (c) => {
@@ -78,7 +82,8 @@ export default function ClientsLibraryList() {
         <div className="flex flex-wrap gap-4 text-xs">
           <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={noGroup} onChange={(e) => setNoGroup(e.target.checked)} className="accent-[#C9A24A]" /> Bez grupy</label>
           <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={hasPackage} onChange={(e) => setHasPackage(e.target.checked)} className="accent-[#C9A24A]" /> Ma aktywny pakiet</label>
-          <span className="text-foreground/40">Wyników: {items ? items.length : "…"}</span>
+          {tests > 0 && <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} className="accent-[#C9A24A]" /> Pokaż konta testowe ({tests})</label>}
+          <span className="text-foreground/40">Wyników: {shownItems ? shownItems.length : "…"}</span>
         </div>
 
         {sel.length > 0 && (
@@ -97,7 +102,7 @@ export default function ClientsLibraryList() {
 
         {err && <p className="text-sm blood-text">{err}</p>}
 
-        {!items ? <SkeletonList rows={5} h="h-12" /> : items.length === 0 ? (
+        {!shownItems ? <SkeletonList rows={5} h="h-12" /> : shownItems.length === 0 ? (
           <EmptyState>Brak osób dla tych filtrów.</EmptyState>
         ) : (
           <div className="border hairline divide-y divide-[#3D3D3F]/60">
@@ -106,7 +111,7 @@ export default function ClientsLibraryList() {
                 onChange={(e) => setSel(e.target.checked ? emails : [])} className="accent-[#C9A24A]" />
               <span className="text-[10px] technical text-foreground/40">ZAZNACZ WSZYSTKIE WYNIKI</span>
             </div>
-            {items.map((c) => (
+            {shownItems.map((c) => (
               <div key={c.email} className={`px-3 py-3 flex flex-wrap items-center gap-3 ${picked === c.email ? "bg-[#0F0F10]" : ""}`}>
                 <input type="checkbox" checked={sel.includes(c.email)} onChange={() => toggle(c.email)} className="accent-[#C9A24A]" />
                 <button onClick={() => setPicked(c.email)} className="min-w-0 flex-1 text-left">
@@ -124,7 +129,7 @@ export default function ClientsLibraryList() {
       </div>
 
       <div>
-        {picked ? <ClientDetail key={picked} email={picked} libOn onChange={load} /> : (
+        {picked ? <ClientDetail key={picked} email={picked} name={(items || []).find((c) => c.email === picked)?.name || ""} libOn onChange={load} /> : (
           <p className="text-sm text-foreground/45">Wybierz osobę, aby zobaczyć jej grupy, materiały i przydziały.</p>
         )}
       </div>
