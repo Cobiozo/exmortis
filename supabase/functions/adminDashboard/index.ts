@@ -3,7 +3,8 @@ import { googleConnected } from "../_shared/googleCal.ts";
 import { ABANDONED_WHERE } from "../_shared/abandoned.ts";
 import { runSql, escStr, requireAdmin } from "../_shared/supabase.ts";
 import { getSetting } from "../_shared/settings.ts";
-import { mailReady } from "../_shared/smtp.ts";
+import { mailReady, sendMail } from "../_shared/smtp.ts";
+import { textToHtml } from "../_shared/mailTexts.ts";
 import { cleanFaktury, fakturyToken, FAKTURY_DEFAULT, DOKUMENT_OSOBA } from "../_shared/invoices.ts";
 import { freeStats } from "../_shared/freeMaterials.ts";
 import { libSettings } from "../_shared/libraryAccess.ts";
@@ -65,6 +66,14 @@ const READY_SQL = `SELECT
        AND o.updated_date > now() - interval '7 days') AS invoices_missing,
   (SELECT COUNT(*)::int FROM public.exm_mailqueue q
      WHERE q.data->>'status' = 'blad' AND q.updated_date > now() - interval '14 days') AS mail_errors`;
+
+// Domyślne gotowe odpowiedzi Skrzynki (do zmiany w panelu).
+const DEFAULT_TEMPLATES = [
+  { name: "Nie widzę maila z materiałami", body: "Dzień dobry {imie},\n\ndziękuję za wiadomość. Wysłałem ponownie link do Twoich materiałów na adres, z którego piszesz. Jeśli nie widzisz go w ciągu kilku minut, zajrzyj proszę do folderu Oferty lub Spam.\n\nPozdrawiam\nDawid" },
+  { name: "Faktura", body: "Dzień dobry {imie},\n\ndziękuję za wiadomość. Fakturę przygotuję i wyślę na ten adres w ciągu 2 dni roboczych. Jeśli potrzebujesz innych danych na fakturze, odpisz proszę z nazwą firmy, NIP i adresem.\n\nPozdrawiam\nDawid" },
+  { name: "Zwrot / odstąpienie", body: "Dzień dobry {imie},\n\notrzymałem Twoją prośbę. Zwrot przyjmę i zlecę w ciągu 14 dni na to samo konto, z którego przyszła płatność. Dam znać, gdy zostanie wysłany.\n\nPozdrawiam\nDawid" },
+  { name: "Dziękuję za wiadomość", body: "Dzień dobry {imie},\n\ndziękuję za Twoją wiadomość. Przeczytałem ją i wrócę z odpowiedzią najpóźniej w ciągu 2 dni.\n\nPozdrawiam\nDawid" },
+];
 
 let READY = null, READY_AT = 0;
 
@@ -323,7 +332,7 @@ const handler = async function (req) {
     // Rozgrzewanie (co 5 min z harmonogramu): uruchamia instancję, nie zwraca żadnych danych.
     if (body0.action === "warm") return Response.json({ ok: true });
     const base44 = createClientFromRequest(req);
-    await requireAdmin(base44);
+    const me = await requireAdmin(base44);
     const body = body0;
     if (body.action === "summary") {
       return Response.json(await summary(base44, body.fresh === true));
@@ -337,11 +346,56 @@ const handler = async function (req) {
     // Skrzynka (28.11.2026): wiadomości z formularza Kontakt — treść, status, notatka.
     if (body.action === "inbox") {
       const rows = await runSql(base44, `SELECT id::text AS id, name, email, message, created_date, COALESCE(pilne, false) AS pilne,
-          COALESCE(status, 'nowa') AS status, status_at, notatka, public.exm_test_email(email) AS test,
+          COALESCE(status, 'nowa') AS status, status_at, notatka, public.exm_test_email(email) AS test, COALESCE(replies, '[]'::jsonb) AS replies,
           (SELECT COUNT(*)::int FROM public.contact_messages c2 WHERE lower(c2.email) = lower(c.email)) AS count_from
         FROM public.contact_messages c ORDER BY (COALESCE(status, 'nowa') = 'nowa') DESC, COALESCE(pilne, false) DESC, created_date DESC LIMIT 500`, true);
       return Response.json({ messages: rows || [] });
     }
+    // Odpowiedź ze Skrzynki (28.11.2026): mail z adresu strony, zapis w historii wiadomości, status „odpowiedziana”.
+    if (body.action === "inbox_reply") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak wiadomości" }, { status: 400 });
+      const text = String(body.body || "").trim();
+      if (text.length < 2) return Response.json({ error: "Wpisz treść odpowiedzi" }, { status: 400 });
+      if (text.length > 8000) return Response.json({ error: "Odpowiedź jest za długa (najwyżej 8000 znaków)" }, { status: 400 });
+      const [m] = await runSql(base44, `SELECT id::text AS id, name, email, created_date FROM public.contact_messages WHERE id::text = ${escStr(id)}`, true);
+      if (!m?.email) return Response.json({ error: "Wiadomość nie ma adresu e-mail" }, { status: 400 });
+      const subject = String(body.subject || "").replace(/[\r\n]+/g, " ").trim().slice(0, 150) || "Odpowiedź na Twoją wiadomość — exmortis";
+      const when = new Date(m.created_date).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" });
+      await sendMail(base44, { kind: "skrzynka_odpowiedz", ref: id, to: m.email, subject,
+        html: textToHtml(text) + `<p style="font-size:12px;opacity:.6;margin-top:28px;">W odpowiedzi na Twoją wiadomość przez stronę exmortis.pl z ${when}. Możesz po prostu odpisać na tego maila.</p>` });
+      const entry = { at: new Date().toISOString(), by: me?.email || "", subject, body: text };
+      await runSql(base44, `UPDATE public.contact_messages SET replies = COALESCE(replies, '[]'::jsonb) || ${escStr(JSON.stringify([entry]))}::jsonb,
+        status = 'odpowiedziana', status_at = now(), updated_date = now() WHERE id::text = ${escStr(id)}`);
+      SUMMARY = null;
+      return Response.json({ ok: true, reply: entry });
+    }
+    // Gotowe odpowiedzi (szablony) — app_settings „skrzynka_szablony”; {imie} zamieniane na imię nadawcy.
+    if (body.action === "inbox_templates" || body.action === "inbox_templates_save") {
+      if (body.action === "inbox_templates_save") {
+        const list = (Array.isArray(body.templates) ? body.templates : []).slice(0, 20)
+          .map((t) => ({ name: String(t?.name || "").trim().slice(0, 60), body: String(t?.body || "").trim().slice(0, 4000) })).filter((t) => t.name && t.body);
+        await runSql(base44, `INSERT INTO public.app_settings (key, value, updated_date) VALUES ('skrzynka_szablony', ${escStr(JSON.stringify(list))}::jsonb, now())
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now()`);
+        return Response.json({ templates: list });
+      }
+      const [row] = await runSql(base44, `SELECT value FROM public.app_settings WHERE key = 'skrzynka_szablony'`, true).catch(() => []);
+      return Response.json({ templates: Array.isArray(row?.value) ? row.value : DEFAULT_TEMPLATES });
+    }
+    // Tablica „Klienci indywidualni” (28.11.2026): zgłoszenia POWRÓT i Rozmowy na progu w jednym lejku + najbliższe sesje.
+    if (body.action === "individual") {
+      const part = (sql) => runSql(base44, sql, true).catch(() => []);
+      const [powrot, prog, sessions] = await Promise.all([
+        part(`SELECT id::text AS id, full_name AS name, email, COALESCE(status, 'nowe') AS status, COALESCE(status_at, created_date) AS since, created_date, COALESCE(pilne, false) AS pilne
+          FROM public.powrot_applications WHERE NOT public.exm_test_email(email) ORDER BY created_date DESC LIMIT 300`),
+        part(`SELECT id::text AS id, full_name AS name, email, status, COALESCE(status_at, created_date) AS since, created_date
+          FROM public.prog_applications WHERE NOT public.exm_test_email(email) ORDER BY created_date DESC LIMIT 300`),
+        part(`SELECT b.starts_at, b.status, t.name AS type FROM public.bk_bookings b LEFT JOIN public.bk_types t ON t.id = b.type_id
+          WHERE b.starts_at > now() AND b.status = 'POTWIERDZONA' ORDER BY b.starts_at LIMIT 10`),
+      ]);
+      return Response.json({ powrot, prog, sessions });
+    }
+
     if (body.action === "inbox_update") {
       const id = String(body.id || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak wiadomości" }, { status: 400 });

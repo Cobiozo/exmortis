@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ChevronDown, Loader2, Mail, UserRound } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { FilterChips, SearchField } from "@/components/admin/ui/kit";
+import ReplyBox from "./ReplyBox";
+import TemplatesEditor from "./TemplatesEditor";
 
 // Skrzynka (28.11.2026): wiadomości z formularza Kontakt — treść, statusy, notatka, odpowiedź z Twojej poczty.
-// Pilne i nowe na górze. Odpowiedź otwiera Twój program pocztowy z adresem i tematem (nic nie wychodzi z panelu).
+// Pilne i nowe na górze. Odpowiedź z panelu (28.11.2026) albo — zapasowo — z Twojego programu pocztowego.
 const STATUSES = [
   ["nowa", "Nowe"],
   ["w_toku", "W toku"],
@@ -22,7 +24,7 @@ const TONE = {
 const when = (d) => new Date(d).toLocaleString("pl-PL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" });
 const reply = (m) => `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent("Re: Twoja wiadomość — exmortis")}&body=${encodeURIComponent(`\n\n—\nW odpowiedzi na wiadomość z ${when(m.created_date)}:\n> ${String(m.message || "").split("\n").join("\n> ")}`)}`;
 
-function Message({ m, open, onToggle, onSave }) {
+function Message({ m, open, onToggle, onSave, templates, onReplied }) {
   const [note, setNote] = useState(m.notatka || "");
   const [busy, setBusy] = useState(false);
   const save = async (patch) => { setBusy(true); try { await onSave(m, patch); } finally { setBusy(false); } };
@@ -46,12 +48,13 @@ function Message({ m, open, onToggle, onSave }) {
       {open && (
         <div className="border-t hairline p-4 space-y-4">
           <div className="flex flex-wrap gap-2">
-            <a href={reply(m)} onClick={() => m.status === "nowa" && save({ status: "w_toku" })} className="btn-relic !py-2 !px-4 text-[11px]">Odpowiedz z poczty</a>
+            <a href={reply(m)} onClick={() => m.status === "nowa" && save({ status: "w_toku" })} className="btn-ghost !py-2 !px-3 text-[11px]">Otwórz w poczcie</a>
             {STATUSES.filter(([k]) => k !== m.status).map(([k, l]) => (
               <button key={k} type="button" disabled={busy} onClick={() => save({ status: k })} className="btn-ghost !py-2 !px-3 text-[11px] disabled:opacity-40">Oznacz: {l.toLowerCase()}</button>
             ))}
             <Link to={`/admin/klienci?email=${encodeURIComponent(m.email)}`} className="btn-ghost !py-2 !px-3 text-[11px]"><UserRound className="h-3.5 w-3.5" /> Karta osoby</Link>
           </div>
+          <ReplyBox m={m} templates={templates} onSent={(r) => onReplied(m, r)} />
           <label className="block text-xs text-foreground/50">
             Notatka (widzisz tylko Ty)
             <textarea value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== (m.notatka || "") && save({ notatka: note })} rows={2}
@@ -69,6 +72,10 @@ export default function InboxPanel() {
   const [tab, setTab] = useState("aktywne");
   const [q, setQ] = useState(() => { try { return new URLSearchParams(window.location.search).get("q") || ""; } catch { return ""; } });
   const [open, setOpen] = useState(null);
+  const [templates, setTemplates] = useState([]);
+  const [editTpl, setEditTpl] = useState(false);
+  useEffect(() => { base44.functions.invoke("adminDashboard", { action: "inbox_templates" }).then((r) => setTemplates(r.data.templates || [])).catch(() => {}); }, []);
+  const replied = (m, r) => setRows((l) => l.map((x) => (x.id === m.id ? { ...x, status: "odpowiedziana", replies: [...(x.replies || []), r] } : x)));
   const load = () => base44.functions.invoke("adminDashboard", { action: "inbox" })
     .then((r) => setRows(r.data.messages || [])).catch((e) => { setErr(e?.response?.data?.error || "Nie udało się wczytać wiadomości."); setRows([]); });
   useEffect(() => { load(); }, []);
@@ -96,8 +103,10 @@ export default function InboxPanel() {
     <div className="space-y-5">
       <p className="text-sm text-foreground/60 max-w-2xl">
         Wiadomości z formularza na stronie Kontakt. O każdej nowej dostajesz mail (bez treści — treść czytasz tutaj).
-        „Odpowiedz z poczty” otwiera Twój program pocztowy z adresem i tematem.
+        Odpowiadasz z panelu: odpowiedź zostaje w historii, a status zmienia się sam.{" "}
+        <button type="button" onClick={() => setEditTpl((v) => !v)} className="underline hover:gold-text">Gotowe odpowiedzi ({templates.length})</button>
       </p>
+      {editTpl && <TemplatesEditor templates={templates} onSaved={(t) => { setTemplates(t); setEditTpl(false); }} onClose={() => setEditTpl(false)} />}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <FilterChips items={TABS.map(([k, l]) => [k, l, k === "aktywne" ? counts.aktywne : k === "wszystkie" ? counts.wszystkie : counts[k] || 0])} value={tab} onChange={setTab} label="Status wiadomości" />
         <SearchField value={q} onChange={setQ} placeholder="Imię, e-mail albo treść" label="Szukaj w wiadomościach" className="lg:w-72" />
@@ -109,7 +118,7 @@ export default function InboxPanel() {
         </p>
       ) : (
         <ul className="space-y-2">
-          {shown.map((m) => <Message key={m.id} m={m} open={open === m.id} onToggle={() => setOpen(open === m.id ? null : m.id)} onSave={save} />)}
+          {shown.map((m) => <Message key={m.id} m={m} open={open === m.id} onToggle={() => setOpen(open === m.id ? null : m.id)} onSave={save} templates={templates} onReplied={replied} />)}
         </ul>
       )}
     </div>

@@ -1,4 +1,5 @@
 import {
+  KanbanSquare,
   Inbox, CalendarDays, CalendarClock, Users, Mail, Library, UsersRound, Megaphone, FileText,
   ShoppingBag, Gem, Percent, PenLine, Menu as MenuIcon, Headphones, Mic, Signpost, Newspaper,
   BarChart3, Contact, Settings, Plug, Shield, UserSearch, History, Eye,
@@ -22,6 +23,7 @@ export const NAV_GROUPS = [
     { key: "rabaty", label: "Kody rabatowe", icon: Percent },
   ]],
   ["Praca indywidualna i spotkania", [
+    { key: "tablica", label: "Tablica klientów", icon: KanbanSquare },
     { key: "spotkania", label: "Spotkania", icon: CalendarDays },
     { key: "rezerwacje", label: "Rezerwacje", icon: CalendarClock },
     { key: "rozmowa", label: "Rozmowa na progu", icon: FileText },

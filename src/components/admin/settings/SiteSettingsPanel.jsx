@@ -6,6 +6,7 @@ import PrelaunchSettings from "./PrelaunchSettings";
 import OfflineAppSettings from "./OfflineAppSettings";
 import MailSettings from "@/components/admin/mail/MailSettings";
 import OnboardingSettings from "@/components/admin/mail/OnboardingSettings";
+import CustomerMailsSettings from "@/components/admin/mail/CustomerMailsSettings";
 import FollowupSettings from "@/components/admin/mail/FollowupSettings";
 import EmailChangeToggle from "./EmailChangeToggle";
 import LegalDocsSettings from "./LegalDocsSettings";
@@ -31,6 +32,7 @@ export default function SiteSettingsPanel() {
       <CompanySettings initial={s.firma} />
       <LegalDocsSettings initial={s.dokumenty} />
       <MailSettings />
+      <CustomerMailsSettings />
       <OnboardingSettings />
       <FollowupSettings />
       <ZoomFixedSettings />

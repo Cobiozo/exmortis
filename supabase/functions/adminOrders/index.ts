@@ -88,7 +88,17 @@ SELECT
         AND EXISTS (SELECT 1 FROM public.orders x WHERE lower(x.buyer_email) = lower(s.email) AND x.status = 'COMPLETED' AND COALESCE(x.total, 0) > 0 AND NOT public.exm_test_order(x))))
     FROM (SELECT lower(x.buyer_email) AS e, COUNT(*) AS n, SUM(x.total) AS spent, MIN(x.created_date) AS first,
             (array_agg(x.created_date ORDER BY x.created_date))[2] AS second
-          FROM public.orders x WHERE x.status = 'COMPLETED' AND COALESCE(x.total, 0) > 0 AND NOT public.exm_test_order(x) GROUP BY 1) c) AS customers`;
+          FROM public.orders x WHERE x.status = 'COMPLETED' AND COALESCE(x.total, 0) > 0 AND NOT public.exm_test_order(x) GROUP BY 1) c) AS customers,
+  -- Spotkanie → zakupy (28.11.2026): ilu zapisanych kupiło coś w ciągu 14 dni od startu (spotkania z ostatnich 180 dni).
+  (SELECT COALESCE(json_agg(e ORDER BY e.start DESC), '[]'::json) FROM (
+    SELECT ev.id::text AS id, ev.title, ev.start_datetime AS start, COUNT(*)::int AS regs,
+      COUNT(*) FILTER (WHERE b.n > 0)::int AS buyers, COALESCE(SUM(b.v), 0)::float8 AS revenue
+    FROM public.events ev
+    JOIN (SELECT DISTINCT event_id, lower(email) AS email FROM public.registrations WHERE COALESCE(status, '') <> 'Wypisany' AND NOT public.exm_test_email(email)) r ON r.event_id::text = ev.id::text
+    LEFT JOIN LATERAL (SELECT COUNT(*) AS n, SUM(x.total) AS v FROM public.orders x WHERE lower(x.buyer_email) = r.email AND x.status = 'COMPLETED'
+        AND COALESCE(x.total, 0) > 0 AND NOT public.exm_test_order(x) AND x.created_date >= ev.start_datetime AND x.created_date < ev.start_datetime + interval '14 days') b ON TRUE
+    WHERE ev.start_datetime < now() AND ev.start_datetime > now() - interval '180 days'
+    GROUP BY 1, 2, 3) e) AS events`;
 
 // Zwroty w oknie czasu (bieżące i poprzednie) — jedna linia w statystykach sprzedaży.
 const RF_CUR = `, 'refunds', (SELECT COALESCE(SUM(r.amount), 0)::float8 FROM public.order_refunds r, win WHERE r.status = 'przyjety' AND r.created_at >= win.a),

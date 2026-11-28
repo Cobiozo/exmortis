@@ -2,6 +2,7 @@ import nodemailer from "npm:nodemailer@6.9.13";
 import { FIRMA, getSetting, APP_URL, loadAppUrl } from "./settings.ts";
 import { emailLayout, cleanEmailHtml, emailButton } from "./emailLayout.ts";
 import { runSql, escStr } from "./supabase.ts";
+import { mailTexts, applyMailTexts } from "./mailTexts.ts";
 import { setImmediate as nodeSetImmediate, clearImmediate as nodeClearImmediate } from "node:timers";
 
 // nodemailer w Supabase Edge Functions nie ma globalnego setImmediate — bez tego polyfillu
@@ -142,6 +143,8 @@ export async function afterSent(base44, kind, to) {
 
 // Zwraca "wyslany" albo "kolejka". Błąd SMTP jest zapisywany w dzienniku i rzucany dalej.
 export async function sendMail(base44, { to, subject, html, attachments, kind = "inne", ref, waznyDo, headers, preheader = "" }) {
+  // Własne słowa z panelu (Ustawienia → Maile do klientów) — temat i akapity na początku/końcu. Błąd odczytu nie blokuje maila.
+  try { ({ subject, html } = applyMailTexts(await mailTexts(base44), kind, subject, html)); } catch { /* treść domyślna */ }
   if (!to) throw new Error("Brak adresata");
   // Oprawa maila (logo, stopka, linki) bierze adres strony. Bez tego wczytania APP_URL bywa pusty
   // i w mailu pojawia się „http:///exmortis-logo-500.png”.

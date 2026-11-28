@@ -102,6 +102,18 @@ export default function SalesStats() {
               </div>
               <p className="text-sm text-foreground/65">Zwroty w okresie: <span className="font-mono blood-text">−{zl(ref)}</span> ({c.refunds_n || 0}){refPrev > 0 ? ` · poprzednio −${zl(refPrev)}` : ""}</p>
               <Daily rows={d.daily} days={d.days} />
+              {(d.events || []).length > 0 && (
+                <div>
+                  <p className="technical text-[9px] text-foreground/45 mb-2">SPOTKANIA → ZAKUPY W 14 DNI (OSTATNIE 180 DNI)</p>
+                  {d.events.map((e) => (
+                    <p key={e.id} className="flex flex-wrap justify-between gap-2 border-t hairline py-2 text-sm">
+                      <span className="text-foreground/85">{e.title} <span className="text-foreground/45 text-xs">· {new Date(e.start).toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}</span></span>
+                      <span className="text-foreground/65">{e.regs} zapisanych · kupiło {e.buyers} ({e.regs ? Math.round((e.buyers / e.regs) * 100) : 0}%) · <span className="font-mono">{zl(e.revenue)}</span></span>
+                    </p>
+                  ))}
+                  <p className="text-[11px] text-foreground/40 mt-2">Zakupy osób zapisanych na spotkanie, opłacone od jego startu do 14 dni później. Bez kont testowych.</p>
+                </div>
+              )}
               {d.customers && (() => {
                 const k = d.customers;
                 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "—");

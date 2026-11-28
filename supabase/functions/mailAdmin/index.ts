@@ -4,6 +4,7 @@ import { getSetting, saveSetting, loadAppUrl } from "../_shared/settings.ts";
 import { smtpSend, mailReady, resetMailConfig, flushMailQueue } from "../_shared/smtp.ts";
 import { onboardingOn, setOnboarding, onboardingMail } from "../_shared/onboarding.ts";
 import { emailLayout } from "../_shared/emailLayout.ts";
+import { EDITABLE, mailTexts, saveMailTexts, applyMailTexts } from "../_shared/mailTexts.ts";
 import { followupOn, setFollowup, followupMail } from "../_shared/followup.ts";
 
 // Ustawienia → Wysyłka e-mail: konfiguracja SMTP, test, status, kolejka zaległych, dziennik, DNS.
@@ -100,6 +101,24 @@ const handler = async function (req) {
       return Response.json({
         log: rows.map((m) => ({ id: m.id, to: mask(m.to_email), kind: m.kind, at: m.sent_at || m.created_date, status: m.status, blad: m.blad || null })),
       });
+    }
+
+    // Maile do klientów (28.11.2026): własny temat i akapity na początku/końcu; podgląd w prawdziwym układzie maila.
+    if (body.action === "texts_get") {
+      return Response.json({ kinds: EDITABLE, texts: await mailTexts(base44) });
+    }
+    if (body.action === "texts_save") {
+      if (tech) return Response.json({ error: "Brak dostępu" }, { status: 403 });
+      return Response.json({ texts: await saveMailTexts(base44, body.texts || {}) });
+    }
+    if (body.action === "texts_preview") {
+      const kind = String(body.kind || "");
+      const def = EDITABLE[kind];
+      if (!def) return Response.json({ error: "Nieznany rodzaj maila" }, { status: 400 });
+      const firma = await getSetting(base44, "firma").catch(() => null);
+      const auto = `<div style="border:1px dashed #C9A24A;padding:16px;margin:16px 0;color:#8A8A8C;font-size:13px;">Treść automatyczna: ${def.sample}</div>`;
+      const m = applyMailTexts({ [kind]: body.text || {} }, kind, def.subject, auto);
+      return Response.json({ subject: m.subject, html: emailLayout(m.html, { firma, kind }) });
     }
 
     // Listy prowadzące po zakupie: przełącznik i podgląd każdego z czterech listów.
