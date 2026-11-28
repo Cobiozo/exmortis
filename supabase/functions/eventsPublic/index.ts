@@ -9,6 +9,7 @@ import { sendReminderMail, sendRecordingMail, plWhen, APP_URL, buildIcs, joinSta
 import { sendMail, adminTo } from "../_shared/smtp.ts";
 import { ipAllowed, TOO_MANY } from "../_shared/rateLimit.ts";
 import { safeEqual } from "../_shared/libraryAccess.ts";
+import { runRetention } from "../_shared/retention.ts";
 import { claimFollowups, nextEventAfter, followupMail, followupCtx, attended, claimFollowupsLater, followupLaterMail } from "../_shared/followup.ts";
 
 const ensureJoinColumns = (base44) => runSql(base44,
@@ -364,7 +365,8 @@ const handler = async function (req) {
 
       await ensureTzColumn(base44);
       const queue = await flushQueue(base44).catch((e) => ({ error: e.message }));
-      const retention = await (await import("../_shared/retention.ts")).runRetention(base44).catch((e) => ({ error: e.message }));
+      // Import statyczny (29.11.2026): dynamiczny import nie trafiał do paczki wdrożenia i przebieg kończył się 500 „Module not found”.
+      const retention = await runRetention(base44).catch((e) => ({ error: e.message }));
       const removed = await runSql(
         base44,
         `DELETE FROM public.registrations r USING public.events e
