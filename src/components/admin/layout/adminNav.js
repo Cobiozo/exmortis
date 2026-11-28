@@ -2,7 +2,7 @@ import {
   KanbanSquare,
   Inbox, CalendarDays, CalendarClock, Users, Mail, Library, UsersRound, Megaphone, FileText,
   ShoppingBag, Gem, Percent, PenLine, Menu as MenuIcon, Headphones, Mic, Signpost, Newspaper,
-  BarChart3, Contact, Settings, Plug, Shield, UserSearch, History, Eye,
+  BarChart3, Settings, Plug, Shield, UserSearch, History, Eye,
 } from "lucide-react";
 
 // Menu panelu.
@@ -13,7 +13,7 @@ export const NAV_GROUPS = [
   ["Klienci", [
     { key: "skrzynka", label: "Skrzynka", icon: Inbox },
     { key: "klienci", label: "Osoby i klienci", icon: Users },
-    { key: "kontakty", label: "Baza kontaktów", icon: Contact },
+    // „Baza kontaktów” (kontakty) schowana 28.11.2026 — dubluje listę „Osoby”; sekcja dalej działa pod /admin?sekcja=kontakty.
     { key: "newsletter", label: "Newsletter", icon: Newspaper },
     { key: "wiadomosci", label: "Wiadomości w koncie", icon: Mail, lib: true },
   ]],
