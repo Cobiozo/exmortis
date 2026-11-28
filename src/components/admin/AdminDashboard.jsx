@@ -139,7 +139,7 @@ export default function AdminDashboard({ d = {} }) {
         <Kpi icon={Headphones} label="Rozpoczęcia ciszy" to="/admin/cisza" loading={loadingStats} value={v("silence_30")} sub="ostatnie 30 dni" />
       </section>
 
-      <Chances t={t} />
+      <Chances t={d.todo || {}} />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         {/* Do zrobienia */}
