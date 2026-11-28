@@ -9,7 +9,7 @@ import { sendReminderMail, sendRecordingMail, plWhen, APP_URL, buildIcs, joinSta
 import { sendMail, adminTo } from "../_shared/smtp.ts";
 import { ipAllowed, TOO_MANY } from "../_shared/rateLimit.ts";
 import { safeEqual } from "../_shared/libraryAccess.ts";
-import { claimFollowups, nextEventAfter, followupMail, followupCtx, attended } from "../_shared/followup.ts";
+import { claimFollowups, nextEventAfter, followupMail, followupCtx, attended, claimFollowupsLater, followupLaterMail } from "../_shared/followup.ts";
 
 const ensureJoinColumns = (base44) => runSql(base44,
   `ALTER TABLE public.events ADD COLUMN IF NOT EXISTS open_minutes int DEFAULT 15,
@@ -465,6 +465,19 @@ const handler = async function (req) {
             await sendMail(base44, { kind: `po_spotkaniu_${variant}`, ref: row.reg_id, to: row.email, subject: m.subject, html: m.html,
               waznyDo: new Date(Date.now() + 2 * 864e5) });
           } catch { await release("follow_up_sent", row); }
+        }, 5);
+      }
+      // Dalsze listy po spotkaniu (dzień 3 i 7) — tylko gdy włączone w Ustawieniach; nieudana wysyłka oddaje wiersz.
+      for (const step of [3, 7] as const) {
+        const rowsLater = await claimFollowupsLater(base44, step).catch(() => []);
+        if (!rowsLater.length) continue;
+        const nextsL = new Map();
+        for (const row of rowsLater) if (!nextsL.has(row.event_id)) nextsL.set(row.event_id, await nextEventAfter(base44, row.event_id));
+        await pool(rowsLater, async (row) => {
+          const m = followupLaterMail(step, { ...followupCtx(row, APP_URL, nextsL.get(row.event_id)), unsub: row.unsub_token ? `${APP_URL}/listy/wypis?t=${row.unsub_token}` : "" });
+          try {
+            await sendMail(base44, { kind: `spotkanie_dzien${step}`, ref: row.reg_id, to: row.email, subject: m.subject, html: m.html, waznyDo: new Date(Date.now() + 2 * 864e5) });
+          } catch { await release(step === 3 ? "follow_up_3_sent" : "follow_up_7_sent", row); }
         }, 5);
       }
       if (dueRec.length > 0) {

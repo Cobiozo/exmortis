@@ -6,7 +6,8 @@ import SeriesPanel from "@/components/admin/newsletter/SeriesPanel";
 import { ViewTabs } from "@/components/admin/ui/kit";
 
 export default function NewsletterManager() {
-  const [sub, setSub] = useState("subskrybenci");
+  // Wejście z Osób (28.11.2026): /admin/newsletter?widok=kampanie&grupa=… otwiera nową kampanię do tej grupy.
+  const [sub, setSub] = useState(() => { try { return new URLSearchParams(window.location.search).get("widok") === "kampanie" ? "kampanie" : "subskrybenci"; } catch { return "subskrybenci"; } });
 
   return (
     <div>

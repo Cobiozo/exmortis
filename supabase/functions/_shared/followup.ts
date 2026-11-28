@@ -134,5 +134,79 @@ export async function nextEventAfter(base44, eventId) {
   return rows?.[0] || null;
 }
 
+// ===== Dalsze listy po spotkaniu (28.11.2026): dzień 3 i dzień 7 =====
+// Tylko osoby OBECNE i tylko z aktywną zgodą na Listy powrotu (subskrybent „active”) — list zawiera propozycję kolejnego kroku,
+// więc wymaga zgody marketingowej; każdy ma link do wypisania. Przełącznik „po_spotkaniu.dalsze” — domyślnie WYŁĄCZONY.
+export async function followupMoreOn(base44) {
+  const s = await getSetting(base44, "po_spotkaniu").catch(() => null);
+  return s?.dalsze === true;
+}
+export async function setFollowupMore(base44, on) {
+  const s = (await getSetting(base44, "po_spotkaniu").catch(() => null)) || {};
+  await saveSetting(base44, "po_spotkaniu", { wlaczone: s.wlaczone !== false, dalsze: !!on });
+}
+
+export async function claimFollowupsLater(base44, step: 3 | 7, limit = 100) {
+  if (!(await followupMoreOn(base44))) return [];
+  const h = warsawHour();
+  if (h < 8 || h >= 20) return [];
+  const flag = step === 3 ? "follow_up_3_sent" : "follow_up_7_sent";
+  const due = `(((date_trunc('day', (e.start_datetime + (COALESCE(e.duration_minutes,60) * interval '1 minute')) AT TIME ZONE 'Europe/Warsaw')
+                 + interval '${step} day 9 hours') AT TIME ZONE 'Europe/Warsaw'))`;
+  const rows = await runSql(base44, `
+    SELECT r.id AS reg_id, r.first_name, r.email, r.status, r.joined_at, e.id AS event_id, e.title, e.slug, e.start_datetime, s.unsub_token
+      FROM public.registrations r JOIN public.events e ON e.id = r.event_id
+      JOIN public.subscribers s ON lower(s.email) = lower(r.email) AND s.status = 'active'
+     WHERE (r.joined_at IS NOT NULL OR r.status = 'Obecny') AND e.status = 'Opublikowane' AND e.format = 'Online'
+       AND e.start_datetime IS NOT NULL AND COALESCE(r.${flag}, FALSE) = FALSE AND NOT public.exm_test_email(r.email)
+       AND now() >= ${due} AND now() < ${due} + interval '36 hours'
+     ORDER BY e.start_datetime LIMIT ${Number(limit) || 100}`, true).catch(() => []);
+  if (!rows || !rows.length) return [];
+  const ids = rows.map((r) => escStr(String(r.reg_id))).join(",");
+  await runSql(base44, `UPDATE public.registrations SET ${flag} = TRUE WHERE id::text IN (${ids}) AND COALESCE(${flag}, FALSE) = FALSE`).catch(() => {});
+  return rows;
+}
+
+const unsubLine = (ctx) => ctx.unsub
+  ? `<p style="margin:26px 0 0;font-size:12px;color:#8A8A8C;">Ten list przychodzi, bo masz włączone Listy powrotu. <a href="${esc(ctx.unsub)}" style="color:#8A8A8C;">Wypisz się jednym kliknięciem</a>.</p>`
+  : "";
+const boxLink = (label, text, btn, href) => [
+  `<div style="margin:22px 0;padding:20px 20px 4px;border:1px solid #2A2A2C;">`, LABEL(label), P(text), emailButton(btn, href), `</div>`,
+].join("");
+
+// ctx: { name, title, site, next, unsub }
+export function followupLaterMail(step: 3 | 7, ctx) {
+  const hi = ctx.name ? `${esc(ctx.name)}, ` : "";
+  const title = `«${esc(ctx.title)}»`;
+  if (step === 3) {
+    return {
+      subject: "Trzy dni po wieczorze",
+      html: [
+        `<h1>Trzy dni później</h1>`,
+        P(`${hi}minęły trzy dni od wieczoru ${title}. To zwykle moment, w którym codzienność wraca z całą siłą, a to, co poruszyło, zaczyna się rozmywać.`),
+        P(`Dlatego jedna prosta rzecz, bez opłat: krótki materiał „3 pierwsze ruchy powrotu”. Kilka stron, które pomagają zrobić pierwszy krok, zanim wszystko wróci do starego rytmu.`),
+        emailButton("POBIERZ MATERIAŁ", `${ctx.site}/skarbiec/3-pierwsze-ruchy`),
+        P(`Jeśli wolisz najpierw sprawdzić, gdzie dziś jesteś — <a href="${esc(ctx.site)}/test">krótki test</a> zajmie kilka minut.`),
+        SIGN,
+        unsubLine(ctx),
+      ].join(""),
+    };
+  }
+  return {
+    subject: "Tydzień po wieczorze",
+    html: [
+      `<h1>Tydzień później</h1>`,
+      P(`${hi}tydzień temu był wieczór ${title}. Nie piszę, żeby cokolwiek przyspieszać — powrót ma swoje tempo.`),
+      P(`Jeśli jednak czujesz, że chcesz pójść dalej, są dwie drogi:`),
+      boxLink("SAMODZIELNIE", `„Wracam inny” — książka do przejścia we własnym tempie, krok po kroku przez cztery etapy powrotu.`, "ZOBACZ KSIĄŻKĘ", `${ctx.site}/skarbiec/wracam-inny`),
+      boxLink("W ROZMOWIE", `„Rozmowa na progu” — 90 minut rozmowy, gdy potrzebujesz, żeby ktoś był obok przy jednej ważnej decyzji.`, "ZOBACZ ROZMOWĘ", `${ctx.site}/skarbiec/rozmowa-na-progu`),
+      P(`A jeśli żadna z nich nie jest teraz dla Ciebie — to też w porządku.`),
+      ctx.next ? nextBox(ctx.next, ctx.site) : "",
+      SIGN,
+      unsubLine(ctx),
+    ].join(""),
+  };
+}
+
 export const followupCtx = (row, site, next) => ({ name: firstName(row.first_name), title: row.title, slug: row.slug, site, next });
 export const attended = (row) => !!row.joined_at || row.status === "Obecny";

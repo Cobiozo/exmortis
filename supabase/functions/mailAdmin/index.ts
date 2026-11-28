@@ -5,7 +5,7 @@ import { smtpSend, mailReady, resetMailConfig, flushMailQueue } from "../_shared
 import { onboardingOn, setOnboarding, onboardingMail } from "../_shared/onboarding.ts";
 import { emailLayout } from "../_shared/emailLayout.ts";
 import { EDITABLE, mailTexts, saveMailTexts, applyMailTexts } from "../_shared/mailTexts.ts";
-import { followupOn, setFollowup, followupMail } from "../_shared/followup.ts";
+import { followupOn, setFollowup, followupMail, followupMoreOn, setFollowupMore, followupLaterMail } from "../_shared/followup.ts";
 
 // Ustawienia → Wysyłka e-mail: konfiguracja SMTP, test, status, kolejka zaległych, dziennik, DNS.
 // Hasło zapisywane wyłącznie po stronie serwera (Supabase app_settings, RLS) — nigdy nie wraca do przeglądarki.
@@ -134,7 +134,19 @@ const handler = async function (req) {
         if (tech) return Response.json({ error: "Brak dostępu" }, { status: 403 });
         await setFollowup(base44, body.wlaczone);
       }
-      return Response.json({ wlaczone: await followupOn(base44) });
+      if (typeof body.dalsze === "boolean") {
+        if (tech) return Response.json({ error: "Brak dostępu" }, { status: 403 });
+        await setFollowupMore(base44, body.dalsze);
+      }
+      return Response.json({ wlaczone: await followupOn(base44), dalsze: await followupMoreOn(base44) });
+    }
+    if (body.action === "followup_preview" && (body.variant === "dzien3" || body.variant === "dzien7")) {
+      const firma = await getSetting(base44, "firma").catch(() => null);
+      const appUrl = await loadAppUrl(base44);
+      const step = body.variant === "dzien3" ? 3 : 7;
+      const m = followupLaterMail(step, { name: "Anna", title: "Wieczór powrotu", site: appUrl, unsub: `${appUrl}/listy/wypis?t=podglad`,
+        next: { title: "Wieczór powrotu", slug: "wieczor-powrotu", start_datetime: "2026-12-17T19:00:00Z" } });
+      return Response.json({ subject: m.subject, html: emailLayout(m.html, { firma, kind: `spotkanie_dzien${step}` }) });
     }
     if (body.action === "followup_preview") {
       const variant = body.variant === "nieobecny" ? "nieobecny" : "obecny";

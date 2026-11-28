@@ -52,6 +52,7 @@ export default function PeopleTab() {
   const [picked, setPicked] = useState(() => qs().get("email") || null);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
+  const [lastGroup, setLastGroup] = useState("");
   const [saveName, setSaveName] = useState(null);
   const [toGroup, setToGroup] = useState(null); // { group_id, new_name }
   const [busy, setBusy] = useState(false);
@@ -113,6 +114,7 @@ export default function PeopleTab() {
     try {
       const d = await call({ action: "segment_to_group", emails: shown.map((p) => p.email), group_id: toGroup.group_id, new_name: toGroup.new_name });
       setMsg(`Grupa newslettera: dodano ${osobyAcc(d.added)} (z ${d.subscribers} aktywnych subskrybentów w segmencie; pozostali nie mają zgody na newsletter).`);
+      setLastGroup(d.group_id || "");
       setToGroup(null);
     } catch (e) { setMsg(e?.response?.data?.error || "Nie udało się dodać do grupy."); }
     setBusy(false);
@@ -204,7 +206,7 @@ export default function PeopleTab() {
           </div>
         </div>
       )}
-      {msg && <Notice>{msg}</Notice>}
+      {msg && <Notice>{msg}{lastGroup && <> <a href={`/admin/newsletter?widok=kampanie&grupa=${encodeURIComponent(lastGroup)}`} className="gold-text underline underline-offset-4">Napisz kampanię do tej grupy →</a></>}</Notice>}
 
       {!shown.length ? <EmptyState>Nikt nie pasuje do tych filtrów.</EmptyState> : (
         <div className="border hairline divide-y divide-[#3D3D3F]/50">

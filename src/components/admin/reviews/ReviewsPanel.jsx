@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ArrowLeft, Check, X, EyeOff, Star } from "lucide-react";
 import { FilterChips } from "@/components/admin/ui/kit";
+import AskReviews from "./AskReviews";
 
 const FILTERS = [
   ["oczekuje", "Oczekujące"],
@@ -47,6 +48,7 @@ export default function ReviewsPanel({ onBack }) {
 
   return (
     <div>
+      <AskReviews />
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
           {onBack && (

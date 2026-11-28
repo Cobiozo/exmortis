@@ -6,12 +6,14 @@ import { X, Smartphone, Monitor } from "lucide-react";
 // Ustawienia → Mail po spotkaniu: przełącznik i podgląd obu wersji (obecni / nieobecni).
 export default function FollowupSettings() {
   const [on, setOn] = useState(null);
+  const [more, setMore] = useState(false);
   const [pv, setPv] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    base44.functions.invoke("mailAdmin", { action: "followup" }).then((r) => setOn(!!r.data.wlaczone)).catch(() => setOn(true));
+    base44.functions.invoke("mailAdmin", { action: "followup" }).then((r) => { setOn(!!r.data.wlaczone); setMore(!!r.data.dalsze); }).catch(() => setOn(true));
   }, []);
   const toggle = (v) => { setOn(v); base44.functions.invoke("mailAdmin", { action: "followup", wlaczone: v }).catch(() => setOn(!v)); };
+  const toggleMore = (v) => { setMore(v); base44.functions.invoke("mailAdmin", { action: "followup", dalsze: v }).catch(() => setMore(!v)); };
   const show = async (variant) => {
     setBusy(true);
     try {
@@ -36,6 +38,22 @@ export default function FollowupSettings() {
       <div className="flex flex-wrap gap-3">
         <button onClick={() => show("obecny")} disabled={busy} className="btn-ghost !px-4 !py-2 disabled:opacity-60">Podgląd — byli</button>
         <button onClick={() => show("nieobecny")} disabled={busy} className="btn-ghost !px-4 !py-2 disabled:opacity-60">Podgląd — nie dołączyli</button>
+      </div>
+      {/* Dalsze listy (28.11.2026): dzień 3 i 7, tylko obecni z aktywną zgodą na Listy powrotu. Domyślnie wyłączone. */}
+      <div className="border-t hairline pt-5 flex items-start justify-between gap-4">
+        <div>
+          <h3 className="relic-heading text-lg">Dalsze listy: dzień 3 i dzień 7</h3>
+          <p className="text-sm text-foreground/60 mt-2 max-w-3xl leading-relaxed">
+            Tylko dla osób obecnych na spotkaniu, które mają włączone Listy powrotu (zgoda na newsletter). Dzień 3: bezpłatny materiał
+            „3 pierwsze ruchy powrotu”. Dzień 7: spokojna propozycja dwóch dróg — „Wracam inny” albo „Rozmowa na progu” — i najbliższe spotkanie.
+            Każdy list ma link do wypisania. Treść zmienisz w Maile do klientów. Wyłączone, dopóki ich nie włączysz.
+          </p>
+          <div className="flex flex-wrap gap-3 mt-3">
+            <button onClick={() => show("dzien3")} disabled={busy} className="btn-ghost !px-4 !py-2 disabled:opacity-60">Podgląd — dzień 3</button>
+            <button onClick={() => show("dzien7")} disabled={busy} className="btn-ghost !px-4 !py-2 disabled:opacity-60">Podgląd — dzień 7</button>
+          </div>
+        </div>
+        <Switch checked={more} onCheckedChange={toggleMore} aria-label="Dalsze listy po spotkaniu" />
       </div>
       {pv && (
         <div className="fixed inset-0 z-[100] bg-black/80 flex flex-col items-center p-4 overflow-auto" role="dialog" aria-modal="true" aria-label="Podgląd listu">

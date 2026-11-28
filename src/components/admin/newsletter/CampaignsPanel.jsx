@@ -71,6 +71,14 @@ export default function CampaignsPanel() {
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
+  // Nowa kampania do grupy z segmentu Osób (?grupa=…) — raz, po wczytaniu grup.
+  const [presetDone, setPresetDone] = useState(false);
+  useEffect(() => {
+    if (presetDone || loading) return;
+    let g = ""; try { g = new URLSearchParams(window.location.search).get("grupa") || ""; } catch { /* brak */ }
+    setPresetDone(true);
+    if (g && groups.some((x) => String(x.id) === g)) setEditor({ ...EMPTY, group_id: g, status: "draft", scheduled_at: null, when: nextMonday7() });
+  }, [loading, groups, presetDone]);
 
   const openEditor = async (c) => {
     setError("");
