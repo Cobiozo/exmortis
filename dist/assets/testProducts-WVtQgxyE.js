@@ -1,0 +1,1 @@
+var e=e=>{let t=String(e?.name||``);return/test\s*sprzeda/i.test(t)||/\bTEST\b/.test(t)};export{e as t};
