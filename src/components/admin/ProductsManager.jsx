@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { Plus, Pencil, Trash2, Eye, EyeOff, Star, Package, AlertTriangle } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye, EyeOff, Star, Package, AlertTriangle, Users } from "lucide-react";
+import HoldersPanel from "./HoldersPanel";
 import { ModuleBar, FilterChips, SearchField, EmptyState, SkeletonList, Notice } from "@/components/admin/ui/kit";
 import { unitPrice, zl } from "@/lib/productPrice";
 import ProductEditor from "./ProductEditor";
@@ -58,6 +59,19 @@ function bundleState(p, byId) {
 }
 const readTab = () => { try { return localStorage.getItem("exm_admin_products_tab") || "sprzedaz"; } catch { return "sprzedaz"; } };
 
+// Wynik produktu (28.11.2026): sprzedaż bez testów (wartość wg cen, przed rabatami), dostęp, oceny.
+function ProductResult({ p }) {
+  const s = p.sales || {};
+  const parts = [];
+  if (!p.is_free || s.units) {
+    parts.push(s.units ? `SPRZEDANO ${s.units} · ${zl(s.value).toUpperCase()}${s.value30 ? ` (30 DNI: ${zl(s.value30).toUpperCase()})` : ""}` : "BEZ SPRZEDAŻY");
+  }
+  if (p.holders) parts.push(`DOSTĘP: ${p.holders} OS.`);
+  if (p.rating?.n) parts.push(`OCENA ${String(p.rating.avg).replace(".", ",")} (${p.rating.n})`);
+  if (!parts.length) return null;
+  return <p className={`technical text-[9px] mt-1 ${s.units ? "text-emerald-400/80" : "text-foreground/35"}`}>{parts.join(" · ")}</p>;
+}
+
 export default function ProductsManager() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +79,7 @@ export default function ProductsManager() {
   const [busy, setBusy] = useState(false);
   const [waitlist, setWaitlist] = useState(null);
   // ?opinie=1 (z pulpitu „Opinie do sprawdzenia”) otwiera od razu moderację opinii.
+  const [holders, setHolders] = useState(null);
   const [reviews, setReviews] = useState(() => { try { return new URLSearchParams(window.location.search).get("opinie") === "1"; } catch { return false; } });
   const [pending, setPending] = useState(0);
   const [notice, setNotice] = useState(""); // np. „Powiadamiam N osób z listy oczekujących"
@@ -202,7 +217,8 @@ export default function ProductsManager() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <p className="text-sm truncate">{p.name}</p>
-                  {isHidden(p) ? <span className="technical text-[8px] px-2 py-0.5 border hairline text-foreground/50 shrink-0">UKRYTY</span>
+                  {arch(p) ? <span className="technical text-[8px] px-2 py-0.5 border hairline text-foreground/40 shrink-0">ARCHIWUM</span>
+                    : isHidden(p) ? <span className="technical text-[8px] px-2 py-0.5 border hairline text-foreground/50 shrink-0">UKRYTY</span>
                     : isSoon(p) ? <span className="technical text-[8px] px-2 py-0.5 border border-[#C9A24A]/40 gold-text shrink-0">ZAPOWIEDŹ</span>
                     : <span className="technical text-[8px] px-2 py-0.5 border border-emerald-500/40 text-emerald-400 shrink-0">W SPRZEDAŻY</span>}
                 </div>
@@ -217,6 +233,7 @@ export default function ProductsManager() {
                     : `${p.price} ZŁ`}
                   {p.seats ? ` · ${p.seats.sold} / ${p.seats.capacity} MIEJSC` : ""}
                 </p>
+                <ProductResult p={p} />
                 {p.product_type === "pakiet" && (() => {
                   const b = bundleState(p, byId);
                   return (
@@ -235,12 +252,17 @@ export default function ProductsManager() {
                   );
                 })()}
               </div>
+              {p.holders > 0 && (
+                <button onClick={() => setHolders(p)} className="technical text-[9px] px-3 py-2 border hairline text-foreground/70 hover:gold-text hover:border-[#C9A24A]/40 whitespace-nowrap inline-flex items-center gap-1.5" title="Kto ma ten produkt: lista, CSV, wiadomość w koncie">
+                  <Users className="h-3.5 w-3.5" /> {p.holders}
+                </button>
+              )}
               {p.waitlist_count > 0 && (
                 <button onClick={() => setWaitlist(p)} className="technical text-[9px] px-3 py-2 border border-[#C9A24A]/40 gold-text hover:bg-[#C9A24A]/10 whitespace-nowrap" title="Lista oczekujących: podgląd, CSV, powiadomienie o premierze">
                   LISTA {p.waitlist_count}
                 </button>
               )}
-              <button
+              {!arch(p) && <button
                 onClick={() => toggleActive(p)}
                 disabled={busy}
                 title={p.active ? "Ukryj w sklepie" : "Pokaż w sklepie"}
@@ -251,7 +273,7 @@ export default function ProductsManager() {
                 }`}
               >
                 {p.active ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-              </button>
+              </button>}
               <button onClick={() => setEditing(p)} className="text-foreground/50 hover:gold-text transition-colors p-2" aria-label="Edytuj">
                 <Pencil className="h-4 w-4" />
               </button>
@@ -272,6 +294,7 @@ export default function ProductsManager() {
           )}
         </>
       )}
+      {holders && <HoldersPanel product={holders} onClose={() => setHolders(null)} />}
       {waitlist && <WaitlistPanel product={waitlist} onClose={() => { setWaitlist(null); load(); }} />}
     </div>
   );

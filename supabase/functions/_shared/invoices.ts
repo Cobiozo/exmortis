@@ -370,6 +370,7 @@ export async function pendingInvoices(base44, cfg, limit = 10) {
       WHERE o.status = 'COMPLETED' AND COALESCE(o.total, 0) > 0
         AND COALESCE(to_jsonb(o)->>'invoice_id', '') = ''
         AND COALESCE(o.payu_order_id, '') NOT LIKE 'FREE-%'
+        AND COALESCE(to_jsonb(o)->'invoice'->>'bez_faktury', '') <> 'true'
         AND o.updated_date < now() - interval '10 minutes'
         AND o.updated_date > now() - interval '7 days'
         AND COALESCE((to_jsonb(o)->>'invoice_at')::timestamptz, to_timestamp(0)) < now() - interval '30 minutes'

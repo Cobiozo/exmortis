@@ -46,6 +46,12 @@ function Daily({ rows, days }) {
   );
 }
 
+const SOURCE_LABEL = {
+  bezposrednio: "Wejście bezpośrednie", google: "Google", bing: "Inne wyszukiwarki", facebook: "Facebook", instagram: "Instagram",
+  youtube: "YouTube", whatsapp: "WhatsApp", tiktok: "TikTok", spotify: "Spotify", linkedin: "LinkedIn",
+  listy: "E-mail / Listy powrotu", kampania: "Link oznaczony (utm)", inne: "Inne strony", reczne: "Zamówienia ręczne", nieznane: "Nieznane",
+};
+
 export default function SalesStats() {
   const [open, setOpen] = useState(() => { try { return localStorage.getItem("exm_sales_open") !== "0"; } catch { return true; } });
   const [days, setDays] = useState(30);
@@ -110,6 +116,16 @@ export default function SalesStats() {
                   {free.length > 0 && <p className="text-xs text-foreground/50 mt-3">Bezpłatne pobrania: {free.map((x) => `${x.name} (${x.units})`).join(", ")}.</p>}
                 </div>
                 <div className="space-y-8">
+                  <div>
+                    <p className="technical text-[9px] text-foreground/45 mb-2">SKĄD PRZYSZLI KUPUJĄCY</p>
+                    {(d.sources || []).length ? (d.sources.map((x) => (
+                      <p key={x.source} className="flex justify-between border-t hairline py-2 text-sm">
+                        <span className="text-foreground/85">{SOURCE_LABEL[x.source] || x.source}</span>
+                        <span className="text-foreground/65">{x.orders} × · <span className="font-mono">{zl(x.revenue)}</span></span>
+                      </p>
+                    ))) : <p className="text-sm text-foreground/50">Brak sprzedaży w tym okresie.</p>}
+                    <p className="text-[11px] text-foreground/40 mt-2">Kanał wejścia na stronę przed zakupem (liczony od 28.11.2026; starsze zamówienia: „nieznane”). Tylko kategoria, bez danych osoby.</p>
+                  </div>
                   <div>
                     <p className="technical text-[9px] text-foreground/45 mb-2">KODY RABATOWE</p>
                     {(d.codes || []).length ? (d.codes.map((x) => (

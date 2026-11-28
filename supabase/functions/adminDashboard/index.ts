@@ -1,5 +1,6 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { googleConnected } from "../_shared/googleCal.ts";
+import { ABANDONED_WHERE } from "../_shared/abandoned.ts";
 import { runSql, escStr, requireAdmin } from "../_shared/supabase.ts";
 import { getSetting } from "../_shared/settings.ts";
 import { mailReady } from "../_shared/smtp.ts";
@@ -25,7 +26,8 @@ const STATS_SQL = `SELECT
   (SELECT COUNT(*)::int FROM public.silence_sessions WHERE created_at > now() - interval '30 days') AS silence_30,
   (SELECT COUNT(*)::int FROM public.orders o WHERE status = 'COMPLETED' AND COALESCE(total, 0) > 0 AND created_date > now() - interval '30 days' AND NOT public.exm_test_order(o)) AS paid_30,
   (SELECT COUNT(*)::int FROM public.orders o WHERE o.status = 'COMPLETED' AND jsonb_typeof(to_jsonb(o)->'invoice') = 'object'
-     AND COALESCE((to_jsonb(o)->'invoice'->>'wystawiona')::boolean, false) = false) AS invoices_todo`; // faktury: także testowe (obowiązek księgowy)
+     AND COALESCE((to_jsonb(o)->'invoice'->>'wystawiona')::boolean, false) = false
+     AND COALESCE(to_jsonb(o)->'invoice'->>'bez_faktury', '') <> 'true') AS invoices_todo`; // faktury: także testowe (obowiązek księgowy)
 
 const CONTACTS_SQL = `SELECT * FROM (
   SELECT 'Kontakt' AS source, cm.name, cm.email, NULL::text AS phone, cm.created_date::timestamptz AS at, COALESCE((to_jsonb(cm)->>'pilne')::boolean, false) AS pilne FROM public.contact_messages cm
@@ -58,6 +60,7 @@ const READY_SQL = `SELECT
      WHERE o.status = 'COMPLETED' AND COALESCE(o.total, 0) > 0
        AND COALESCE(to_jsonb(o)->>'invoice_id', '') = ''
        AND COALESCE(o.payu_order_id, '') NOT LIKE 'FREE-%'
+       AND COALESCE(to_jsonb(o)->'invoice'->>'bez_faktury', '') <> 'true'
        AND o.updated_date < now() - interval '10 minutes'
        AND o.updated_date > now() - interval '7 days') AS invoices_missing,
   (SELECT COUNT(*)::int FROM public.exm_mailqueue q
@@ -246,6 +249,17 @@ const TODO_PARTS = {
   powrot_decision: `SELECT COUNT(*)::int AS n FROM public.powrot_applications a WHERE to_jsonb(a)->>'status' IN ('nowe', 'ankieta_wypelniona', 'rozmowa_odbyta') AND NOT public.exm_test_email(a.email)`,
   prog_todo: `SELECT COUNT(*)::int AS n FROM public.prog_applications p WHERE p.status IN ('oplacone', 'odbyta') AND NOT public.exm_test_email(p.email)`,
   bounces_7: `SELECT COUNT(DISTINCT lower(email))::int AS n FROM public.mail_undeliverable WHERE created_at > now() - interval '7 days'`,
+  // Okazje sprzedażowe (28.11.2026) — liczby do kafla na pulpicie, bez testów.
+  chance_abandoned: `SELECT COUNT(*)::int AS n FROM public.orders o WHERE ${ABANDONED_WHERE} AND o.created_date > now() - interval '14 days'`,
+  chance_abandoned_sum: `SELECT COALESCE(SUM(o.total), 0)::int AS n FROM public.orders o WHERE ${ABANDONED_WHERE} AND o.created_date > now() - interval '14 days'`,
+  chance_expiring: `SELECT COUNT(DISTINCT lower(a.data->>'user_email'))::int AS n FROM public.exm_access a
+    WHERE COALESCE((a.data->>'revoked')::boolean, false) = false AND COALESCE(a.data->>'valid_until', '') <> ''
+      AND (a.data->>'valid_until')::timestamptz BETWEEN now() AND now() + interval '14 days' AND NOT public.exm_test_email(a.data->>'user_email')`,
+  chance_waitlist: `SELECT COUNT(*)::int AS n FROM public.waitlist w JOIN public.products p ON p.id::text = w.product_id::text
+    WHERE to_jsonb(w)->>'notified_at' IS NULL AND p.active = TRUE AND COALESCE(p.status, 'dostępny') = 'dostępny'`,
+  chance_subs: `SELECT COUNT(*)::int AS n FROM public.subscribers s WHERE s.status = 'active' AND s.created_date > now() - interval '60 days'
+    AND NOT public.exm_test_email(s.email)
+    AND NOT EXISTS (SELECT 1 FROM public.orders o WHERE lower(o.buyer_email) = lower(s.email) AND o.status = 'COMPLETED' AND COALESCE(o.total, 0) > 0)`,
 };
 async function todoCounts(base44) {
   const out = {};

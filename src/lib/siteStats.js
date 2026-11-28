@@ -31,6 +31,10 @@ export function countPage(pathname) {
 
 // Źródło wejścia — raz na wczytanie strony (pamięć tylko w zmiennej, nic nie zostaje w przeglądarce).
 let sourceDone = false;
+// Kanał wejścia tej wizyty (28.11.2026) — tylko w pamięci strony, do zapisu przy zamówieniu (przychód wg źródła).
+// Nic nie trafia do przeglądarki: po przeładowaniu strony liczy się nowe wejście.
+let entry = "";
+export const entrySource = () => entry;
 const HOSTS = [
   [/google\./, "google"], [/bing\.|duckduckgo\.|yahoo\./, "bing"], [/facebook\.|fb\.|messenger\./, "facebook"],
   [/instagram\./, "instagram"], [/youtube\.|youtu\.be/, "youtube"], [/whatsapp\.|wa\.me/, "whatsapp"],
@@ -58,6 +62,7 @@ export function countSource() {
     else if (host === window.location.hostname || host.endsWith("exmortis.pl")) return; // przejście wewnętrzne
     else name = (HOSTS.find(([re]) => re.test(host)) || [null, "inne"])[1];
   }
+  entry = name;
   hit("zrodlo", name);
 }
 

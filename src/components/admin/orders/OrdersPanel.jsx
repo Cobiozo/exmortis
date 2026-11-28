@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Loader2, Download, ChevronDown, FileText, Check } from "lucide-react";
+import { Loader2, Download, ChevronDown, FileText, Check, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { STATUS_LABEL } from "@/components/account/accountUtils";
 import SalesStats from "./SalesStats";
@@ -9,6 +9,8 @@ import RefundDialog from "./RefundDialog";
 import FreeDownloadsPanel from "./FreeDownloadsPanel";
 import FixEmailBox from "./FixEmailBox";
 import BouncesBox from "./BouncesBox";
+import AbandonedPanel from "./AbandonedPanel";
+import ManualOrderDialog from "./ManualOrderDialog";
 import { ViewTabs, FilterChips, SearchField, Toolbar, Toggle, EmptyState, SkeletonList, Notice } from "@/components/admin/ui/kit";
 
 const zl = (n) => `${Number(n || 0).toFixed(2).replace(".", ",")} zł`;
@@ -115,6 +117,8 @@ function SalesPanel() {
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
   const [refund, setRefund] = useState(null);
+  const [manual, setManual] = useState(false);
+  const [notice, setNotice] = useState("");
   const seq = useRef(0);
 
   const load = () => {
@@ -166,9 +170,13 @@ function SalesPanel() {
           <button onClick={exportAll} className="btn-ghost !px-4 !py-2.5 text-[10px]" title="Plik zawiera wszystkie zamówienia z filtra, także testowe">
             <Download className="h-4 w-4" /> CSV DLA KSIĘGOWOŚCI
           </button>
+          <button onClick={() => setManual(true)} className="btn-ghost !px-4 !py-2.5 text-[10px]" title="Sprzedaż poza stroną: przelew, gotówka, BLIK">
+            <Plus className="h-4 w-4" /> ZAMÓWIENIE RĘCZNE
+          </button>
         </Toolbar>
       </div>
 
+      {notice && <Notice>{notice}</Notice>}
       {err ? <Notice tone="error">{err}</Notice> : !data ? <SkeletonList rows={5} /> : orders.length === 0 ? (
         <EmptyState>Brak zamówień{status || todo || q ? " dla tego filtra" : ""}. Płatne zamówienia pojawią się tu po rozpoczęciu płatności w kasie.</EmptyState>
       ) : (
@@ -217,17 +225,18 @@ function SalesPanel() {
         </div>
       )}
       {refund && <RefundDialog order={refund} onClose={() => setRefund(null)} onDone={afterRefund} />}
+      {manual && <ManualOrderDialog onClose={() => setManual(false)} onDone={(m) => { setManual(false); setNotice(m); load(); }} />}
     </div>
   );
 }
 
 // Zamówienia: sprzedaż (płatne) i osobno darmowe pobrania — kwoty 0 zł nie mieszają się ze sprzedażą.
 export default function OrdersPanel() {
-  const [view, setView] = useState("sales");
+  const [view, setView] = useState(() => { try { return new URLSearchParams(window.location.search).get("widok") === "przerwane" ? "abandoned" : "sales"; } catch { return "sales"; } });
   return (
     <div className="space-y-8">
-      <ViewTabs tabs={[["sales", "Sprzedaż"], ["free", "Darmowe pobrania"]]} value={view} onChange={setView} label="Rodzaj" />
-      {view === "sales" ? <SalesPanel /> : <FreeDownloadsPanel />}
+      <ViewTabs tabs={[["sales", "Sprzedaż"], ["abandoned", "Przerwane płatności"], ["free", "Darmowe pobrania"]]} value={view} onChange={setView} label="Rodzaj" />
+      {view === "sales" ? <SalesPanel /> : view === "abandoned" ? <AbandonedPanel /> : <FreeDownloadsPanel />}
     </div>
   );
 }

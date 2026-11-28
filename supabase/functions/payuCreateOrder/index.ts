@@ -25,6 +25,14 @@ import { giftLine } from "../_shared/giftCard.ts";
 import { ticketLines } from "../_shared/tickets.ts";
 import { createLink } from "../_shared/orderLinks.ts";
 
+// Kanał wejścia przed zakupem (28.11.2026): tylko nazwa kategorii z licznika odwiedzin (np. „instagram”), bez adresu i parametrów.
+const SOURCES = ["google", "bing", "facebook", "instagram", "youtube", "whatsapp", "tiktok", "spotify", "linkedin", "listy", "kampania", "inne", "bezposrednio"];
+async function saveSource(base44, orderId, src) {
+  const v = String(src || "").toLowerCase();
+  if (!SOURCES.includes(v)) return;
+  await runSql(base44, `UPDATE public.orders SET source = ${escStr(v)} WHERE id = ${escStr(orderId)}`).catch(() => {});
+}
+
 const firstNameOf = (full) => String(full ?? "").trim().split(/\s+/)[0] || "";
 const validation = (msg) => Object.assign(new Error(msg), { isValidation: true });
 
@@ -354,6 +362,7 @@ const handler = async function (req) {
       });
       await saveConsents(base44, req, id, buyerEmail, hasDigital, newsletterConsent, hasService, createAccount);
       if (progAppId) await linkProg(base44, id, progAppId);
+      await saveSource(base44, id, body.source);
       if (newsletterConsent) await addSubscriber(base44, { email: buyerEmail, name: buyerName, consentGiven: true });
       // Bez bramki: zamówienie od razu opłacone; realizacja z fulfilled_at po sukcesie, a błąd ponawia zadanie cykliczne.
       await markPaid(base44, freeId);
@@ -407,6 +416,7 @@ const handler = async function (req) {
 
     // 5. Identyfikator PayU i adres płatności przy zamówieniu; status PENDING.
     await attachPayuOrder(base44, extOrderId, created.payuOrderId, created.redirectUri);
+    await saveSource(base44, extOrderId, body.source);
     if (progAppId) await linkProg(base44, extOrderId, progAppId);
 
     await saveConsents(base44, req, extOrderId, buyerEmail, hasDigital, newsletterConsent, hasService, createAccount);

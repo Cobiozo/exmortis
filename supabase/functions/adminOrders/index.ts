@@ -1,7 +1,10 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr, requireAdmin } from "../_shared/supabase.ts";
 import { ensureInvoiceColumn } from "../_shared/orders.ts";
-import { resumeFulfillment } from "../_shared/payuQueue.ts";
+import { resumeFulfillment, markPaid, fulfillPaid } from "../_shared/payuQueue.ts";
+import { insertOrder } from "../_shared/orders.ts";
+import { cleanInvoice, invoiceText } from "../_shared/invoice.ts";
+import { listAbandoned, sendRecover, recoverLink } from "../_shared/abandoned.ts";
 import { createRefund, listRefunds, hasRefundsTable } from "../_shared/refunds.ts";
 import { issueInvoice } from "../_shared/invoices.ts";
 import { requireMailDomain } from "../_shared/emailCheck.ts";
@@ -32,7 +35,8 @@ const SUMMARY_SQL = `SELECT
   COALESCE(SUM(total) FILTER (WHERE NOT public.exm_test_order(o) AND status = 'COMPLETED'), 0)::float8 AS revenue_all,
   COUNT(*) FILTER (WHERE status IN ('PENDING', 'WAITING_FOR_CONFIRMATION', 'NEW') AND created_date > now() - interval '2 days')::int AS pending,
   COUNT(*) FILTER (WHERE status = 'COMPLETED' AND to_jsonb(o)->'invoice' IS NOT NULL AND jsonb_typeof(to_jsonb(o)->'invoice') = 'object'
-    AND COALESCE((to_jsonb(o)->'invoice'->>'wystawiona')::boolean, false) = false)::int AS invoices_todo
+    AND COALESCE((to_jsonb(o)->'invoice'->>'wystawiona')::boolean, false) = false
+    AND COALESCE(to_jsonb(o)->'invoice'->>'bez_faktury', '') <> 'true')::int AS invoices_todo
   FROM public.orders o WHERE COALESCE(total, 0) > 0`;
 
 // Statystyki sprzedaży za okres (dni) i poprzedni okres tej samej długości. Tylko opłacone zamówienia (COMPLETED).
@@ -72,7 +76,10 @@ SELECT
       COUNT(*) FILTER (WHERE to_jsonb(w)->>'notified_at' IS NOT NULL)::int AS notified,
       COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM public.orders o2, jsonb_array_elements(CASE WHEN jsonb_typeof(o2.items::jsonb) = 'array' THEN o2.items::jsonb ELSE '[]'::jsonb END) it2
         WHERE o2.status = 'COMPLETED' AND lower(o2.buyer_email) = lower(w.email) AND it2->>'product_id' = w.product_id::text))::int AS bought
-    FROM public.waitlist w LEFT JOIN public.products p ON p.id::text = w.product_id::text GROUP BY 1) w) AS waitlist`;
+    FROM public.waitlist w LEFT JOIN public.products p ON p.id::text = w.product_id::text GROUP BY 1) w) AS waitlist,
+  (SELECT COALESCE(json_agg(s ORDER BY s.revenue DESC), '[]'::json) FROM (
+    SELECT COALESCE(NULLIF(o.source, ''), 'nieznane') AS source, COUNT(*)::int AS orders, SUM(o.total)::float8 AS revenue
+    FROM o WHERE o.total > 0 GROUP BY 1) s) AS sources`;
 
 // Zwroty w oknie czasu (bieżące i poprzednie) — jedna linia w statystykach sprzedaży.
 const RF_CUR = `, 'refunds', (SELECT COALESCE(SUM(r.amount), 0)::float8 FROM public.order_refunds r, win WHERE r.status = 'przyjety' AND r.created_at >= win.a),
@@ -97,7 +104,7 @@ const handler = async function (req) {
       else if (st === "failed") parts.push("o.status IN ('CREATING', 'FAILED')");
       else if (st === "unfulfilled") parts.push("o.status = 'COMPLETED'", "to_jsonb(o)->>'fulfilled_at' IS NULL");
       if (body.invoice === "todo") {
-        parts.push("o.status = 'COMPLETED'", "jsonb_typeof(to_jsonb(o)->'invoice') = 'object'", "COALESCE((to_jsonb(o)->'invoice'->>'wystawiona')::boolean, false) = false");
+        parts.push("o.status = 'COMPLETED'", "jsonb_typeof(to_jsonb(o)->'invoice') = 'object'", "COALESCE((to_jsonb(o)->'invoice'->>'wystawiona')::boolean, false) = false", "COALESCE(to_jsonb(o)->'invoice'->>'bez_faktury', '') <> 'true'");
       }
       const q = String(body.q || "").trim().slice(0, 100);
       if (q) {
@@ -210,6 +217,60 @@ const handler = async function (req) {
     }
 
     // Wyślij dostęp ponownie na ten sam adres (28.11.2026): nowy link do materiałów + karty podarunkowe z zamówienia.
+    // Przerwane płatności (28.11.2026): lista z informacją, czy link do dokończenia już wysłano i czy da się go wysłać.
+    if (body.action === "abandoned") {
+      const rows = await listAbandoned(base44);
+      for (const r of rows) r.restorable = !!(await recoverLink(base44, r.items).catch(() => null));
+      return Response.json({ orders: rows });
+    }
+    if (body.action === "abandoned_send") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak zamówienia" }, { status: 400 });
+      try { return Response.json(await sendRecover(base44, id, "reczne")); }
+      catch (e) { return Response.json({ error: String(e?.message || e) }, { status: 400 }); }
+    }
+
+    // Zamówienie ręczne (28.11.2026): sprzedaż poza stroną (przelew, gotówka, BLIK). Zapis jak zwykłe zamówienie,
+    // od razu opłacone i zrealizowane: dostęp, karty, mail do klienta; faktura automatycznie albo bez faktury.
+    if (body.action === "manual_create") {
+      const me = await requireAdmin(base44);
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) return Response.json({ error: "Niepoprawny adres e-mail" }, { status: 400 });
+      try { await requireMailDomain(email); } catch (e) { return Response.json({ error: String(e?.message || e) }, { status: 400 }); }
+      const name = String(body.name || "").trim().slice(0, 120);
+      const method = ["przelew", "gotowka", "blik", "inne"].includes(body.method) ? body.method : "inne";
+      const lines = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
+      if (!lines.length) return Response.json({ error: "Wybierz co najmniej jeden produkt" }, { status: 400 });
+      const ids = lines.map((l) => String(l?.id || "")).filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+      const prods = ids.length ? await runSql(base44, `SELECT id::text AS id, name, product_type FROM public.products WHERE id::text IN (${ids.map(escStr).join(",")})`, true) : [];
+      const byId = new Map(prods.map((p) => [p.id, p]));
+      const items = [];
+      for (const l of lines) {
+        const p = byId.get(String(l?.id || ""));
+        if (!p) return Response.json({ error: "Jeden z produktów nie istnieje" }, { status: 400 });
+        if (p.product_type === "karta") return Response.json({ error: "Kartę podarunkową sprzedaj przez sklep (potrzebuje dedykacji)" }, { status: 400 });
+        const unit = Math.round(Number(String(l.price ?? "").replace(",", ".")) * 100);
+        if (!(unit >= 0) || unit > 10000000) return Response.json({ error: `Niepoprawna cena: ${p.name}` }, { status: 400 });
+        const qty = Math.max(1, Math.min(20, Math.floor(Number(l.qty) || 1)));
+        items.push({ product_id: p.id, name: p.name, unitPrice: String(unit), quantity: qty });
+      }
+      const total = items.reduce((s, i) => s + Number(i.unitPrice) * i.quantity, 0) / 100;
+      if (!(total > 0)) return Response.json({ error: "Kwota musi być większa od zera — darmowy dostęp nadaj w karcie klienta" }, { status: 400 });
+      let invoice = null;
+      try { invoice = body.invoice?.want ? cleanInvoice(body.invoice) : null; } catch (e) { return Response.json({ error: String(e?.message || e) }, { status: 400 }); }
+      const noInvoice = body.no_invoice === true;
+      const id = crypto.randomUUID();
+      const payId = `RECZNE-${id}`;
+      const METHOD = { przelew: "przelew", gotowka: "gotówka", blik: "BLIK", inne: "inna forma" };
+      const note = [`Zamówienie ręczne · płatność: ${METHOD[method]} · dodał(a): ${me.email}`, String(body.note || "").trim().slice(0, 500), invoice ? invoiceText(invoice) : "", noInvoice ? "Bez faktury (wybrane przy dodaniu)" : ""].filter(Boolean).join("\n");
+      await insertOrder(base44, { id, payuOrderId: payId, buyerName: name, buyerEmail: email, note, invoice: invoice || (noInvoice ? { bez_faktury: true } : null), items, total, status: "PENDING" });
+      await runSql(base44, `UPDATE public.orders SET source = 'reczne', payu_status = ${escStr(`RĘCZNE: ${METHOD[method]}`)} WHERE id = ${escStr(id)}`).catch(() => {});
+      await markPaid(base44, payId);
+      let fulfilled = true, error = "";
+      try { await fulfillPaid(base44, payId); } catch (e) { fulfilled = false; error = String(e?.message || e).slice(0, 200); }
+      return Response.json({ ok: true, id, total, fulfilled, error });
+    }
+
     if (body.action === "resend_access") {
       const id = String(body.id || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak zamówienia" }, { status: 400 });

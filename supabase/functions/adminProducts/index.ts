@@ -218,7 +218,20 @@ const handler = async function (req) {
                 -- data premiery: bez niej edytor otwierał się z pustym polem i zapis kasował premierę
                 to_jsonb(p)->>'release_at' AS release_at, to_jsonb(p)->>'release_note' AS release_note,
                 p.created_date, p.updated_date,
-                (SELECT COUNT(*)::int FROM public.waitlist w WHERE w.product_id = p.id) AS waitlist_count
+                (SELECT COUNT(*)::int FROM public.waitlist w WHERE w.product_id = p.id) AS waitlist_count,
+                -- Wynik produktu (28.11.2026): sprzedaż bez testów (wartość wg cen pozycji), posiadacze dostępu, oceny.
+                (SELECT json_build_object('units', COALESCE(SUM(z.q), 0)::int, 'value', COALESCE(SUM(z.v), 0)::float8,
+                    'value30', COALESCE(SUM(z.v) FILTER (WHERE z.d > now() - interval '30 days'), 0)::float8)
+                  FROM (SELECT COALESCE((it->>'quantity')::int, 1) AS q,
+                          COALESCE((it->>'unitPrice')::numeric, 0) * COALESCE((it->>'quantity')::int, 1) / 100 AS v, o.created_date AS d
+                        FROM public.orders o, jsonb_array_elements(CASE WHEN jsonb_typeof(o.items::jsonb) = 'array' THEN o.items::jsonb ELSE '[]'::jsonb END) it
+                        WHERE o.status = 'COMPLETED' AND COALESCE(o.total, 0) > 0 AND NOT public.exm_test_order(o) AND it->>'product_id' = p.id::text) z) AS sales,
+                (SELECT COUNT(DISTINCT lower(a.data->>'user_email'))::int FROM public.exm_access a
+                  WHERE a.data->>'product_id' = p.id::text AND COALESCE((a.data->>'revoked')::boolean, false) = false
+                    AND COALESCE((a.data->>'is_sample')::boolean, false) = false AND NOT public.exm_test_email(a.data->>'user_email')
+                    AND (COALESCE(a.data->>'valid_until', '') = '' OR (a.data->>'valid_until')::timestamptz > now())) AS holders,
+                (SELECT json_build_object('avg', ROUND(AVG(r.rating)::numeric, 1)::float8, 'n', COUNT(*)::int)
+                  FROM public.product_reviews r WHERE r.product_id = p.id::text AND r.status = 'opublikowana') AS rating
          FROM public.products p
          ORDER BY p.level ASC NULLS LAST, p.sort_order ASC NULLS LAST, p.created_date DESC
          LIMIT 500`,
@@ -343,6 +356,21 @@ const handler = async function (req) {
     }
 
     // Lista oczekujących produktu: kto, kiedy, czy już powiadomiony.
+    // Kto ma ten produkt (28.11.2026): aktywne dostępy (bez próbek i kont testowych) + czy osoba ma konto.
+    if (body.action === "holders") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak produktu" }, { status: 400 });
+      const rows = await runSql(base44, `SELECT lower(a.data->>'user_email') AS email, MIN(a.created_date) AS since,
+          string_agg(DISTINCT a.data->>'source', ', ') AS source, MAX(a.data->>'valid_until') AS valid_until,
+          EXISTS (SELECT 1 FROM public.exm_user u WHERE lower(u.data->>'email') = lower(a.data->>'user_email')) AS has_account
+        FROM public.exm_access a
+        WHERE a.data->>'product_id' = ${escStr(id)} AND COALESCE((a.data->>'revoked')::boolean, false) = false
+          AND COALESCE((a.data->>'is_sample')::boolean, false) = false AND NOT public.exm_test_email(a.data->>'user_email')
+          AND (COALESCE(a.data->>'valid_until', '') = '' OR (a.data->>'valid_until')::timestamptz > now())
+        GROUP BY 1, 5 ORDER BY 2 DESC LIMIT 1000`, true);
+      return Response.json({ holders: rows });
+    }
+
     if (body.action === "waitlist") {
       const id = String(body.id || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Brak produktu");

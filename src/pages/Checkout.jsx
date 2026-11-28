@@ -4,6 +4,7 @@ import DigitalConsent from "@/components/exmortis/shop/DigitalConsent";
 import { Link, useNavigate } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useCart } from "@/components/exmortis/CartContext";
+import { entrySource } from "@/lib/siteStats";
 import { base44 } from "@/api/base44Client";
 import NewsletterConsent from "@/components/exmortis/shop/NewsletterConsent";
 import AccountOption from "@/components/exmortis/shop/AccountOption";
@@ -40,7 +41,7 @@ function OptionalBlock({ title, children }) {
 }
 
 export default function Checkout() {
-  const { items, total, clear, refresh } = useCart();
+  const { items, total, clear, refresh, addItem, setOpen } = useCart();
   const [cartNote, setCartNote] = useState("");
   const navigate = useNavigate();
   const [payuDone] = useState(() => new URLSearchParams(window.location.search).get("payu") === "done");
@@ -83,7 +84,23 @@ export default function Checkout() {
     if (payuDone) return;
     let live = true;
     base44.functions.invoke("shopProducts", {})
-      .then((r) => { if (live && refresh(r.data?.products || [])) setCartNote("Zaktualizowałem koszyk: ceny lub dostępność zmieniły się od dodania produktu."); })
+      .then((r) => {
+        if (!live) return;
+        const list = r.data?.products || [];
+        const changed = refresh(list);
+        // Link „Dokończ zamówienie” z maila (28.11.2026): /kasa?wroc=adres1,adres2 — brakujące produkty wracają do koszyka.
+        let back = [];
+        try { back = (new URLSearchParams(window.location.search).get("wroc") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 10); } catch { back = []; }
+        if (back.length) {
+          const have = new Set(items.map((i) => i.slug));
+          const add = list.filter((p) => back.includes(p.slug) && !have.has(p.slug) && p.product_type !== "karta" && (p.status || "dostępny") === "dostępny");
+          add.forEach((p) => addItem(p, 1));
+          if (add.length) { setOpen(false); setCartNote("Przywróciłem produkty z Twojego wcześniejszego zamówienia — możesz je teraz opłacić."); }
+          try { window.history.replaceState(null, "", window.location.pathname); } catch { /* bez zmiany adresu */ }
+          return;
+        }
+        if (changed) setCartNote("Zaktualizowałem koszyk: ceny lub dostępność zmieniły się od dodania produktu.");
+      })
       .catch(() => {});
     return () => { live = false; };
     // jednorazowo przy wejściu do kasy
@@ -141,6 +158,7 @@ export default function Checkout() {
     setSubmitting(true);
     try {
       const res = await base44.functions.invoke("payuCreateOrder", {
+        source: entrySource() || undefined,
         name: form.name,
         email: form.email,
         note: form.note,

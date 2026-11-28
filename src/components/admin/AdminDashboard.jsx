@@ -14,6 +14,34 @@ const card = "rounded-xl border hairline bg-[#111113]";
 const zl = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} zł`;
 const Sk = ({ className = "" }) => <span className={`block rounded bg-white/[0.06] animate-pulse ${className}`} />;
 
+// Okazje sprzedażowe (28.11.2026): kto jest o krok od zakupu. Pokazujemy tylko niezerowe.
+function Chances({ t }) {
+  const zl0 = (n) => `${Number(n || 0).toLocaleString("pl-PL")} zł`;
+  const items = [
+    [t.chance_abandoned, "Przerwane płatności (14 dni)", `${t.chance_abandoned} na ${zl0(t.chance_abandoned_sum)} — wyślij link do dokończenia`, "/admin/zamowienia?widok=przerwane"],
+    [t.chance_expiring, "Dostęp wygasa w 14 dni", "osoby, którym kończy się dostęp — dobry moment na przedłużenie albo kolejny krok", "/admin/klienci"],
+    [t.chance_waitlist, "Czekają na dostępny produkt", "osoby z listy oczekujących na produkt, który jest już w sprzedaży — wyślij powiadomienie", "/admin/skarbiec"],
+    [t.chance_subs, "Subskrybenci bez zakupu (60 dni)", "nowi czytelnicy Listów, którzy jeszcze nic nie kupili — warto zaprosić ich do pierwszego kroku", "/admin/newsletter"],
+  ].filter(([n]) => n > 0);
+  if (!items.length) return null;
+  return (
+    <section className={card}>
+      <div className="px-5 py-4 border-b hairline"><h2 className="relic-heading text-xl md:text-2xl">Okazje sprzedażowe</h2></div>
+      <ul className="grid sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 divide-white/[0.05]">
+        {items.map(([n, title, detail, to]) => (
+          <li key={title}>
+            <Link to={to} className="block h-full px-5 py-4 hover:bg-white/[0.025] transition-colors">
+              <span className="block font-mono text-2xl gold-text">{n}</span>
+              <span className="block text-sm font-medium mt-1">{title}</span>
+              <span className="block text-xs text-foreground/55 mt-1">{detail}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function CardHead({ title, to, link, right }) {
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-4 border-b hairline">
@@ -110,6 +138,8 @@ export default function AdminDashboard({ d = {} }) {
         <Kpi icon={Download} label="Pobrania" to="/admin/statystyki" loading={loadingStats} value={v("downloads_30")} sub="ostatnie 30 dni" />
         <Kpi icon={Headphones} label="Rozpoczęcia ciszy" to="/admin/cisza" loading={loadingStats} value={v("silence_30")} sub="ostatnie 30 dni" />
       </section>
+
+      <Chances t={t} />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         {/* Do zrobienia */}

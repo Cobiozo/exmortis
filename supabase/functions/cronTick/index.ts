@@ -10,6 +10,7 @@ import { dailySummary } from "../_shared/dailySummary.ts";
 import { importPodcastRss } from "../_shared/podcastRss.ts";
 import { refreshInstagramToken } from "../_shared/instagram.ts";
 import { powrotReminders } from "../_shared/powrotReminders.ts";
+import { abandonedTick } from "../_shared/abandoned.ts";
 
 // ============ Jedno zadanie cykliczne zamiast sześciu workflow ============
 // Workflow „Zadania cykliczne" woła tę funkcję co 5 minut (czas polski). Tutaj, równolegle,
@@ -231,6 +232,17 @@ const handler = async function (req) {
       }
     }
 
+    // Przerwane płatności (28.11.2026): jedno przypomnienie z linkiem do dokończenia, 24–72 h po próbie, 8–20.
+    let przerwane = null;
+    if (quarter && Date.now() - t0 < LIMIT_MS - 55000) {
+      try {
+        const r = await abandonedTick(base44);
+        if (r?.sent) przerwane = r;
+      } catch (e) {
+        przerwane = { blad: String((e && e.message) || e).slice(0, 120) };
+      }
+    }
+
     // Poczta: maile wstrzymane przez limit dostawcy wychodzą same, gdy limit się zwolni (najwyżej 40 na przebieg).
     let poczta = null;
     if (Date.now() - t0 < LIMIT_MS - 50000) {
@@ -257,7 +269,7 @@ const handler = async function (req) {
           html: `<p>Ostatni przebieg zadań cyklicznych (${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC) — nie odpowiedziały:</p><ul>${list}</ul><p>Kolejny alarm najwcześniej za 6 godzin. Jeśli powtarza się — sprawdź Panel → Pulpit → Gotowość platformy i logi funkcji.</p>` }).catch(() => {});
       }
     }
-    console.log("cronTick", JSON.stringify({ minute, quarter, ok: out.length - failed.length, failed: failed.length, ...(poczta ? { poczta } : {}), ...(prowadzenie ? { prowadzenie } : {}), ...(podsumowanie ? { podsumowanie } : {}) }));
+    console.log("cronTick", JSON.stringify({ minute, quarter, ok: out.length - failed.length, failed: failed.length, ...(poczta ? { poczta } : {}), ...(prowadzenie ? { prowadzenie } : {}), ...(przerwane ? { przerwane } : {}), ...(podsumowanie ? { podsumowanie } : {}) }));
     return Response.json({
       ok: failed.length === 0,
       minuta: minute,
