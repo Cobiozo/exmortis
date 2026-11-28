@@ -11,7 +11,7 @@ export const FREE_STATS_SQL = `WITH ord AS (
          regexp_replace(lower(COALESCE(it->>'name', '')), '[^a-z0-9]+', '', 'g') AS k
   FROM public.orders o
   CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(o.items) = 'array' THEN o.items ELSE '[]'::jsonb END) it
-  WHERE COALESCE(o.total, 0) = 0
+  WHERE COALESCE(o.total, 0) = 0 AND NOT public.exm_test_order(o)
 ), prod AS (
   SELECT p.name, COALESCE(p.product_type, '') AS product_type, COALESCE(p.slug, '') AS slug,
          (COALESCE(p.is_free, false) OR COALESCE(p.price, 0) = 0) AS darmowy,
@@ -36,12 +36,21 @@ FROM agg a
 WHERE a.darmowy = TRUE AND (a.total > 0 OR a.product_type IN ('pdf', 'ebook'))
 ORDER BY a.total DESC, a.name`;
 
-// Ciąg dzienny (90 dni — front pokazuje 7/30/90), z dniami bez zamówień jako zera.
-export const FREE_SERIES_SQL = `SELECT to_char(d.day, 'YYYY-MM-DD') AS day, COALESCE(x.n, 0)::int AS n
+// Ciąg dzienny (90 dni — front pokazuje 7/30/90), z dniami bez pobrań jako zera. Od 28.11.2026 liczy dokładnie to,
+// co tabela: pozycje darmowych produktów w zamówieniach 0 zł, bez testów (wcześniej wszystkie zamówienia 0 zł z testami).
+export const FREE_SERIES_SQL = `WITH ord AS (
+  SELECT o.created_date, regexp_replace(lower(COALESCE(it->>'name', '')), '[^a-z0-9]+', '', 'g') AS k
+  FROM public.orders o
+  CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(o.items) = 'array' THEN o.items ELSE '[]'::jsonb END) it
+  WHERE COALESCE(o.total, 0) = 0 AND NOT public.exm_test_order(o) AND o.created_date > now() - interval '90 days'
+), prod AS (
+  SELECT DISTINCT regexp_replace(lower(COALESCE(p.name, '')), '[^a-z0-9]+', '', 'g') AS k
+  FROM public.products p WHERE COALESCE(p.is_free, false) OR COALESCE(p.price, 0) = 0
+)
+SELECT to_char(d.day, 'YYYY-MM-DD') AS day, COALESCE(x.n, 0)::int AS n
 FROM generate_series(date_trunc('day', now()) - interval '89 days', date_trunc('day', now()), interval '1 day') AS d(day)
-LEFT JOIN (SELECT date_trunc('day', o.created_date) AS day, COUNT(*)::int AS n
-           FROM public.orders o WHERE COALESCE(o.total, 0) = 0 AND o.created_date > now() - interval '90 days'
-           GROUP BY 1) x ON x.day = d.day
+LEFT JOIN (SELECT date_trunc('day', ord.created_date) AS day, COUNT(*)::int AS n
+           FROM ord JOIN prod ON prod.k = ord.k AND prod.k <> '' GROUP BY 1) x ON x.day = d.day
 ORDER BY d.day`;
 
 export async function freeStats(base44) {

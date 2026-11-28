@@ -1,6 +1,7 @@
 // Przerwane płatności (28.11.2026, decyzja Dawida: przycisk w panelu + jedno automatyczne przypomnienie).
 // Przerwana = zamówienie płatne (nie testowe), które nie zostało opłacone (CANCELED albo PENDING po 1 h),
-// a kupujący nie opłacił później innego zamówienia. Link prowadzi do kasy z tymi samymi produktami (/kasa?wroc=…).
+// a kupujący nie opłacił później innego zamówienia. Jedna pozycja na osobę (najnowsza próba z 60 dni),
+// bez wersji testowych produktów (nazwa z „TEST”) — 28.11.2026. Link prowadzi do kasy z tymi samymi produktami (/kasa?wroc=…).
 // Mail transakcyjny o rozpoczętym zakupie: jeden na zamówienie, bez kodów i bez marketingu.
 import { runSql, escStr } from "./supabase.ts";
 import { APP_URL } from "./settings.ts";
@@ -15,7 +16,12 @@ export const ABANDONED_WHERE = `o.status IN ('CANCELED', 'PENDING') AND COALESCE
   AND NOT public.exm_test_order(o) AND COALESCE(o.buyer_email, '') <> ''
   AND COALESCE(o.payu_order_id, '') NOT LIKE 'RECZNE-%'
   AND NOT EXISTS (SELECT 1 FROM public.orders o2 WHERE lower(o2.buyer_email) = lower(o.buyer_email)
-                  AND o2.status = 'COMPLETED' AND o2.created_date > o.created_date)`;
+                  AND o2.status = 'COMPLETED' AND o2.created_date > o.created_date)
+  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(o.items::jsonb) = 'array' THEN o.items::jsonb ELSE '[]'::jsonb END) it
+                  WHERE COALESCE(it->>'name', '') LIKE '%TEST%' OR lower(COALESCE(it->>'name', '')) LIKE 'test sprzeda%')
+  AND NOT EXISTS (SELECT 1 FROM public.orders o3 WHERE lower(o3.buyer_email) = lower(o.buyer_email) AND o3.id <> o.id
+                  AND o3.status IN ('CANCELED', 'PENDING') AND COALESCE(o3.total, 0) > 0 AND o3.created_date > o.created_date
+                  AND o3.created_date > now() - interval '60 days' AND NOT public.exm_test_order(o3))`;
 
 export async function listAbandoned(base44) {
   return await runSql(base44, `SELECT o.id::text AS id, o.created_date, o.buyer_name, o.buyer_email, o.total::float8 AS total, o.status,

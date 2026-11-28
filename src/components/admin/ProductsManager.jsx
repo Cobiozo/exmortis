@@ -59,12 +59,13 @@ function bundleState(p, byId) {
 }
 const readTab = () => { try { return localStorage.getItem("exm_admin_products_tab") || "sprzedaz"; } catch { return "sprzedaz"; } };
 
-// Wynik produktu (28.11.2026): sprzedaż bez testów (wartość wg cen, przed rabatami), dostęp, oceny.
+// Wynik produktu (28.11.2026): sprzedaż bez testów (kwota faktycznie zapłacona, po rabatach), dostęp, oceny.
+const zlPaid = (n) => `${Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ZŁ`;
 function ProductResult({ p }) {
   const s = p.sales || {};
   const parts = [];
   if (!p.is_free || s.units) {
-    parts.push(s.units ? `SPRZEDANO ${s.units} · ${zl(s.value).toUpperCase()}${s.value30 ? ` (30 DNI: ${zl(s.value30).toUpperCase()})` : ""}` : "BEZ SPRZEDAŻY");
+    parts.push(s.units ? `SPRZEDANO ${s.units} · WPŁYNĘŁO ${zlPaid(s.value)}${s.value30 ? ` (30 DNI: ${zlPaid(s.value30)})` : ""}` : "BEZ SPRZEDAŻY");
   }
   if (p.holders) parts.push(`DOSTĘP: ${p.holders} OS.`);
   if (p.rating?.n) parts.push(`OCENA ${String(p.rating.avg).replace(".", ",")} (${p.rating.n})`);

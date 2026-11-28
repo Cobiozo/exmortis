@@ -219,13 +219,18 @@ const handler = async function (req) {
                 to_jsonb(p)->>'release_at' AS release_at, to_jsonb(p)->>'release_note' AS release_note,
                 p.created_date, p.updated_date,
                 (SELECT COUNT(*)::int FROM public.waitlist w WHERE w.product_id = p.id) AS waitlist_count,
-                -- Wynik produktu (28.11.2026): sprzedaż bez testów (wartość wg cen pozycji), posiadacze dostępu, oceny.
+                -- Wynik produktu (28.11.2026): sprzedaż bez testów — kwota faktycznie zapłacona (rabat zamówienia rozłożony
+                -- proporcjonalnie na jego pozycje), posiadacze dostępu, oceny.
                 (SELECT json_build_object('units', COALESCE(SUM(z.q), 0)::int, 'value', COALESCE(SUM(z.v), 0)::float8,
                     'value30', COALESCE(SUM(z.v) FILTER (WHERE z.d > now() - interval '30 days'), 0)::float8)
-                  FROM (SELECT COALESCE((it->>'quantity')::int, 1) AS q,
-                          COALESCE((it->>'unitPrice')::numeric, 0) * COALESCE((it->>'quantity')::int, 1) / 100 AS v, o.created_date AS d
-                        FROM public.orders o, jsonb_array_elements(CASE WHEN jsonb_typeof(o.items::jsonb) = 'array' THEN o.items::jsonb ELSE '[]'::jsonb END) it
-                        WHERE o.status = 'COMPLETED' AND COALESCE(o.total, 0) > 0 AND NOT public.exm_test_order(o) AND it->>'product_id' = p.id::text) z) AS sales,
+                  FROM (SELECT x.q, CASE WHEN x.v_order > 0 THEN x.v_item * x.total / x.v_order ELSE 0 END AS v, x.d
+                        FROM (SELECT COALESCE((it->>'quantity')::int, 1) AS q,
+                                COALESCE((it->>'unitPrice')::numeric, 0) * COALESCE((it->>'quantity')::int, 1) / 100 AS v_item,
+                                SUM(COALESCE((it->>'unitPrice')::numeric, 0) * COALESCE((it->>'quantity')::int, 1) / 100) OVER (PARTITION BY o.id) AS v_order,
+                                COALESCE(o.total, 0)::numeric AS total, o.created_date AS d, it->>'product_id' AS pid
+                              FROM public.orders o, jsonb_array_elements(CASE WHEN jsonb_typeof(o.items::jsonb) = 'array' THEN o.items::jsonb ELSE '[]'::jsonb END) it
+                              WHERE o.status = 'COMPLETED' AND COALESCE(o.total, 0) > 0 AND NOT public.exm_test_order(o)) x
+                        WHERE x.pid = p.id::text) z) AS sales,
                 (SELECT COUNT(DISTINCT lower(a.data->>'user_email'))::int FROM public.exm_access a
                   WHERE a.data->>'product_id' = p.id::text AND COALESCE((a.data->>'revoked')::boolean, false) = false
                     AND COALESCE((a.data->>'is_sample')::boolean, false) = false AND NOT public.exm_test_email(a.data->>'user_email')

@@ -542,14 +542,17 @@ const handler = async function (req) {
     // ---- klienci ----
     if (a === "clients_list") {
       // Konta Base44 i fakty z tabel mb_* (grupy, pakiet) — równolegle, jednym zapytaniem do bazy.
-      const [users, mb, groups, buyers] = await Promise.all([
+      const [users, mb, groups, buyers, testRows] = await Promise.all([
         sr.User.list("-created_date", 2000).catch(() => []),
         rpc(base44, "mb_admin_clients_mb", {}),
         rpc(base44, "mb_admin_groups", {}),
         // Kupujący = ma dostęp do produktu albo opłacone / darmowe zamówienie (bez testowych).
         runSql(base44, `SELECT lower(data->>'user_email') AS email FROM public.exm_access WHERE COALESCE((data->>'revoked')::boolean, false) = false
           UNION SELECT lower(buyer_email) FROM public.orders WHERE status IN ('COMPLETED','FREE') AND COALESCE(is_test, false) = false`, true).catch(() => []),
+        // Konta testowe — ta sama reguła co w zakładce Konta i w statystykach (28.11.2026).
+        runSql(base44, `SELECT lower(data->>'email') AS email FROM public.exm_user WHERE public.exm_test_email(data->>'email')`, true).catch(() => []),
       ]);
+      const testSet = new Set((testRows || []).map((r) => lower(r.email)).filter(Boolean));
       const kupujacy = new Set((buyers || []).map((r) => lower(r.email)).filter(Boolean));
       const facts = new Map(((mb || [])).map((r) => [lower(r.email), r]));
       const rows = [];
@@ -562,7 +565,7 @@ const handler = async function (req) {
           groups: f.groups || [], package: !!f.package, blocked: u.role === "zablokowane",
           // Oznaczenia w wyborze odbiorców: zespół (admin / techniczna), konto testowe, kupujący.
           zespol: u.role === "admin" || u.role === "techniczna",
-          test: /\+test|(^|[._-])test[0-9]*@|@example\.(com|org|pl)$/.test(e),
+          test: testSet.has(e) || /\+test|(^|[._-])test[0-9]*@|@example\.(com|org|pl)$/.test(e),
           kupujacy: kupujacy.has(e),
         });
       }

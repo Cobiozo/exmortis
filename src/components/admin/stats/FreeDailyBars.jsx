@@ -8,7 +8,7 @@ export default function FreeDailyBars({ series = [], range = 30 }) {
   return (
     <div className="border hairline p-5">
       <div className="flex items-baseline justify-between mb-4">
-        <p className="technical text-[9px] text-foreground/55">ZAMÓWIENIA DZIENNIE · {range} DNI</p>
+        <p className="technical text-[9px] text-foreground/55">POBRANIA DZIENNIE · {range} DNI</p>
         <p className="technical text-[10px] text-[#C9A24A]">{sum} razem</p>
       </div>
       <div className="flex items-end gap-[2px] h-[120px]" role="img" aria-label={`Darmowe materiały, ostatnie ${range} dni`}>
