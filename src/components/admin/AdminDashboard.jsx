@@ -270,7 +270,7 @@ export default function AdminDashboard({ d = {} }) {
                 ["/admin/skarbiec", "Skarbiec", loadingStats ? "…" : `Dostępne: ${v("products_available")} · wkrótce: ${v("products_soon")}`, Gem],
                 ["/admin/newsletter", "Newsletter", "Subskrybenci i kampanie", Newspaper],
                 ["/admin/statystyki", "Statystyki", "Lejek i wyniki", BarChart3],
-                d.libOn ? ["/admin/biblioteka", "Biblioteka", "Materiały i przydziały", Library] : ["/admin/kontakty", "Baza kontaktów", "Wszystkie formularze", Contact],
+                d.libOn ? ["/admin/biblioteka", "Biblioteka", "Materiały i przydziały", Library] : ["/admin/klienci", "Osoby", "Kontakty i klienci w jednym miejscu", Contact],
               ].map(([to, title, sub, Icon]) => (
                 <Link key={to} to={to} className="flex items-start gap-3 rounded-lg border hairline p-3 hover:border-[#C9A24A]/60 transition-colors">
                   <Icon className="h-4 w-4 text-[#C9A24A] mt-0.5 shrink-0" />
