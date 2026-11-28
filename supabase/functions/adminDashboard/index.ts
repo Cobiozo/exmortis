@@ -9,6 +9,9 @@ import { cleanFaktury, fakturyToken, FAKTURY_DEFAULT, DOKUMENT_OSOBA } from "../
 import { freeStats } from "../_shared/freeMaterials.ts";
 import { libSettings } from "../_shared/libraryAccess.ts";
 import { loadKeys } from "../_shared/booking.ts";
+import { monthlyReportData, monthlyReportHtml, sendMonthlyReport } from "../_shared/monthlyReport.ts";
+import { emailLayout } from "../_shared/emailLayout.ts";
+import { APP_URL as APP_URL_R, loadAppUrl as loadAppUrlR } from "../_shared/settings.ts";
 
 const STATS_SQL = `SELECT
   (SELECT COUNT(*)::int FROM public.events WHERE status = 'Opublikowane' AND start_datetime > now()) AS upcoming_events,
@@ -409,6 +412,41 @@ const handler = async function (req) {
       await runSql(base44, `UPDATE public.contact_messages SET ${sets.join(", ")}, updated_date = now() WHERE id::text = ${escStr(id)}`);
       SUMMARY = null; // licznik „Do zrobienia” od razu aktualny
       return Response.json({ ok: true });
+    }
+    // Raport miesięczny (28.11.2026): podgląd (bieżący albo poprzedni miesiąc) i wysyłka do siebie teraz.
+    if (body.action === "monthly_report") {
+      const current = body.current === true;
+      if (body.send === true) return Response.json({ ok: true, ...(await sendMonthlyReport(base44, current)) });
+      await loadAppUrlR(base44).catch(() => {});
+      const d = await monthlyReportData(base44, current);
+      const firma = await getSetting(base44, "firma").catch(() => null);
+      return Response.json({ label: d.label, html: emailLayout(monthlyReportHtml(d, APP_URL_R), { firma, kind: "raport_miesieczny" }) });
+    }
+    // Kalendarz treści (28.11.2026): spotkania, kampanie, premiery, odcinki podcastu i rezerwacje w jednym miesiącu (bez danych klientów).
+    if (body.action === "calendar") {
+      const m = /^\d{4}-\d{2}$/.test(String(body.month || "")) ? String(body.month) : new Date().toISOString().slice(0, 7);
+      const A = `(${escStr(m + "-01")}::date::timestamp AT TIME ZONE 'Europe/Warsaw')`;
+      const Z = `((${escStr(m + "-01")}::date + interval '1 month')::timestamp AT TIME ZONE 'Europe/Warsaw')`;
+      const part = (sql) => runSql(base44, sql, true).catch(() => []);
+      const [events, campaigns, releases, podcast, bookings] = await Promise.all([
+        part(`SELECT 'spotkanie' AS kind, e.title, e.start_datetime AS at, e.status, e.slug,
+            (SELECT COUNT(*)::int FROM public.registrations r WHERE r.event_id = e.id AND r.status IN ('Zapisany','Obecny')) AS n
+          FROM public.events e WHERE e.start_datetime >= ${A} AND e.start_datetime < ${Z} ORDER BY e.start_datetime`),
+        part(`SELECT 'kampania' AS kind, c.subject AS title, COALESCE(c.sent_date, c.scheduled_at, c.created_date) AS at, c.status, c.sent_count AS n
+          FROM public.campaigns c WHERE COALESCE(c.sent_date, c.scheduled_at) >= ${A} AND COALESCE(c.sent_date, c.scheduled_at) < ${Z}`),
+        part(`SELECT 'premiera' AS kind, p.name AS title, COALESCE(to_jsonb(p)->>'release_at', p.available_at::text)::timestamptz AS at, p.status, p.slug
+          FROM public.products p WHERE NOT COALESCE(p.archiwum, false)
+            AND COALESCE(to_jsonb(p)->>'release_at', p.available_at::text)::timestamptz >= ${A}
+            AND COALESCE(to_jsonb(p)->>'release_at', p.available_at::text)::timestamptz < ${Z}`),
+        part(`SELECT 'podcast' AS kind, x.data->>'tytul' AS title, (x.data->>'publikacja')::timestamptz AS at, x.data->>'status' AS status, x.data->>'slug' AS slug
+          FROM public.exm_podcastepisode x WHERE COALESCE(x.data->>'publikacja', '') <> ''
+            AND (x.data->>'publikacja')::timestamptz >= ${A} AND (x.data->>'publikacja')::timestamptz < ${Z}`),
+        part(`SELECT 'rezerwacja' AS kind, COALESCE(t.name, 'Rezerwacja') AS title, b.starts_at AS at, b.status
+          FROM public.bk_bookings b LEFT JOIN public.bk_types t ON t.id = b.type_id
+          WHERE b.starts_at >= ${A} AND b.starts_at < ${Z} AND b.status IN ('POTWIERDZONA', 'ODBYTA') AND NOT public.exm_test_email(b.email)`),
+      ]);
+      const items = [...events, ...campaigns, ...releases, ...podcast, ...bookings].filter((x) => x.at).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+      return Response.json({ month: m, items });
     }
     // Dziennik błędów stron (28.11.2026): chwila „przejrzane do…” — wspólna dla wszystkich urządzeń administratora.
     if (body.action === "errors_seen") {

@@ -7,6 +7,7 @@ import { sendMail, adminTo, flushMailQueue } from "../_shared/smtp.ts";
 import { issueInvoice, pendingInvoices, loadFaktury } from "../_shared/invoices.ts";
 import { onboardingTick } from "../_shared/onboarding.ts";
 import { dailySummary } from "../_shared/dailySummary.ts";
+import { sendMonthlyReport } from "../_shared/monthlyReport.ts";
 import { importPodcastRss } from "../_shared/podcastRss.ts";
 import { refreshInstagramToken } from "../_shared/instagram.ts";
 import { powrotReminders } from "../_shared/powrotReminders.ts";
@@ -148,6 +149,16 @@ const handler = async function (req) {
         podsumowanie = true;
         waitUntil(dailySummary(base44).catch((e) => console.error("podsumowanie dnia", String(e?.message || e).slice(0, 200))));
       }
+    }
+
+    // Raport miesięczny (28.11.2026): 1. dnia miesiąca o 8:00 czasu polskiego, jeden mail (blokada w app_settings na 20 dni).
+    if (warsawHour() === 8 && minute < 5 && new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", day: "numeric" }).format(new Date()) === "1") {
+      const lockM = await runSql(base44, `INSERT INTO public.app_settings (key, value, updated_date)
+          VALUES ('raport_miesieczny', jsonb_build_object('at', now()), now())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now()
+          WHERE public.app_settings.updated_date < now() - interval '20 days'
+        RETURNING key`).catch(() => []);
+      if (lockM && lockM.length) waitUntil(sendMonthlyReport(base44).catch((e) => console.error("raport miesięczny", String(e?.message || e).slice(0, 200))));
     }
 
     // Raz na godzinę (minuta polska < 5): odcinki podcastu z kanału RSS. W tle i w try/catch —
