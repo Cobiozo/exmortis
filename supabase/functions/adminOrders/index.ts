@@ -7,6 +7,8 @@ import { issueInvoice } from "../_shared/invoices.ts";
 import { requireMailDomain } from "../_shared/emailCheck.ts";
 import { collectBounces } from "../_shared/bounces.ts";
 import { resendLinks } from "../_shared/orderLinks.ts";
+import { giftCardsHtml } from "../_shared/giftCard.ts";
+import { sendMail } from "../_shared/smtp.ts";
 import { accessFilter, mirrorRecord } from "../_shared/mirror.ts";
 
 // Panel admina: zamówienia ze Skarbca (lista, podsumowanie, oznaczanie wystawionych faktur).
@@ -207,6 +209,44 @@ const handler = async function (req) {
       return Response.json({ bounces: await collectBounces(base44, days) });
     }
 
+    // Wyślij dostęp ponownie na ten sam adres (28.11.2026): nowy link do materiałów + karty podarunkowe z zamówienia.
+    if (body.action === "resend_access") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak zamówienia" }, { status: 400 });
+      const [o] = await runSql(base44, `SELECT id::text AS id, buyer_email, status FROM public.orders WHERE id::text = ${escStr(id)}`, true);
+      if (!o) return Response.json({ error: "Nie ma takiego zamówienia" }, { status: 404 });
+      if (o.status !== "COMPLETED") return Response.json({ error: "Dostęp wysyłamy tylko dla opłaconych zamówień" }, { status: 400 });
+      const sent = await resendLinks(base44, { orderId: id }).catch((e) => { console.error("resend_access:", e?.message); return 0; });
+      const cards = await giftCardsOf(base44, `zamówienie ${id.slice(0, 8).toUpperCase()}`);
+      if (cards.length && o.buyer_email) {
+        await sendMail(base44, { kind: "karta_ponownie", ref: id, to: o.buyer_email, subject: "EXMORTIS — Twoje karty podarunkowe", html: `<h1 style="font-family:Georgia,serif;">Twoje karty podarunkowe</h1>` + giftCardsHtml(cards) });
+      }
+      if (!sent && !cards.length) return Response.json({ error: "To zamówienie nie ma materiałów do wysłania (np. usługa albo bilet)." }, { status: 400 });
+      return Response.json({ ok: true, sent, cards: cards.length, email: o.buyer_email });
+    }
+
+    // Karty podarunkowe (28.11.2026): kody PREZENT-… z kupującym, odbiorcą, stanem i ważnością.
+    if (body.action === "gift_cards") {
+      const rows = await runSql(base44, `SELECT id::text AS id, created_date, data->>'code' AS code, (data->>'value')::numeric::float8 AS value,
+          COALESCE((data->>'uses')::int, 0) AS uses, COALESCE((data->>'max_uses')::int, 1) AS max_uses, data->>'valid_until' AS valid_until,
+          (data->>'active')::boolean IS NOT FALSE AS active, data->>'gift_to' AS gift_to, data->>'buyer_email' AS buyer_email,
+          data->>'opis' AS opis, data->>'gift_token' AS token
+        FROM public.exm_discountcode WHERE data->>'gift_token' IS NOT NULL OR data->>'code' LIKE 'PREZENT-%'
+        ORDER BY created_date DESC LIMIT 500`, true);
+      return Response.json({ cards: rows });
+    }
+
+    if (body.action === "gift_resend") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak karty" }, { status: 400 });
+      const [c] = await runSql(base44, `SELECT data->>'code' AS code, (data->>'value')::numeric::float8 AS value, data->>'valid_until' AS until,
+          COALESCE(data->>'gift_to', '') AS to_name, COALESCE(data->>'gift_message', '') AS message, COALESCE(data->>'gift_token', '') AS token,
+          data->>'buyer_email' AS buyer_email FROM public.exm_discountcode WHERE id::text = ${escStr(id)}`, true);
+      if (!c || !c.buyer_email) return Response.json({ error: "Karta nie ma adresu kupującego" }, { status: 400 });
+      await sendMail(base44, { kind: "karta_ponownie", ref: id, to: c.buyer_email, subject: "EXMORTIS — Twoja karta podarunkowa", html: `<h1 style="font-family:Georgia,serif;">Twoja karta podarunkowa</h1>` + giftCardsHtml([c]) });
+      return Response.json({ ok: true, email: c.buyer_email });
+    }
+
     if (body.action === "fix_email") {
       const id = String(body.id || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: "Brak zamówienia" }, { status: 400 });
@@ -266,6 +306,13 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
 };
+// Karty podarunkowe z danego zamówienia (po podpisie w opisie), w kształcie dla giftCardsHtml.
+async function giftCardsOf(base44, tag: string) {
+  return await runSql(base44, `SELECT data->>'code' AS code, (data->>'value')::numeric::float8 AS value, data->>'valid_until' AS until,
+      COALESCE(data->>'gift_to', '') AS to_name, COALESCE(data->>'gift_message', '') AS message, COALESCE(data->>'gift_token', '') AS token
+    FROM public.exm_discountcode WHERE data->>'opis' LIKE ${escStr(`%${tag}%`)} AND data->>'gift_token' IS NOT NULL`, true).catch(() => []);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {

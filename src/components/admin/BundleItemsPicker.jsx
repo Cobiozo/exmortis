@@ -36,7 +36,7 @@ export default function BundleItemsPicker({ form, set, onProducts }) {
   const chosen = Array.isArray(form.bundle_items) ? form.bundle_items.map(String) : [];
   const byId = useMemo(() => new Map((products || []).map((p) => [String(p.id), p])), [products]);
   const options = (products || [])
-    .filter((p) => DIGITAL.includes(p.product_type) && (!q || p.name.toLowerCase().includes(q.toLowerCase())))
+    .filter((p) => DIGITAL.includes(p.product_type) && (!p.archiwum || chosen.includes(String(p.id))) && (!q || p.name.toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => Number(onSale(b)) - Number(onSale(a)) || String(a.name).localeCompare(String(b.name), "pl"));
 
   const chosenRows = chosen.map((id) => byId.get(id)).filter(Boolean);

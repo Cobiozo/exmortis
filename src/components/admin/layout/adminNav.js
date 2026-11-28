@@ -45,7 +45,7 @@ export const NAV_GROUPS = [
     { key: "integracje", label: "Integracje", icon: Plug },
     { key: "bezpieczenstwo", label: "Bezpieczeństwo", icon: Shield },
     { key: "dane-osoby", label: "Dane osoby (RODO)", icon: UserSearch },
-    { key: "historia", label: "Historia zmian", icon: History, lib: true },
+    { key: "historia", label: "Historia zmian", icon: History },
     { key: "podglad", label: "Podgląd strony", icon: Eye, preview: true },
   ]],
 ];

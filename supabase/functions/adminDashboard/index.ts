@@ -59,7 +59,9 @@ const READY_SQL = `SELECT
        AND COALESCE(to_jsonb(o)->>'invoice_id', '') = ''
        AND COALESCE(o.payu_order_id, '') NOT LIKE 'FREE-%'
        AND o.updated_date < now() - interval '10 minutes'
-       AND o.updated_date > now() - interval '7 days') AS invoices_missing`;
+       AND o.updated_date > now() - interval '7 days') AS invoices_missing,
+  (SELECT COUNT(*)::int FROM public.exm_mailqueue q
+     WHERE q.data->>'status' = 'blad' AND q.updated_date > now() - interval '14 days') AS mail_errors`;
 
 let READY = null, READY_AT = 0;
 
@@ -94,9 +96,11 @@ async function readiness(base44) {
   const bkParts = [];
   if (!hasFixedZoom) bkParts.push("brak stałego linku Zoom");
   if (bkNoZoom > 0) bkParts.push(`brak linku w ${bkNoZoom} aktywnych rodzajach (Rezerwacje → Rodzaje i godziny → edytuj rodzaj → „Mój stały link”)`);
-  if (bkOff) bkParts.push("rezerwacje 1:1 wyłączone");
+  if (bkOff) bkParts.push("rezerwacje wyłączone");
 
-  const gcalConnected = gcalConn || !!row?.gcal_used;
+  // 28.11.2026: tylko własne połączenie OAuth — sam zapisany identyfikator kalendarza (np. z czasów Base44) to nie połączenie.
+  const gcalConnected = gcalConn;
+  const mailErrors = Number(row?.mail_errors || 0);
   const gcalErr = String(row?.gcal_status || "") === "error" || !!row?.gcal_error;
   const eventsNoLink = Number(row?.events_no_link || 0);
   const productsNoFile = Number(row?.products_no_file || 0);
@@ -119,9 +123,11 @@ async function readiness(base44) {
     {
       id: "email",
       title: "Wysyłka e-mail",
-      status: !mailOk ? "err" : queued > 0 ? "warn" : "ok",
+      status: !mailOk ? "err" : queued > 0 || mailErrors > 0 ? "warn" : "ok",
       detail: !mailOk
         ? "Nieskonfigurowana albo ostatni test się nie udał — maile czekają w kolejce."
+        : mailErrors > 0
+        ? `Działa, ale ${mailErrors} ${mailErrors === 1 ? "mail nie został wysłany" : "maile nie zostały wysłane"} z powodu błędu (14 dni) — sprawdź dziennik poczty.`
         : queued > 0
         ? `Działa. W kolejce czeka ${queued} wiadomości.`
         : "Działa, ostatni test udany. Kolejka pusta.",
@@ -160,7 +166,7 @@ async function readiness(base44) {
     },
     {
       id: "rezerwacje",
-      title: "Rezerwacje 1:1 i link Zoom",
+      title: "Rezerwacje i link Zoom",
       status: bkOff ? "warn" : bkParts.length ? "err" : "ok",
       detail: bkParts.length ? `${bkParts.join(", ")}.` : "Stały link Zoom i wszystkie aktywne rodzaje mają link.",
       to: "/admin/rezerwacje",

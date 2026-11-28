@@ -80,7 +80,7 @@ export default function DiscountForm({ onDone, editing = null, onCancel }) {
       <input type="number" min="1" value={f.max_uses} onChange={set("max_uses")} placeholder="Limit użyć (opcjonalnie)" className={inp} aria-label="Limit użyć" />
       <p className="text-xs text-foreground/50">Produkty (puste = wszystkie):</p>
       <div className="max-h-40 overflow-y-auto space-y-1">
-        {products.map((p) => (
+        {products.filter((p) => !p.archiwum || f.product_ids.includes(String(p.id))).map((p) => (
           <label key={p.id} className="flex gap-2 text-xs items-center"><input type="checkbox" checked={f.product_ids.includes(String(p.id))} onChange={() => toggleP(String(p.id))} />{p.name}</label>
         ))}
       </div>

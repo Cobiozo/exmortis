@@ -23,7 +23,20 @@ const LEVELS = [
 ];
 const STAGES = ["Śmierć", "Próg", "Powrót", "Inny", "Wszystkie"];
 const FORMS = ["Czytam", "Słucham", "Oglądam", "Uczestniczę", "Idę głęboko"];
-const STATUSES = ["dostępny", "wkrótce", "ukryty"];
+// Jeden wybór stanu (28.11.2026) zamiast „STATUS” + „WIDOCZNY W SKLEPIE”. Zapis: active, status, archiwum.
+const STATES = [
+  ["sprzedaz", "W sprzedaży", "Widoczny w Skarbcu, można kupić."],
+  ["zapowiedz", "Zapowiedź", "Widoczny w Skarbcu jako zapowiedź z datą premiery; zapisy na listę oczekujących."],
+  ["ukryty", "Ukryty", "Niewidoczny w Skarbcu i nie do kupienia. Klienci, którzy go mają, zachowują dostęp."],
+  ["archiwum", "Archiwum", "Wycofany na stałe: niewidoczny w sklepie i schowany z list panelu (zakładka Archiwum). Klienci zachowują dostęp."],
+];
+const stateOf = (f) => (f.archiwum ? "archiwum" : !f.active || f.status === "ukryty" ? "ukryty" : f.status === "wkrótce" ? "zapowiedz" : "sprzedaz");
+const STATE_FIELDS = {
+  sprzedaz: () => ({ active: true, status: "dostępny", archiwum: false }),
+  zapowiedz: () => ({ active: true, status: "wkrótce", archiwum: false }),
+  ukryty: (f) => ({ active: false, archiwum: false, status: f.status === "ukryty" ? "dostępny" : f.status }),
+  archiwum: (f) => ({ active: false, archiwum: true, status: f.status === "ukryty" ? "dostępny" : f.status }),
+};
 const AUDIENCES = ["Mężczyzna", "Kobieta", "Ojciec", "Matka", "Mąż", "Żona", "Lider"];
 
 const inputCls =
@@ -90,6 +103,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
     duration: product?.duration || "",
     spots: product?.spots || "",
     active: product ? product.active !== false : true,
+    archiwum: product?.archiwum === true,
   });
   const [detailInput, setDetailInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -246,16 +260,13 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
           </select>
         </div>
         <div>
-          <label className={labelCls}>STATUS</label>
-          <select value={form.status} onChange={(e) => set("status", e.target.value)} className={selectCls}>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
+          <label className={labelCls}>STAN W SKLEPIE</label>
+          <select value={stateOf(form)} onChange={(e) => setForm((f) => ({ ...f, ...STATE_FIELDS[e.target.value](f) }))} className={selectCls}>
+            {STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
+          <p className="text-[11px] text-foreground/45 mt-2">{STATES.find(([k]) => k === stateOf(form))?.[2]}</p>
         </div>
-        {form.status === "wkrótce" && (
+        {stateOf(form) === "zapowiedz" && (
           <ReleaseFields form={form} set={set} labelCls={labelCls} inputCls={inputCls} />
         )}
         <div>
@@ -688,17 +699,6 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-6 mb-10">
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={form.active}
-            onChange={(e) => set("active", e.target.checked)}
-            className="accent-[#C9A24A] w-4 h-4"
-          />
-          <span className="technical text-[10px] text-foreground/60">WIDOCZNY W SKLEPIE</span>
-        </label>
-      </div>
 
       {error && <p className="text-sm blood-text mb-6">{error}</p>}
 

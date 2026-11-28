@@ -140,7 +140,7 @@ function buildValues(p, name, slug, price, oldPrice, category) {
     image_url: textVal(p.image_url, 1000),
     gallery: arrVal(p.gallery),
     featured: p.featured ? "TRUE" : "FALSE",
-    active: p.active === false ? "FALSE" : "TRUE",
+    active: p.active === false || p.archiwum === true ? "FALSE" : "TRUE",
     details: arrVal(p.details),
     format: textVal(p.format, 200),
     duration: textVal(p.duration, 200),
@@ -212,6 +212,7 @@ const handler = async function (req) {
                 to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_options' AS price_options,
                 to_jsonb(p)->'bundle_items' AS bundle_items, COALESCE((to_jsonb(p)->>'show_home')::boolean, FALSE) AS show_home,
                 COALESCE((to_jsonb(p)->>'bez_kodow')::boolean, FALSE) AS bez_kodow,
+                COALESCE((to_jsonb(p)->>'archiwum')::boolean, FALSE) AS archiwum,
                 COALESCE(NULLIF(to_jsonb(p)->>'wyroznienie', ''), 'auto') AS wyroznienie,
                 to_jsonb(p)->>'wyroznienie_od' AS wyroznienie_od, to_jsonb(p)->>'available_at' AS available_at,
                 -- data premiery: bez niej edytor otwierał się z pustym polem i zapis kasował premierę
@@ -324,6 +325,8 @@ const handler = async function (req) {
       await runSql(base44, `UPDATE public.products SET show_home = ${p.show_home ? "TRUE" : "FALSE"} WHERE slug = ${v.slug}`);
       // Pakiet: „bez kodów rabatowych” (kolumna z migracji products_bez_kodow). Inne typy — zawsze FALSE.
       await runSql(base44, `UPDATE public.products SET bez_kodow = ${p.product_type === "pakiet" && p.bez_kodow ? "TRUE" : "FALSE"} WHERE slug = ${v.slug}`);
+      // Archiwum (28.11.2026): wycofany produkt — zawsze niewidoczny w sklepie; dostępy klientów bez zmian.
+      await runSql(base44, `UPDATE public.products SET archiwum = ${p.archiwum === true ? "TRUE" : "FALSE"}${p.archiwum === true ? ", active = FALSE" : ""} WHERE slug = ${v.slug}`);
       await recordPrices(base44, true).catch(() => {}); // historia cen (Omnibus) od razu po zmianie
       await clearSnap(base44, "products:").catch(() => {}); // katalog w Skarbcu odświeży się przy najbliższym wejściu
 

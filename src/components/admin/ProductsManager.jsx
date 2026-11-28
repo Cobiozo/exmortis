@@ -21,12 +21,15 @@ const LEVEL_NAMES = {
 // Porządek listy (25.11.2026): zakładki według tego, co klient widzi, a w „W sprzedaży” grupy.
 const isSoon = (p) => (p.status || "dostępny") === "wkrótce";
 const isHidden = (p) => !p.active || p.status === "ukryty";
+// Archiwum (28.11.2026): wycofane produkty tylko w swojej zakładce — nie zaśmiecają pozostałych.
+const arch = (p) => p.archiwum === true;
 const TABS = [
-  ["sprzedaz", "W sprzedaży", (p) => !isHidden(p) && !isSoon(p)],
-  ["zapowiedzi", "Zapowiedzi", (p) => !isHidden(p) && isSoon(p)],
-  ["pakiety", "Pakiety", (p) => p.product_type === "pakiet"],
-  ["ukryte", "Ukryte", (p) => isHidden(p)],
-  ["wszystkie", "Wszystkie", () => true],
+  ["sprzedaz", "W sprzedaży", (p) => !arch(p) && !isHidden(p) && !isSoon(p)],
+  ["zapowiedzi", "Zapowiedzi", (p) => !arch(p) && !isHidden(p) && isSoon(p)],
+  ["pakiety", "Pakiety", (p) => !arch(p) && p.product_type === "pakiet"],
+  ["ukryte", "Ukryte", (p) => !arch(p) && isHidden(p)],
+  ["wszystkie", "Wszystkie", (p) => !arch(p)],
+  ["archiwum", "Archiwum", arch],
 ];
 const GROUPS = [
   ["pakiety", "Pakiety", (p) => p.product_type === "pakiet"],
@@ -151,7 +154,7 @@ export default function ProductsManager() {
   return (
     <div>
       <div className="mb-8">
-        <ModuleBar summary={loading ? "ŁADUJĘ…" : `${products.length} PRODUKTÓW · ${counts.sprzedaz || 0} W SPRZEDAŻY`}>
+        <ModuleBar summary={loading ? "ŁADUJĘ…" : `${counts.wszystkie || 0} PRODUKTÓW · ${counts.sprzedaz || 0} W SPRZEDAŻY${counts.archiwum ? ` · ${counts.archiwum} W ARCHIWUM` : ""}`}>
           <button onClick={() => setReviews(true)} className={`btn-ghost !px-4 !py-3 ${pending ? "!border-[#C9A24A] gold-text" : ""}`} title="Opinie kupujących: moderacja i odpowiedzi">
             <Star className="h-4 w-4" /> Opinie{pending ? ` (${pending})` : ""}
           </button>
@@ -178,7 +181,7 @@ export default function ProductsManager() {
           </div>
           {visible.length === 0 ? (
             <EmptyState>
-              {q ? "Nic nie pasuje do wyszukiwania." : tab === "pakiety" ? "Nie ma jeszcze pakietów. Kliknij „Nowy pakiet”, żeby połączyć kilka produktów w korzystniejszej cenie." : tab === "zapowiedzi" ? "Brak zapowiedzi." : tab === "ukryte" ? "Nic nie jest ukryte." : "Brak produktów w tej zakładce."}
+              {q ? "Nic nie pasuje do wyszukiwania." : tab === "pakiety" ? "Nie ma jeszcze pakietów. Kliknij „Nowy pakiet”, żeby połączyć kilka produktów w korzystniejszej cenie." : tab === "zapowiedzi" ? "Brak zapowiedzi." : tab === "ukryte" ? "Nic nie jest ukryte." : tab === "archiwum" ? "Archiwum jest puste. Produkt przenosisz tu w edycji: Stan w sklepie → Archiwum." : "Brak produktów w tej zakładce."}
             </EmptyState>
           ) : (
             <div className="space-y-8">
