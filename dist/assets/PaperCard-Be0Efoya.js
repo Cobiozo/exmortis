@@ -1,1 +1,0 @@
-import"./rolldown-runtime-XKyaHtl9.js";import{pr as e}from"./icons-BM9Ioopc.js";import{t}from"./jsx-runtime-b94zs_Nr.js";import{t as n}from"./utils-BtJdSxzs.js";e();var r=t();function i({className:e=``,children:t,...i}){return(0,r.jsx)(`div`,{className:n(`rounded-[var(--exm-r-card)] bg-exm-ivory p-6 text-exm-bg md:p-8`,e),...i,children:t})}export{i as t};
