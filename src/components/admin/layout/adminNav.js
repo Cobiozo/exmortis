@@ -13,7 +13,7 @@ export const NAV_GROUPS = [
   ["Klienci", [
     { key: "skrzynka", label: "Skrzynka", icon: Inbox },
     { key: "klienci", label: "Osoby i klienci", icon: Users },
-    // „Baza kontaktów” (kontakty) schowana 28.11.2026 — dubluje listę „Osoby”; sekcja dalej działa pod /admin?sekcja=kontakty.
+    // „Baza kontaktów” (kontakty) schowana 28.11.2026 — dubluje listę „Osoby”; sekcja dalej działa pod /admin/kontakty.
     { key: "newsletter", label: "Newsletter", icon: Newspaper },
     { key: "wiadomosci", label: "Wiadomości w koncie", icon: Mail, lib: true },
   ]],
