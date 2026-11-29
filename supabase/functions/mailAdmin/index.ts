@@ -145,7 +145,8 @@ const handler = async function (req) {
       const appUrl = await loadAppUrl(base44);
       const step = body.variant === "dzien3" ? 3 : 7;
       const m = followupLaterMail(step, { name: "Anna", title: "Wieczór powrotu", site: appUrl, unsub: `${appUrl}/listy/wypis?t=podglad`,
-        next: { title: "Wieczór powrotu", slug: "wieczor-powrotu", start_datetime: "2026-12-17T19:00:00Z" } });
+        next: { title: "Wieczór powrotu", slug: "wieczor-powrotu", start_datetime: "2026-12-17T19:00:00Z" },
+        code: step === 7 ? { code: "WIECZOR-PRZYKL", until: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date(Date.now() + 7 * 864e5)) } : null });
       return Response.json({ subject: m.subject, html: emailLayout(m.html, { firma, kind: `spotkanie_dzien${step}` }) });
     }
     if (body.action === "followup_preview") {
