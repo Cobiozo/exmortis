@@ -111,7 +111,7 @@ export function onboardingMail(step, ctx) {
       P(`Może niewiele — i to jest w porządku. Powrót rzadko wygląda jak przełom. Częściej jak jedno spokojniejsze rano. Jedna rozmowa, na którą wcześniej zabrakłoby odwagi. Jedno zdanie, które wraca w ciszy.`),
       P(`Jeśli coś się poruszyło, podziel się tym w krótkiej opinii. Dwa, trzy zdania wystarczą. Pomagają osobom, które stoją dziś na początku tej drogi, zdecydować, czy to dla nich.`),
       emailButton("NAPISZ OPINIĘ", `${ctx.site}/konto?tab=zakupy`),
-      P(`<span style="font-size:14px;color:#A3A3A6;">Publikuję także opinie krytyczne i za żadne nie płacę. Jeśli coś nie zadziałało — tym bardziej chcę o tym wiedzieć. Odpowiedz na ten list.</span>`),
+      P(`<span style="font-size:14px;color:#A3A3A6;">Publikuję także opinie krytyczne. W podziękowaniu za każdą opinię, niezależnie od oceny, wysyłam kod rabatowy 15 zł. Jeśli coś nie zadziałało — tym bardziej chcę o tym wiedzieć. Odpowiedz na ten list.</span>`),
       SIGN,
     ].join("");
   } else {
