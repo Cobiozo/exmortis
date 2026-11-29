@@ -48,19 +48,20 @@ const handler = async function (req) {
       if (o.review_asked_at) return Response.json({ error: `Prośba była już wysłana ${new Date(o.review_asked_at).toLocaleDateString("pl-PL")}.` }, { status: 409 });
       await loadAppUrl(base44).catch(() => {});
       const site = APP_URL;
-      const first = String(o.buyer_name || "").trim().split(/\s+/)[0];
       const html = [
-        `<h1>${first ? `${esc(first)}, ` : ""}jedno pytanie</h1>`,
-        P(`Minęło trochę czasu od Twojego zakupu: <strong>${esc(o.products)}</strong>. Jeśli coś z tego zostało z Tobą — albo czegoś zabrakło — będę wdzięczny za kilka zdań opinii.`),
-        P(`Opinie czytają osoby, które stoją dziś tam, gdzie kiedyś zaczynała się Twoja droga — i pomagają im zdecydować. Publikuję także krytyczne i za żadne nie płacę.`),
-        emailButton("NAPISZ OPINIĘ", `${site}/konto?tab=zakupy`),
-        o.konto ? "" : P(`<span style="font-size:14px;color:#A3A3A6;">Opinię dodaje się w koncie. Jeśli go jeszcze nie masz, załóż je na ten adres e-mail (${esc(o.email)}) — zakup pojawi się w nim sam.</span>`),
-        `<p style="margin:30px 0 0;">Dawid</p><p style="margin:4px 0 0;font-size:13px;color:#A3A3A6;">To jedyna taka wiadomość. Możesz też po prostu odpowiedzieć na ten list.</p>`,
+        `<h1>Prośba o opinię</h1>`,
+        P(`Dzień dobry,`),
+        P(`dziękuję za zakup: <strong>${esc(o.products)}</strong>. Będę wdzięczny za krótką opinię — o tym, co okazało się pomocne, i o tym, czego zabrakło.`),
+        P(`Opinie pomagają innym osobom podjąć decyzję. Publikuję zarówno opinie pozytywne, jak i krytyczne.`),
+        P(`W podziękowaniu za opinię otrzymasz e-mailem kod rabatowy o wartości 15 zł, ważny 90 dni. Kod przysługuje niezależnie od wystawionej oceny.`),
+        emailButton("Napisz opinię", `${site}/konto?tab=zakupy`),
+        o.konto ? "" : P(`<span style="font-size:14px;color:#A3A3A6;">Opinię dodaje się w koncie. Jeśli nie masz jeszcze konta, możesz je założyć na ten adres e-mail (${esc(o.email)}) — zakup pojawi się w nim automatycznie.</span>`),
+        `<p style="margin:30px 0 0;">Z wyrazami szacunku<br>Dawid</p><p style="margin:4px 0 0;font-size:13px;color:#A3A3A6;">To jedyna wiadomość w tej sprawie. Na ten e-mail można również odpowiedzieć bezpośrednio.</p>`,
       ].join("");
       const mark = await runSql(base44, `UPDATE public.orders SET review_asked_at = now() WHERE id::text = ${escStr(oid)} AND review_asked_at IS NULL RETURNING id`);
       if (!mark?.length) return Response.json({ error: "Prośba była już wysłana." }, { status: 409 });
       try {
-        await sendMail(base44, { kind: "opinia_prosba", ref: oid, to: o.email, subject: "EXMORTIS — jedno pytanie o Twój materiał", html });
+        await sendMail(base44, { kind: "opinia_prosba", ref: oid, to: o.email, subject: "EXMORTIS — prośba o opinię", html });
       } catch (e) {
         await runSql(base44, `UPDATE public.orders SET review_asked_at = NULL WHERE id::text = ${escStr(oid)}`).catch(() => {});
         throw e;
