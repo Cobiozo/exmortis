@@ -6,11 +6,18 @@ import { plDate } from "@/lib/legalFill";
 import { renderAll } from "@/lib/legalRender";
 import { useFirma } from "@/lib/useSiteSettings";
 
-const FIELDS = [
-  ["operator_nazwa", "Operator płatności — nazwa"], ["operator_adres", "Operator płatności — adres"],
-  ["metody", "Metody płatności", "BLIK, szybkie przelewy, przelew bankowy"], ["przelozenie_h", "Termin przełożenia sesji (godziny)", "24"],
-  ["data_od", "Data wejścia w życie", "np. 1 listopada 2026"], ["poczta", "Dostawca poczty e-mail"],
-  ["newsletter", "Narzędzie do newslettera", "np. MailerLite"], ["biuro", "Biuro rachunkowe"],
+// Pola w trzech grupach (29.11.2026): dokumenty ogólnie, płatności (PayU), dostawcy usług do Polityki prywatności.
+const GROUPS = [
+  ["Dokumenty — ogólne", "Data wejścia w życie dotyczy wersji zapisywanej teraz.", [
+    ["data_od", "Data wejścia w życie", "np. 1 listopada 2026"], ["przelozenie_h", "Termin przełożenia sesji (godziny)", "24"],
+  ]],
+  ["Płatności (PayU)", "Operator i metody płatności podawane w Regulaminie.", [
+    ["operator_nazwa", "Operator płatności — nazwa"], ["operator_adres", "Operator płatności — adres"],
+    ["metody", "Metody płatności", "BLIK, szybkie przelewy, przelew bankowy"],
+  ]],
+  ["Dostawcy usług (Polityka prywatności)", "Firmy, które przetwarzają dane w Twoim imieniu.", [
+    ["poczta", "Dostawca poczty e-mail"], ["newsletter", "Narzędzie do newslettera", "np. MailerLite"], ["biuro", "Biuro rachunkowe"],
+  ]],
 ];
 const NAMES = { regulamin: "Regulamin", prywatnosc: "Polityka prywatności", cookies: "Polityka cookies", umowa_powrot: "Umowa POWRÓT" };
 const inp = "w-full bg-transparent border hairline px-4 py-3 focus:border-[#C9A24A] focus:outline-none placeholder:text-foreground/30";
@@ -41,10 +48,18 @@ export default function LegalDocsSettings({ initial }) {
       <ul className="text-sm text-foreground/70 mb-6 space-y-1">
         {Object.entries(d?.docs || {}).map(([k, x]) => <li key={k}>{NAMES[k]}: wersja {x.version}{x.date && ` z ${plDate(x.date)}`}</li>)}
       </ul>
-      <div className="grid sm:grid-cols-2 gap-4">
-        {FIELDS.map(([k, l, ph]) => (
-          <label key={k} className="block"><span className="block technical text-[10px] text-foreground/60 mb-2">{l}</span>
-            <input value={f[k] || ""} placeholder={ph ? `[${ph}]` : "[w nawiasie]"} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={inp} /></label>
+      <div className="space-y-8">
+        {GROUPS.map(([title, hint, fields]) => (
+          <div key={title} className="border-t hairline pt-5">
+            <h3 className="relic-heading text-lg">{title}</h3>
+            <p className="text-xs text-foreground/50 mt-1 mb-4">{hint}</p>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {fields.map(([k, l, ph]) => (
+                <label key={k} className="block"><span className="block technical text-[10px] text-foreground/60 mb-2">{l}</span>
+                  <input value={f[k] || ""} placeholder={ph ? `[${ph}]` : "[w nawiasie]"} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={inp} /></label>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-4 mt-6">
