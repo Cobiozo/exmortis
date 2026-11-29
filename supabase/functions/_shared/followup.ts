@@ -174,8 +174,18 @@ const boxLink = (label, text, btn, href) => [
   `<div style="margin:22px 0;padding:20px 20px 4px;border:1px solid #2A2A2C;">`, LABEL(label), P(text), emailButton(btn, href), `</div>`,
 ].join("");
 
-// ctx: { name, title, site, next, unsub }
-export function followupLaterMail(step: 3 | 7, ctx) {
+// Kod 15 zł w liście z dnia 7 (29.11.2026) — tylko osoby bez zakupu; treść rzeczowa, z pełnymi warunkami.
+const codeBox = (c, site) => [
+  `<div style="margin:22px 0;padding:20px 20px 4px;border:1px dashed #C9A24A;">`, LABEL("KOD RABATOWY"),
+  P(`Na „Wracam inny” i pozostałe materiały ze Skarbca przygotowałem dla Ciebie kod rabatowy o wartości 15 zł:`),
+  `<p style="font-family:monospace;font-size:22px;letter-spacing:3px;color:#C9A24A;margin:0 0 18px;">${esc(c.code)}</p>`,
+  P(`<span style="font-size:14px;color:#A3A3A6;">Kod jest jednorazowy, ważny do ${esc(plDate(c.until))} włącznie i działa z tym adresem e-mail przy zamówieniu od 49 zł. Nie obejmuje Rozmowy na progu, programu POWRÓT ani kart podarunkowych. Kod należy wpisać w kasie w polu „Kod rabatowy”.</span>`),
+  emailButton("Przejdź do Skarbca", `${site}/skarbiec`),
+  `</div>`,
+].join("");
+
+// ctx: { name, title, site, next, unsub, code? }
+export function followupLaterMail(step: 3 | 7, ctx: any) {
   const hi = ctx.name ? `${esc(ctx.name)}, ` : "";
   const title = `«${esc(ctx.title)}»`;
   if (step === 3) {
@@ -200,6 +210,7 @@ export function followupLaterMail(step: 3 | 7, ctx) {
       P(`Jeśli jednak czujesz, że chcesz pójść dalej, są dwie drogi:`),
       boxLink("SAMODZIELNIE", `„Wracam inny” — książka do przejścia we własnym tempie, krok po kroku przez cztery etapy powrotu.`, "ZOBACZ KSIĄŻKĘ", `${ctx.site}/skarbiec/wracam-inny`),
       boxLink("W ROZMOWIE", `„Rozmowa na progu” — 90 minut rozmowy, gdy potrzebujesz, żeby ktoś był obok przy jednej ważnej decyzji.`, "ZOBACZ ROZMOWĘ", `${ctx.site}/skarbiec/rozmowa-na-progu`),
+      ctx.code ? codeBox(ctx.code, ctx.site) : "",
       P(`A jeśli żadna z nich nie jest teraz dla Ciebie — to też w porządku.`),
       ctx.next ? nextBox(ctx.next, ctx.site) : "",
       SIGN,
