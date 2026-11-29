@@ -1,6 +1,7 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr } from "../_shared/supabase.ts";
 import { ensureReviewsTable, plainText, defaultName, consentText, REVIEW_MIN, REVIEW_MAX, MAX_PER_HOUR } from "../_shared/reviews.ts";
+import { issueReviewCode } from "../_shared/reviewCode.ts";
 
 // Opinie kupujących.
 // product — publiczna lista opinii produktu (tylko podpis, ocena, treść, odpowiedź i data).
@@ -109,7 +110,7 @@ const handler = async function (req) {
       if (!order) return Response.json({ error: "Z tego zamówienia nie można jeszcze wystawić opinii" }, { status: 403 });
       const item = (Array.isArray(order.items) ? order.items : []).find((i) => String(i?.product_id) === pid && !i?.gift);
       if (!item) return Response.json({ error: "Ten produkt nie pochodzi z tego zamówienia" }, { status: 403 });
-      const prod = await runSql(base44, `SELECT product_type FROM public.products WHERE id::text = ${escStr(pid)} LIMIT 1`, true).catch(() => []);
+      const prod = await runSql(base44, `SELECT product_type, name FROM public.products WHERE id::text = ${escStr(pid)} LIMIT 1`, true).catch(() => []);
       if (!prod?.length || prod[0].product_type === "karta") return Response.json({ error: "Tego produktu nie można oceniać" }, { status: 403 });
 
       const ins = await runSql(
@@ -121,7 +122,11 @@ const handler = async function (req) {
          ON CONFLICT (order_id, product_id) DO NOTHING RETURNING id`
       ).catch(() => []);
       if (!ins?.length) return Response.json({ error: "Opinia dla tego produktu z tego zamówienia już istnieje" }, { status: 409 });
-      return Response.json({ ok: true, status: "oczekuje" });
+      // Kod 15 zł za opinię (29.11.2026) — niezależnie od oceny, raz na zamówienie. Błąd kodu nie cofa opinii.
+      let code = null;
+      try { code = await issueReviewCode(base44, email, orderId, String(prod[0].name || item.name || "")); }
+      catch (e) { console.error("kod za opinię:", e?.message); }
+      return Response.json({ ok: true, status: "oczekuje", code_sent: !!code });
     }
 
     return Response.json({ error: "Nieznana akcja" }, { status: 400 });
