@@ -5,6 +5,7 @@ import { coverOf, CoverTile } from "./cover";
 import { dateParts, timeText, durationText, formatText, warsawNote } from "./time";
 import { spotsText } from "./spots";
 import ImageFallback from "@/components/exmortis/ui/ImageFallback";
+import BrandButton from "@/components/exmortis/ui/BrandButton";
 
 // Najbliższe spotkanie jako szeroka karta pozioma: obraz 16:9 obok treści (telefon: obraz nad treścią).
 // Bez okładki zostaje zastępcza grafika marki. Zapis prowadzi na stronę spotkania (ten sam formularz).
@@ -22,10 +23,16 @@ function Cta({ ev }) {
       </a>
     );
   }
+  // 29.11.2026: obok zapisu — „Szczegóły spotkania” (pełny opis na stronie spotkania), żeby zapis nie był jedyną drogą do informacji.
   return (
-    <Link to={`/spotkania/${ev.slug}#zapis`} className={CTA}>
-      Zapisz się <ArrowRight className="h-4 w-4" aria-hidden="true" />
-    </Link>
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <Link to={`/spotkania/${ev.slug}#zapis`} className={CTA}>
+        Zapisz się <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+      <BrandButton to={`/spotkania/${ev.slug}`} variant="secondary" className="w-full sm:w-auto">
+        Szczegóły spotkania
+      </BrandButton>
+    </div>
   );
 }
 
@@ -39,11 +46,11 @@ export default function FeaturedEvent({ ev }) {
 
   return (
     <article className="overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface md:flex">
-      <div className="relative shrink-0 md:w-[46%]">
+      <Link to={`/spotkania/${ev.slug}`} className="relative block shrink-0 md:w-[46%]" aria-label={`Szczegóły: ${ev.title}`} tabIndex={-1}>
         {cover
           ? <CoverTile ev={ev} className="aspect-[16/9] h-full w-full" />
           : <ImageFallback label={ev.title || "Spotkanie exmortis"} className="aspect-[16/9] h-full w-full" />}
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col gap-3 p-5 md:p-7">
         <div className="flex flex-wrap items-center gap-2">
@@ -54,7 +61,7 @@ export default function FeaturedEvent({ ev }) {
             </span>
           )}
         </div>
-        <h3 className="exm-h3 text-balance">{ev.title}</h3>
+        <h3 className="exm-h3 text-balance"><Link to={`/spotkania/${ev.slug}`} className="hover:text-exm-gold transition-colors">{ev.title}</Link></h3>
         {ev.subtitle && <p className="text-[15px] leading-relaxed text-exm-muted">{ev.subtitle}</p>}
 
         <dl className="mt-1 space-y-1.5 text-[14px] leading-relaxed text-exm-muted">
