@@ -23,9 +23,14 @@ export default function EventCard({ ev, archive = false }) {
       Nagranie dla zapisanych
     </BrandButton>
   ) : (
-    <BrandButton to={`/spotkania/${ev.slug}#zapis`} className="w-full">
-      Zapisz się
-    </BrandButton>
+    <div className="flex w-full flex-col gap-2">
+      <BrandButton to={`/spotkania/${ev.slug}#zapis`} className="w-full">
+        Zapisz się
+      </BrandButton>
+      <BrandButton to={`/spotkania/${ev.slug}`} variant="secondary" className="w-full">
+        Szczegóły spotkania
+      </BrandButton>
+    </div>
   );
 
   return (
