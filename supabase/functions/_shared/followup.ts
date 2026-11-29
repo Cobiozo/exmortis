@@ -6,6 +6,7 @@
 // Przełącznik: app_settings „po_spotkaniu” {wlaczone} (domyślnie włączone).
 import { runSql, escStr } from "./supabase.ts";
 import { getSetting, saveSetting } from "./settings.ts";
+import { plDate } from "./meetingCode.ts";
 import { emailButton } from "./emailLayout.ts";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
