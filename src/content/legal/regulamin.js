@@ -1,4 +1,5 @@
 // Regulamin — wersja z 9.11.2026 (zgodność z art. 12 upk i wymaganiami PayU 08.2026).
+// 29.11.2026: §17 ust. 1–2 — kod 15 zł za opinię (niezależnie od oceny, raz na zamówienie, 90 dni, bez POWRÓT i Rozmowy na progu).
 // 26.11.2026: §7 ust. 10 — pakiety (skład, „osobno”, gwarancja w całości, „bez kodów”). Wersję publikuje panel (Dokumenty prawne → Zapisz).
 // 19.11.2026: §5 ust. 2 — kod 10 zł za potwierdzenie zapisu na Listy powrotu (od 49 zł, 30 dni, raz na adres).
 // Dane firmy w nawiasach kwadratowych wstawia src/lib/firma.js z Ustawień → Dane firmy.
@@ -136,9 +137,10 @@ export const REGULAMIN = {
       "6. Pomoc w sprawach technicznych (dostęp, pobieranie, odtwarzanie) jest bezpłatna: e-mail [E-MAIL KONTAKTOWY] albo formularz Kontakt. Sprzedawca odpowiada zwykle w ciągu 2 dni roboczych.",
     ]},
     { id: "p17", title: "§17. Opinie i treści użytkowników", body: [
-      "1. Opinię o produkcie może dodać tylko osoba, która kupiła ten produkt w Serwisie — system sprawdza to na podstawie opłaconego zamówienia przypisanego do Konta. Każda opinia jest przeglądana przed publikacją. Publikowane są opinie pozytywne i negatywne; Sprzedawca nie płaci za opinie.",
-      "2. Sprzedawca nie publikuje albo usuwa opinie bezprawne, obraźliwe, ujawniające dane osób trzecich, niezwiązane z produktem lub będące reklamą. O odmowie publikacji albo usunięciu informuje autora e-mailem, podając przyczynę; autor może odpowiedzieć na tę decyzję e-mailem.",
-      "3. Treści bezprawne w Serwisie można zgłosić na [E-MAIL KONTAKTOWY], wskazując adres strony, opis treści i uzasadnienie. Ten adres jest także punktem kontaktowym dla organów i użytkowników w rozumieniu art. 11 i 12 aktu o usługach cyfrowych (rozporządzenie (UE) 2022/2065); kontakt w języku polskim lub angielskim.",
+      "1. Opinię o produkcie może dodać tylko osoba, która kupiła ten produkt w Serwisie — system sprawdza to na podstawie opłaconego zamówienia przypisanego do Konta. Każda opinia jest przeglądana przed publikacją. Publikowane są opinie pozytywne i negatywne.",
+      "2. Za wystawienie opinii o produkcie z opłaconego Zamówienia Klient otrzymuje e-mailem jednorazowy kod rabatowy o wartości 15 zł, niezależnie od wystawionej oceny i treści opinii, jeden na Zamówienie. Kod jest ważny 90 dni od wydania, przypisany do adresu e-mail Klienta i działa, gdy wartość objętych nim produktów w Zamówieniu wynosi co najmniej 49 zł. Kod nie obejmuje Programu POWRÓT, Sesji „Rozmowa na progu”, Kart podarunkowych ani pakietów, przy których podano, że kody rabatowe ich nie obejmują. Kod przysługuje także wtedy, gdy opinia nie zostanie opublikowana z przyczyn wskazanych w ust. 3. W jednym Zamówieniu można użyć jednego kodu rabatowego.",
+      "3. Sprzedawca nie publikuje albo usuwa opinie bezprawne, obraźliwe, ujawniające dane osób trzecich, niezwiązane z produktem lub będące reklamą. O odmowie publikacji albo usunięciu informuje autora e-mailem, podając przyczynę; autor może odpowiedzieć na tę decyzję e-mailem.",
+      "4. Treści bezprawne w Serwisie można zgłosić na [E-MAIL KONTAKTOWY], wskazując adres strony, opis treści i uzasadnienie. Ten adres jest także punktem kontaktowym dla organów i użytkowników w rozumieniu art. 11 i 12 aktu o usługach cyfrowych (rozporządzenie (UE) 2022/2065); kontakt w języku polskim lub angielskim.",
     ]},
     { id: "p18", title: "§18. Nagrywanie i publikacja", body: [
       "1. Wydarzenia z udziałem uczestników, sesje 1:1 i spotkania programu POWRÓT nie są nagrywane.",
