@@ -1,0 +1,1 @@
+import"./rolldown-runtime-XKyaHtl9.js";import{mr as e}from"./icons-DO8lJzMw.js";import{t}from"./jsx-runtime-udVlMd2f.js";import{t as n}from"./index-Bwf0x2gV.js";e();var r=t();function i(){return(0,r.jsx)(n,{slug:`spotkania`})}export{i as default};
