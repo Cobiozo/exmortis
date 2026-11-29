@@ -30,7 +30,7 @@ export async function reviewCodeEnabled(base44) {
 }
 
 // Produkty wyłączone: program POWRÓT (oba warianty) i Rozmowa na progu — po nazwie, w chwili wydania kodu.
-async function excludedIds(base44) {
+export async function excludedIds(base44) {
   const rows = await runSql(base44, `SELECT id::text AS id FROM public.products
     WHERE name ~* '^\\s*POWR[ÓO]T' OR name ~* '^\\s*Rozmowa na progu'`, true);
   return (rows || []).map((r) => String(r.id));
