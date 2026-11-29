@@ -134,6 +134,11 @@ export default function EventTile({ event: ev, compact = false, past = false }) 
           {/* przycisk zawsze na dole karty */}
           <div className="mt-auto w-full flex flex-col gap-2 [&>a]:w-full [&>button]:w-full">
             {action()}
+            {!past && !cancelled && (
+              <Link to={`/spotkania/${ev.slug}`} onClick={stop} className="technical text-[10px] text-foreground/60 hover:text-[#C9A24A] text-center py-2">
+                Szczegóły spotkania →
+              </Link>
+            )}
             {spotsNote && (
               <p className="technical text-[9px] text-foreground/55 text-center md:text-right">
                 zostało {spotsLeft} {spotsLeft === 1 ? "miejsce" : spotsLeft < 5 ? "miejsca" : "miejsc"}
