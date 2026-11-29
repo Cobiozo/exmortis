@@ -1,4 +1,5 @@
-// Polityka prywatności — wersja z 17.11.2026 (okresy przechowywania: kontakt 12 mies., wydarzenia 12 mies.; zabezpieczenia po audycie); wcześniej 16.11.2026 (zakup bez konta); wcześniej 9.11.2026 (opis zgodny z działaniem kodu; RODO art. 13; wymagania PayU 08.2026).
+// Polityka prywatności — 29.11.2026: PayPo jako odbiorca przy płatności odroczonej; obowiązuje od 14.12.2026 (po powiadomieniu).
+// Wcześniej: wersja z 17.11.2026 (okresy przechowywania: kontakt 12 mies., wydarzenia 12 mies.; zabezpieczenia po audycie); wcześniej 16.11.2026 (zakup bez konta); wcześniej 9.11.2026 (opis zgodny z działaniem kodu; RODO art. 13; wymagania PayU 08.2026).
 // Dane firmy w nawiasach kwadratowych wstawia src/lib/firma.js z Ustawień → Dane firmy.
 export const PRYWATNOSC = {
   title: "Polityka prywatności exmortis.pl",
@@ -44,6 +45,7 @@ export const PRYWATNOSC = {
     { id: "p6", title: "§6. Odbiorcy danych", body: [
       "Dane mogą otrzymać wyłącznie w zakresie potrzebnym do świadczenia usług:",
       "- PayU S.A., ul. Grunwaldzka 186, 60-166 Poznań, KRS 0000274399, NIP 7792308495 — operator płatności, odrębny administrator w zakresie obsługi płatności (imię i nazwisko, e-mail, kwota, numer zamówienia i dane transakcji);",
+      "- PayPo sp. z o.o. — dostawca płatności z odroczonym terminem, odrębny administrator; tylko gdy wybierzesz tę metodę na stronie PayU (dane podajesz PayPo bezpośrednio, na zasadach jej polityki prywatności; od nas PayPo otrzymuje przez PayU kwotę i numer zamówienia);",
       "- Supabase, Inc. — baza danych, logowanie i przechowywanie plików (podmiot przetwarzający);",
       "- Base44 — platforma aplikacji i funkcji serwerowych Serwisu (podmiot przetwarzający);",
       "- cyber_Folks — hosting strony exmortis.pl (podmiot przetwarzający, logi serwera);",
@@ -72,7 +74,7 @@ export const PRYWATNOSC = {
       "Konto i usługi odpłatne są przeznaczone dla osób pełnoletnich. Jeśli dowiemy się, że przetwarzamy dane osoby poniżej 18. roku życia bez podstawy, usuniemy je.",
     ]},
     { id: "p12", title: "§12. Zmiany Polityki", body: [
-      "O istotnych zmianach informujemy na stronie i e-mailem posiadaczy Kont. Poprzednie wersje są dostępne na tej stronie w części „Poprzednie wersje”. Ta wersja obowiązuje od 18 listopada 2026 r.",
+      "O istotnych zmianach informujemy na stronie i e-mailem posiadaczy Kont. Poprzednie wersje są dostępne na tej stronie w części „Poprzednie wersje”. Ta wersja obowiązuje od 14 grudnia 2026 r.",
     ]},
   ],
 };
