@@ -165,7 +165,7 @@ export const REGULAMIN = {
     { id: "p23", title: "§23. Postanowienia końcowe", body: [
       "1. Regulamin podlega prawu polskiemu. Wybór prawa nie pozbawia Konsumenta ochrony przysługującej mu na podstawie bezwzględnie obowiązujących przepisów państwa jego zwykłego pobytu.",
       "2. Postanowienia Regulaminu nie wyłączają ani nie ograniczają praw Konsumentów i PNPK wynikających z bezwzględnie obowiązujących przepisów.",
-      "3. Regulamin w tym brzmieniu obowiązuje od 19 listopada 2026 r. dla umów zawieranych od tego dnia. Wobec osób, które przed 10 listopada 2026 r. założyły Konto lub zapisały się na newsletter, w zakresie Usług bezpłatnych obowiązuje od 24 listopada 2026 r. (po 14-dniowym powiadomieniu); do tego czasu stosuje się wobec nich wersję wcześniejszą, dostępną w części „Poprzednie wersje”.",
+      "3. Regulamin w tym brzmieniu obowiązuje od 29 listopada 2026 r. dla umów zawieranych od tego dnia. Wobec osób, które przed 29 listopada 2026 r. założyły Konto lub zapisały się na newsletter, zmiana §17 w zakresie Usług bezpłatnych obowiązuje od 13 grudnia 2026 r. (po 14-dniowym powiadomieniu); do tego czasu stosuje się wobec nich wersję wcześniejszą, dostępną w części „Poprzednie wersje”. Kod rabatowy za opinię (§17 ust. 2) jest przyznawany od 29 listopada 2026 r. wszystkim osobom wystawiającym opinie.",
     ]},
   ],
 };
