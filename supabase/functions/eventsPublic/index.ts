@@ -11,6 +11,7 @@ import { ipAllowed, TOO_MANY } from "../_shared/rateLimit.ts";
 import { safeEqual } from "../_shared/libraryAccess.ts";
 import { runRetention } from "../_shared/retention.ts";
 import { claimFollowups, nextEventAfter, followupMail, followupCtx, attended, claimFollowupsLater, followupLaterMail } from "../_shared/followup.ts";
+import { issueMeetingCode } from "../_shared/meetingCode.ts";
 
 const ensureJoinColumns = (base44) => runSql(base44,
   `ALTER TABLE public.events ADD COLUMN IF NOT EXISTS open_minutes int DEFAULT 15,
@@ -476,7 +477,10 @@ const handler = async function (req) {
         const nextsL = new Map();
         for (const row of rowsLater) if (!nextsL.has(row.event_id)) nextsL.set(row.event_id, await nextEventAfter(base44, row.event_id));
         await pool(rowsLater, async (row) => {
-          const m = followupLaterMail(step, { ...followupCtx(row, APP_URL, nextsL.get(row.event_id)), unsub: row.unsub_token ? `${APP_URL}/listy/wypis?t=${row.unsub_token}` : "" });
+          // Dzień 7: osobisty kod 15 zł dla osób bez zakupu (29.11.2026). Błąd kodu nie blokuje listu.
+          let code = null;
+          if (step === 7) { try { code = await issueMeetingCode(base44, row.email, String(row.reg_id)); } catch (e) { console.error("kod po spotkaniu:", e?.message); } }
+          const m = followupLaterMail(step, { ...followupCtx(row, APP_URL, nextsL.get(row.event_id)), unsub: row.unsub_token ? `${APP_URL}/listy/wypis?t=${row.unsub_token}` : "", code });
           try {
             await sendMail(base44, { kind: `spotkanie_dzien${step}`, ref: row.reg_id, to: row.email, subject: m.subject, html: m.html, waznyDo: new Date(Date.now() + 2 * 864e5) });
           } catch { await release(step === 3 ? "follow_up_3_sent" : "follow_up_7_sent", row); }
