@@ -45,7 +45,7 @@ export default function FollowupSettings() {
           <h3 className="relic-heading text-lg">Dalsze listy: dzień 3 i dzień 7</h3>
           <p className="text-sm text-foreground/60 mt-2 max-w-3xl leading-relaxed">
             Tylko dla osób obecnych na spotkaniu, które mają włączone Listy powrotu (zgoda na newsletter). Dzień 3: bezpłatny materiał
-            „3 pierwsze ruchy powrotu”. Dzień 7: spokojna propozycja dwóch dróg — „Wracam inny” albo „Rozmowa na progu” — i najbliższe spotkanie.
+            „3 pierwsze ruchy powrotu”. Dzień 7: spokojna propozycja dwóch dróg — „Wracam inny” albo „Rozmowa na progu” — osobisty kod 15 zł na 7 dni (tylko osoby, które jeszcze nic nie kupiły) i najbliższe spotkanie.
             Każdy list ma link do wypisania. Treść zmienisz w Maile do klientów. Wyłączone, dopóki ich nie włączysz.
           </p>
           <div className="flex flex-wrap gap-3 mt-3">
