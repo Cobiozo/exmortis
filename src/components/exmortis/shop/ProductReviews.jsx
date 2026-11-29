@@ -66,7 +66,7 @@ export default function ProductReviews({ productId }) {
 
       <p className="text-xs text-foreground/55 leading-relaxed mt-10 max-w-[70ch]">
         Opinie publikujemy wyłącznie od osób, które kupiły produkt — sprawdzamy to po zamówieniu. Publikujemy
-        opinie pozytywne i negatywne; nie płacimy za opinie.
+        opinie pozytywne i negatywne. Autor każdej opinii, niezależnie od oceny, otrzymuje kod rabatowy 15 zł.
       </p>
     </section>
   );
