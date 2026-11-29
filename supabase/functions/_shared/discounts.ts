@@ -42,6 +42,8 @@ export async function applyDiscount(base44, rawCode, lines, buyerEmail = "", ses
     if (!emailsOnly.includes(who)) throw bad("Ten kod jest przypisany do innego adresu e-mail");
   }
   const ids = found.product_ids || [];
+  // Produkty wyłączone z kodu (29.11.2026, np. kod za opinię: bez programu POWRÓT i Rozmowy na progu).
+  const bezIds = Array.isArray(found.bez_ids) ? found.bez_ids.map(String) : [];
   // Karty podarunkowe nie wchodzą do podstawy żadnego rabatu: kodem z karty nie opłaca się innej karty,
   // a zwykły kod nie obniża ceny karty (karta ma wartość równą zapłaconej kwocie).
   const pids = [...new Set(lines.map((l) => String(l.product_id)))];
@@ -77,9 +79,11 @@ export async function applyDiscount(base44, rawCode, lines, buyerEmail = "", ses
     .filter((l) => !cards.includes(String(l.product_id)))
     .filter((l) => ids.length === 0 || ids.includes(String(l.product_id)))
     .filter((l) => !allowed || allowed.has(String(l.product_id)))
+    .filter((l) => !bezIds.includes(String(l.product_id)))
     .reduce((s, l) => s + l.unit * l.qty, 0);
   const onlyCards = lines.length > 0 && lines.every((l) => cards.includes(String(l.product_id)));
   if (base === 0 && found.bez_promocji === true && !onlyCards && allowed && allowed.size === 0) throw bad("Ten kod działa tylko w cenie regularnej — teraz obowiązuje niższa cena promocyjna");
+  if (base === 0 && bezIds.length && !onlyCards && lines.every((l) => bezIds.includes(String(l.product_id)) || cards.includes(String(l.product_id)))) throw bad("Ten kod nie obejmuje programu POWRÓT ani Rozmowy na progu");
   if (base === 0) throw new Error(onlyCards ? (fromCard ? "Kodem z karty podarunkowej nie opłacisz innej karty podarunkowej" : "Kodów rabatowych nie łączy się z kartą podarunkową") : "Kod nie obejmuje produktów w koszyku");
   // Minimalna wartość objętych kodem produktów (np. kod 20 zł po zakupie: od 49 zł).
   // Każdy kod rabatowy działa od 49 zł (wyższy próg z panelu wygrywa). Karta podarunkowa to zapłacone pieniądze — bez progu.
@@ -90,7 +94,7 @@ export async function applyDiscount(base44, rawCode, lines, buyerEmail = "", ses
   const off = found.kind === "kwota"
     ? Math.min(base, Math.round(found.value * 100))
     : Math.round((base * Math.min(100, found.value)) / 100);
-  const eligible = lines.filter((l) => !cards.includes(String(l.product_id)) && (ids.length === 0 || ids.includes(String(l.product_id))) && (!allowed || allowed.has(String(l.product_id)))).map((l) => String(l.product_id));
+  const eligible = lines.filter((l) => !cards.includes(String(l.product_id)) && (ids.length === 0 || ids.includes(String(l.product_id))) && (!allowed || allowed.has(String(l.product_id))) && !bezIds.includes(String(l.product_id))).map((l) => String(l.product_id));
   return { record: found, code, discount: off, eligible };
 }
 // ---- Rezerwacja kodu z limitem użyć (np. karta podarunkowa) już przy składaniu zamówienia ----
