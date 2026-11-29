@@ -25,7 +25,7 @@ export const EDITABLE: Record<string, { label: string; subject: string; sample: 
   spotkanie_dzien3: { label: "Po spotkaniu — dzień 3 (obecni, z Listami powrotu)", subject: "Trzy dni po wieczorze",
     sample: "Bezpłatny materiał „3 pierwsze ruchy powrotu”, link do testu, link do wypisania z Listów." },
   spotkanie_dzien7: { label: "Po spotkaniu — dzień 7 (obecni, z Listami powrotu)", subject: "Tydzień po wieczorze",
-    sample: "Dwie drogi dalej: „Wracam inny” i „Rozmowa na progu”, najbliższe spotkanie, link do wypisania z Listów." },
+    sample: "Dwie drogi dalej: „Wracam inny” i „Rozmowa na progu”, osobisty kod 15 zł na 7 dni (tylko osoby bez zakupu), najbliższe spotkanie, link do wypisania z Listów." },
 };
 
 let CACHE: { at: number; v: Record<string, any> | null } = { at: 0, v: null };
