@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { countPlay } from "@/lib/playStats";
-import { ExternalLink, Repeat, Repeat1, Shuffle } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import GlosPlaylistNav from "./GlosPlaylistNav";
+import GlosPlayModes from "./GlosPlayModes";
 import { base44 } from "@/api/base44Client";
 import useMarketingConsent from "@/lib/useMarketingConsent";
 import { SPOTIFY_ARTIST } from "@/lib/spotify";
@@ -131,8 +133,7 @@ export default function GlosMusicPanel() {
   const canPrev = cur > 0 || shuffle || repeat === "all";
   const canNext = (cur >= 0 && cur < n - 1) || shuffle || repeat === "all";
   const countLabel = (k) => `${k} ${k === 1 ? "utwór" : k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14) ? "utwory" : "utworów"}`;
-  const modeBtn = (on) => `inline-flex min-h-9 items-center gap-1.5 rounded-[var(--exm-r-pill)] border px-3 text-[13px] transition-colors ${on ? "border-exm-gold-line bg-[#C9A24A]/10 text-exm-gold" : "border-exm-line text-exm-muted hover:text-exm-ivory"}`;
-  const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
+  const byIdAll = useMemo(() => new Set(list.map((x) => x.id)), [list]);
 
   const chip = (on) => `rounded-[var(--exm-r-pill)] border px-3.5 py-2 text-[13px] font-medium transition-colors ${on ? "border-exm-gold-line text-exm-ivory" : "border-exm-line text-exm-muted hover:text-exm-ivory"}`;
 
@@ -176,20 +177,9 @@ export default function GlosMusicPanel() {
             </div>
             <div className="space-y-3 px-5 pt-4">
               {pls.length > 0 && (
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Playlisty">
-                  <button type="button" onClick={() => setPl("")} aria-pressed={!pl} className={chip(!pl)}>Wszystkie utwory</button>
-                  {pls.map((x) => <button key={x.id} type="button" onClick={() => setPl(x.id)} aria-pressed={pl === x.id} className={chip(pl === x.id)}>{x.nazwa}</button>)}
-                </div>
+                <GlosPlaylistNav pls={pls} sel={pl} onSel={setPl} total={list.length} countOf={(x) => (x.utwory || []).filter((id) => byIdAll.has(id)).length} />
               )}
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Tryb odtwarzania">
-                <button type="button" onClick={() => p?.setShuffle(!shuffle)} aria-pressed={shuffle} className={modeBtn(shuffle)}>
-                  <Shuffle className="h-4 w-4" aria-hidden="true" /> Losowo
-                </button>
-                <button type="button" onClick={() => p?.cycleRepeat()} aria-pressed={repeat !== "off"} className={modeBtn(repeat !== "off")}
-                  aria-label={`Powtarzanie: ${repeat === "one" ? "utworu" : repeat === "all" ? "wszystkich" : "wyłączone"}. Kliknij, aby zmienić.`}>
-                  <RepeatIcon className="h-4 w-4" aria-hidden="true" /> {repeat === "one" ? "Powtarzaj utwór" : repeat === "all" ? "Powtarzaj wszystkie" : "Powtarzanie wył."}
-                </button>
-              </div>
+              <GlosPlayModes shuffle={shuffle} repeat={repeat} onShuffle={() => p?.setShuffle(!shuffle)} onRepeat={() => p?.cycleRepeat()} />
               {plSel?.opis && <p className="text-[14px] leading-relaxed text-exm-muted">{plSel.opis}</p>}
               <GlosSearch id="glos-szukaj-utworow" label="Szukaj utworów" value={q} onChange={setQ} placeholder="Tytuł, autor albo opis" />
               {cats.length > 1 && (

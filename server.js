@@ -496,7 +496,11 @@ const DYN = [
   { re: /^\/skarbiec\/([A-Za-z0-9-]{1,100})$/, kind: "produkt" },
   { re: /^\/spotkania\/([A-Za-z0-9-]{1,100})$/, kind: "spotkanie" },
   { re: /^\/glos\/([A-Za-z0-9-]{1,100})$/, kind: "odcinek" },
+  { re: /^\/glos\/muzyka\/([a-z0-9-]{1,100})$/, kind: "utwor" },
 ];
+// Adres utworu z tytułu — ta sama reguła co songSlug w src/components/exmortis/glos/musicUtils.js.
+const songSlug = (s) => String(s?.tytul || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
 // Spotkania z własną stroną zapisu — adres kanoniczny jak w src/pages/EventDetail.jsx (LANDINGS).
 const DYN_LANDINGS = { "ze-smierci-o-powrotach-o-ktorych-swiat-nie-mowi": "/1-listopada", "1-listopada": "/1-listopada" };
 const dynCache = new Map();
@@ -519,6 +523,16 @@ async function dynFetch(kind, slug) {
     const ep = (await r.json())?.[0]?.data;
     if (!ep || !["opublikowany", "zaplanowany"].includes(ep.status) || !(Date.parse(ep.publikacja) <= Date.now())) return null;
     return { t: `${ep.tytul} — Podcast exmortis${ep.numer != null ? ` #${ep.numer}` : ""}`, d: clip(ep.opis_krotki || ep.notatki || ep.tytul), img: ep.okladka || "", canon: `/glos/${slug}` };
+  }
+  if (kind === "utwor") {
+    // Tylko opublikowane utwory z dostępnym źródłem; w podglądzie nigdy adres pliku audio.
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/exm_utwor?select=data&limit=300`, { headers, signal });
+    if (!r.ok) throw new Error(`utwor ${r.status}`);
+    const rows = (await r.json()).map((x) => x?.data).filter(Boolean);
+    const s = rows.find((x) => x.widoczny !== false && (x.status || "opublikowany") === "opublikowany"
+      && (/^https?:\/\//i.test(String(x.audio_url || "")) || x.youtube_url) && songSlug(x) === slug);
+    if (!s) return null;
+    return { t: `${s.tytul} — ${s.autor || "EXMORTIS"} | Muzyka exmortis`, d: clip(s.opis || `${s.tytul} — utwór EXMORTIS. Posłuchaj w bibliotece Głos.`), img: s.okladka || "", canon: `/glos/muzyka/${slug}` };
   }
   const fn = kind === "produkt" ? "shopProducts" : "eventsPublic";
   const body = kind === "produkt" ? { slug } : { action: "get", slug };

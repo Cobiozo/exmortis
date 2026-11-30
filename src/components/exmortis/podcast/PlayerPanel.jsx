@@ -4,6 +4,8 @@ import { usePodcastPlayer } from "./PlayerContext";
 import { isMusic } from "./playerStore";
 import { fmtT } from "./podcastUtils";
 import PlayerQueue from "./PlayerQueue";
+import ShareButton from "./ShareButton";
+import { songPath } from "@/components/exmortis/glos/musicUtils";
 
 const RATES = [0.8, 1, 1.25, 1.5, 2];
 // iOS nie pozwala stronie zmieniać głośności — tam suwak jest ukryty (głośność z przycisków telefonu).
@@ -41,6 +43,7 @@ export default function PlayerPanel() {
               ))}
             </div>
           )}
+          {p.ep?.kind === "utwor" && <ShareButton iconOnly path={songPath(p.ep)} title={`${p.ep.tytul} — ${p.ep.autor || "EXMORTIS"}`} what="utwór" />}
           {canVolume && (
             <label className="flex items-center gap-2 text-exm-muted">
               <Volume2 className="h-4 w-4" aria-hidden="true" />

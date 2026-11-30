@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, Trash2, X } from "lucide-react";
 import { inp } from "./podAdmin";
 
 // Jedna playlista muzyczna: nazwa, opis, widoczność, utwory w kolejności (dodaj, przesuń, usuń).
 // Zwinięta (27.11.2026): sam nagłówek — nazwa, liczba utworów, widoczność; po rozwinięciu opis i utwory.
-export default function MusicPlaylistCard({ p, songs, open = true, onToggle, onSave, onDelete }) {
+// Uchwyt i strzałki (30.11.2026): kolejność playlist na /glos.
+export default function MusicPlaylistCard({ p, songs, open = true, onToggle, onSave, onDelete, handle, canUp, canDown, onUp, onDown }) {
   const [nazwa, setNazwa] = useState(p.nazwa || "");
   const [opis, setOpis] = useState(p.opis || "");
   const ids = p.utwory || [];
@@ -15,6 +16,17 @@ export default function MusicPlaylistCard({ p, songs, open = true, onToggle, onS
   return (
     <div className={`border hairline p-4 ${open ? "space-y-3" : ""}`}>
       <div className="flex items-center gap-3">
+        {handle && (
+          <span {...handle} aria-label="Przeciągnij, aby zmienić kolejność" className="-ml-1 cursor-grab touch-none text-foreground/35 hover:text-foreground/70 active:cursor-grabbing">
+            <GripVertical className="h-5 w-5" />
+          </span>
+        )}
+        {onUp && (
+          <span className="flex flex-col">
+            <button onClick={onUp} disabled={!canUp} aria-label="Playlista wyżej" className="text-foreground/50 hover:gold-text disabled:opacity-20"><ArrowUp className="h-3.5 w-3.5" /></button>
+            <button onClick={onDown} disabled={!canDown} aria-label="Playlista niżej" className="text-foreground/50 hover:gold-text disabled:opacity-20"><ArrowDown className="h-3.5 w-3.5" /></button>
+          </span>
+        )}
         <button onClick={onToggle} aria-expanded={open} aria-label={open ? "Zwiń playlistę" : "Rozwiń playlistę"} className="text-foreground/60 hover:gold-text">
           <ChevronDown className={`h-5 w-5 transition-transform ${open ? "" : "-rotate-90"}`} />
         </button>

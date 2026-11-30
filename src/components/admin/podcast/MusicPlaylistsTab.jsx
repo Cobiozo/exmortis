@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { base44 } from "@/api/base44Client";
 import { PL, inp } from "./podAdmin";
 import MusicPlaylistCard from "./MusicPlaylistCard";
@@ -12,6 +13,8 @@ export default function MusicPlaylistsTab() {
   const [pls, setPls] = useState(null);
   const [songs, setSongs] = useState([]);
   const [name, setName] = useState("");
+  const [saved, setSaved] = useState("");
+  const savedT = useRef(null);
   // Rozwinięte playlisty (27.11.2026): domyślnie wszystkie zwinięte; stan pamiętany w tej przeglądarce.
   const [open, setOpenState] = useState(() => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || "[]"); } catch { return []; } });
   const setOpen = (next) => { setOpenState(next); try { localStorage.setItem(OPEN_KEY, JSON.stringify(next)); } catch { /* bez pamięci */ } };
@@ -31,6 +34,26 @@ export default function MusicPlaylistsTab() {
     load();
   };
   const save = async (p, patch) => { setPls((l) => l.map((x) => (x.id === p.id ? { ...x, ...patch } : x))); await PL.update(p.id, patch); };
+  // Kolejność (30.11.2026): zapis w polu „kolejnosc” (0, 1, 2…) — tylko playlisty, którym zmieniło się miejsce.
+  const reorder = async (from, to) => {
+    if (from === to || to < 0 || to >= pls.length) return;
+    const l = [...pls];
+    const [m] = l.splice(from, 1);
+    l.splice(to, 0, m);
+    const next = l.map((x, i) => ({ ...x, kolejnosc: i }));
+    const changed = next.filter((x, i) => pls.find((y) => y.id === x.id)?.kolejnosc !== i);
+    setPls(next);
+    setSaved("Zapisywanie…");
+    try {
+      await Promise.all(changed.map((x) => PL.update(x.id, { kolejnosc: x.kolejnosc })));
+      setSaved("Zapisano kolejność");
+    } catch {
+      setSaved("Nie udało się zapisać kolejności");
+      load();
+    }
+    clearTimeout(savedT.current);
+    savedT.current = setTimeout(() => setSaved(""), 2500);
+  };
   const del = async (p) => { if (await confirmDialog(`Usunąć playlistę „${p.nazwa}”? Utwory zostają.`)) { await PL.delete(p.id); load(); } };
 
   if (!pls) return <p className="text-sm text-foreground/50">Ładowanie…</p>;
@@ -47,9 +70,31 @@ export default function MusicPlaylistsTab() {
           <button onClick={() => setOpen([])} className="text-foreground/60 hover:gold-text">Zwiń wszystkie</button>
         </div>
       )}
-      <div className="space-y-3">
-        {pls.map((p) => <MusicPlaylistCard key={p.id} p={p} songs={songs} open={open.includes(p.id)} onToggle={() => toggleOpen(p.id)} onSave={(patch) => save(p, patch)} onDelete={() => del(p)} />)}
-      </div>
+      {pls.length > 1 && (
+        <p className="text-xs text-foreground/50" aria-live="polite">
+          Przeciągnij za uchwyt albo użyj strzałek, aby ustalić kolejność na stronie /glos. „Wszystkie utwory” są zawsze pierwsze.
+          {saved && <span className="ml-2 gold-text">{saved}</span>}
+        </p>
+      )}
+      <DragDropContext onDragEnd={(r) => r.destination && reorder(r.source.index, r.destination.index)}>
+        <Droppable droppableId="music-playlists">
+          {(dp) => (
+            <div ref={dp.innerRef} {...dp.droppableProps} className="space-y-3">
+              {pls.map((p, i) => (
+                <Draggable key={p.id} draggableId={p.id} index={i}>
+                  {(d) => (
+                    <div ref={d.innerRef} {...d.draggableProps}>
+                      <MusicPlaylistCard p={p} songs={songs} open={open.includes(p.id)} onToggle={() => toggleOpen(p.id)} onSave={(patch) => save(p, patch)} onDelete={() => del(p)}
+                        handle={d.dragHandleProps} canUp={i > 0} canDown={i < pls.length - 1} onUp={() => reorder(i, i - 1)} onDown={() => reorder(i, i + 1)} />
+                    </div>
+                  )}
+                </Draggable>
+              ))}
+              {dp.placeholder}
+            </div>
+          )}
+        </Droppable>
+      </DragDropContext>
     </div>
   );
 }

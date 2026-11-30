@@ -2,7 +2,8 @@ import React from "react";
 import { ChevronDown, FileText, Music, Pause, Play, SkipBack, SkipForward, Youtube } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import GlosPlayer from "./GlosPlayer";
-import { hasAudio, ytId } from "./musicUtils";
+import { hasAudio, songPath, ytId } from "./musicUtils";
+import ShareButton from "@/components/exmortis/podcast/ShareButton";
 
 // Wybrany utwór. Własne audio → okładka i „Słuchaj” (wspólny odtwarzacz, gra dalej między stronami).
 // Tylko YouTube → oficjalny odtwarzacz YouTube (zgoda na treści zewnętrzne bez zmian).
@@ -40,6 +41,7 @@ export default function MusicNowCard({ song, pos, n, started, live, canPrev = po
             <button type="button" className="btn-relic !min-h-11 !px-5 text-[14px]" onClick={onStart}><Play className="h-4 w-4" aria-hidden="true" /> Obejrzyj</button>
           )}
           <button type="button" className={ctrl} onClick={onNext} disabled={!canNext}>Następny <SkipForward className="h-4 w-4" aria-hidden="true" /></button>
+          <ShareButton path={songPath(song)} title={`${song.tytul} — ${song.autor || "EXMORTIS"}`} what="utwór" />
           {audio && vid && (
             <a href={`https://www.youtube.com/watch?v=${vid}`} target="_blank" rel="noreferrer" className={ctrl} aria-label={`Obejrzyj „${song.tytul}” na YouTube (nowa karta)`}>
               <Youtube className="h-5 w-5 text-[#FF0033]" aria-hidden="true" /> YouTube

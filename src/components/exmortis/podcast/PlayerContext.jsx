@@ -42,6 +42,7 @@ export function PodcastPlayerProvider({ children }) {
   const [dur, setDur] = useState(0);
   const [rate, setRateS] = useState(podRate);
   const [volume, setVolumeS] = useState(1);
+  const [buffered, setBuf] = useState(0);
   const [holds, setHolds] = useState(0);
   const [mode, setModeS] = useState(readMode);
   const modeRef = useRef(mode);
@@ -130,6 +131,12 @@ export function PodcastPlayerProvider({ children }) {
     const onPlaying = () => { setPlaying(true); setBuffering(false); persist(); window.dispatchEvent(new Event("exm:audio-play")); };
     const onPause = () => { setPlaying(false); persist(); };
     const onWait = () => setBuffering(true);
+    // Zbuforowany fragment (koniec zakresu, w którym jest bieżąca pozycja) — do wskaźnika na pasku belki.
+    const onProgress = () => {
+      const b = el.buffered, c = el.currentTime;
+      for (let i = 0; i < b.length; i++) if (b.start(i) <= c + 0.5 && b.end(i) >= c) { setBuf(b.end(i)); return; }
+      setBuf(0);
+    };
     const onMeta = () => {
       setDur(el.duration || 0);
       el.playbackRate = want(R.current.ep);
@@ -144,7 +151,7 @@ export function PodcastPlayerProvider({ children }) {
       if (n) play(n, 0); // koniec kolejki — odtwarzanie się zatrzymuje
     };
     const onErr = () => { if (!el.getAttribute("src")) return; setError(true); setPlaying(false); setBuffering(false); };
-    const ev = { timeupdate: tick, playing: onPlaying, pause: onPause, waiting: onWait, loadedmetadata: onMeta, ended: onEnd, error: onErr };
+    const ev = { timeupdate: tick, playing: onPlaying, pause: onPause, waiting: onWait, loadedmetadata: onMeta, ended: onEnd, error: onErr, progress: onProgress, seeked: onProgress, emptied: onProgress };
     Object.entries(ev).forEach(([k, f]) => el.addEventListener(k, f));
     window.addEventListener("pagehide", persist);
     return () => { Object.entries(ev).forEach(([k, f]) => el.removeEventListener(k, f)); window.removeEventListener("pagehide", persist); el.pause(); };
@@ -165,7 +172,7 @@ export function PodcastPlayerProvider({ children }) {
   useMediaSession(ep, subtitleOf(ep), H);
 
   const api = {
-    ep, queue, playing, buffering, error, restored, t, dur, volume, play, pause, resume, next, prev, seek, skip,
+    ep, queue, playing, buffering, error, restored, t, dur, volume, buffered: restored ? 0 : buffered, play, pause, resume, next, prev, seek, skip,
     rate: isMusic(ep) ? 1 : rate,
     hasNext: !!step(1), hasPrev: !!step(-1),
     shuffle: mode.shuffle, repeat: mode.repeat,

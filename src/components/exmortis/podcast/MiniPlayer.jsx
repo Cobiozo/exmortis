@@ -5,6 +5,8 @@ import { Image } from "@/components/ui/image";
 import { usePodcastPlayer, subtitleOf } from "./PlayerContext";
 import { kindOf } from "./playerStore";
 import PlayerPanel from "./PlayerPanel";
+import SeekBar from "./SeekBar";
+import { fmtT } from "./podcastUtils";
 
 // Globalna belka odtwarzacza. Stoi nad innymi dolnymi paskami (zakup, zapis) — te ustawiają --exm-bottom-bar.
 // Wysokość belki trafia do --exm-player-h: strona dostaje dolny odstęp, a „Nagła pomoc” unosi się nad nią.
@@ -24,7 +26,6 @@ export default function MiniPlayer() {
   }, []);
 
   const ep = p.ep;
-  const pct = p.dur ? Math.min(100, (p.t / p.dur) * 100) : 0;
   const href = ep.href || (kindOf(ep) === "utwor" ? "/glos#muzyka" : `/glos/${ep.slug}`);
   const icon = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-exm-ivory hover:text-exm-gold disabled:opacity-30";
   const label = p.error ? "Spróbuj ponownie" : p.restored ? "Wznów" : p.playing ? "Wstrzymaj" : "Odtwórz";
@@ -37,7 +38,7 @@ export default function MiniPlayer() {
     >
       {open && <PlayerPanel onClose={() => setOpen(false)} />}
       <div ref={rowRef}>
-        <div className="h-0.5 bg-exm-line"><div className="h-full bg-exm-gold" style={{ width: `${pct}%` }} /></div>
+        <SeekBar t={p.t} dur={p.dur} buffered={p.buffered} onSeek={p.seek} />
         <div className="mx-auto flex max-w-[var(--exm-container)] items-center gap-2 px-3 py-2 sm:gap-3 sm:px-[var(--exm-pad)]">
           {ep.okladka && <Image src={ep.okladka} alt="" className="h-11 w-11 shrink-0 rounded-md" />}
           <div className="min-w-0 flex-1">
@@ -48,6 +49,7 @@ export default function MiniPlayer() {
                 : p.playing ? <><span className="text-exm-gold">Teraz gra</span> · {subtitleOf(ep)}</> : subtitleOf(ep)}
             </p>
           </div>
+          {p.dur > 0 && <span className="hidden shrink-0 font-mono text-[12px] text-exm-muted digits md:inline">{fmtT(p.t)} / {fmtT(p.dur)}</span>}
           <button type="button" onClick={p.prev} disabled={!p.hasPrev && !p.t} aria-label="Poprzednie nagranie" className={`${icon} hidden sm:grid`}><SkipBack className="h-5 w-5" /></button>
           {p.error ? (
             <button type="button" onClick={p.retry} className="btn-ghost !min-h-[40px] !px-3 text-[13px]">Spróbuj ponownie</button>

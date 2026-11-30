@@ -1,18 +1,19 @@
 import React from "react";
 import { Music, Pause, Play, Volume2 } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import ShareButton from "@/components/exmortis/podcast/ShareButton";
 import { thumbUrl } from "./youtube";
-import { hasAudio, ytId } from "./musicUtils";
+import { hasAudio, songPath, ytId } from "./musicUtils";
 
-// Jeden utwór na liście: miniatura, tytuł, autor; bieżący wyróżniony, dyskretne „Teraz gra”.
+// Jeden utwór na liście: miniatura, tytuł, autor; bieżący wyróżniony, dyskretne „Teraz gra”, obok „Udostępnij”.
 export default function MusicRow({ x, i, on, live, consent, onPick }) {
   const id = ytId(x);
   return (
-    <li className="border-t border-exm-line first:border-t-0">
+    <li className={`flex items-center border-t border-exm-line pr-2 transition-colors first:border-t-0 ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}>
       <button
         type="button" onClick={onPick} aria-current={on ? "true" : undefined}
         aria-label={`${live ? "Wstrzymaj" : "Odtwórz"}: ${x.tytul}`}
-        className={`flex w-full items-center gap-3 px-5 py-3 text-left transition-colors ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}
+        className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-5 pr-2 text-left"
       >
         <span className={`w-6 shrink-0 text-center technical text-[11px] ${on ? "text-exm-gold" : "text-exm-muted"}`}>
           {live ? <Volume2 className="mx-auto h-4 w-4" aria-hidden="true" /> : String(i + 1).padStart(2, "0")}
@@ -31,6 +32,7 @@ export default function MusicRow({ x, i, on, live, consent, onPick }) {
         </span>
         {live ? <Pause className="h-4 w-4 shrink-0 text-exm-gold" aria-hidden="true" /> : <Play className={`h-4 w-4 shrink-0 ${on ? "text-exm-gold" : "text-exm-muted"}`} aria-hidden="true" />}
       </button>
+      <ShareButton iconOnly path={songPath(x)} title={`${x.tytul} — ${x.autor || "EXMORTIS"}`} what="utwór" />
     </li>
   );
 }
