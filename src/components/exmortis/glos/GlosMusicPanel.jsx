@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { countPlay } from "@/lib/playStats";
 import { ExternalLink } from "lucide-react";
 import GlosPlaylistNav from "./GlosPlaylistNav";
-import GlosPlayModes from "./GlosPlayModes";
 import { base44 } from "@/api/base44Client";
 import useMarketingConsent from "@/lib/useMarketingConsent";
 import { SPOTIFY_ARTIST } from "@/lib/spotify";
@@ -167,6 +166,7 @@ export default function GlosMusicPanel() {
           <MusicNowCard
             key={`${current.id}:${replay}`}
             song={current} pos={cur + 1} n={n} started={started} live={live(current)} canPrev={canPrev} canNext={canNext}
+            collection={plSel?.nazwa} shuffle={shuffle} repeat={repeat} onShuffle={() => p?.setShuffle(!shuffle)} onRepeat={() => p?.cycleRepeat()}
             onStart={() => setStarted(true)} onEnded={onEnded}
             onListen={() => (cur >= 0 ? playAt(cur, false) : null)} onPrev={() => go(-1)} onNext={() => go(1)}
           />
@@ -179,7 +179,6 @@ export default function GlosMusicPanel() {
               {pls.length > 0 && (
                 <GlosPlaylistNav pls={pls} sel={pl} onSel={setPl} total={list.length} countOf={(x) => (x.utwory || []).filter((id) => byIdAll.has(id)).length} />
               )}
-              <GlosPlayModes shuffle={shuffle} repeat={repeat} onShuffle={() => p?.setShuffle(!shuffle)} onRepeat={() => p?.cycleRepeat()} />
               {plSel?.opis && <p className="text-[14px] leading-relaxed text-exm-muted">{plSel.opis}</p>}
               <GlosSearch id="glos-szukaj-utworow" label="Szukaj utworów" value={q} onChange={setQ} placeholder="Tytuł, autor albo opis" />
               {cats.length > 1 && (

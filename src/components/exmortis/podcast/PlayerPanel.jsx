@@ -8,8 +8,7 @@ import ShareButton from "./ShareButton";
 import { songPath } from "@/components/exmortis/glos/musicUtils";
 
 const RATES = [0.8, 1, 1.25, 1.5, 2];
-// iOS nie pozwala stronie zmieniać głośności — tam suwak jest ukryty (głośność z przycisków telefonu).
-const canVolume = typeof navigator !== "undefined" && !/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+import { canVolume } from "./canVolume";
 
 // Rozwinięta belka: czas, przewijanie, poprzednie/następne, prędkość (podcast), głośność i kolejka.
 export default function PlayerPanel() {

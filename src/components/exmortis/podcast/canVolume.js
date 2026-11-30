@@ -1,0 +1,2 @@
+// iOS nie pozwala stronie zmieniać głośności — tam suwak jest ukryty (głośność z przycisków telefonu).
+export const canVolume = typeof navigator !== "undefined" && !/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

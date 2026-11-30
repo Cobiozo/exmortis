@@ -4,7 +4,8 @@ import { fmtT } from "./podcastUtils";
 // Pasek postępu belki (30.11.2026): kliknięcie i przeciąganie (mysz, palec), klawiatura, czas pod kursorem,
 // zbuforowany fragment. Przewijanie nie wznawia wstrzymanego nagrania. Wysokość w układzie: 3 px,
 // pole dotyku większe i niewidoczne (wychodzi nad i pod pasek).
-export default function SeekBar({ t, dur, buffered = 0, onSeek }) {
+// thick: grubsza wersja do głównego odtwarzacza muzyki na /glos.
+export default function SeekBar({ t, dur, buffered = 0, onSeek, thick = false }) {
   const box = useRef(null);
   const [drag, setDrag] = useState(null);
   const [hover, setHover] = useState(null);
@@ -34,10 +35,12 @@ export default function SeekBar({ t, dur, buffered = 0, onSeek }) {
   };
 
   return (
-    <div className="group relative h-[3px] bg-[#2A2A2D]">
-      <div className="pointer-events-none absolute inset-y-0 left-0 bg-white/15" style={{ width: `${bufPct}%` }} />
-      <div className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 transition-[height] ${drag != null ? "h-[5px]" : "h-[3px] group-hover:h-[5px]"}`}>
-        <div className="h-full bg-exm-gold" style={{ width: `${pct}%` }} />
+    <div className={`group relative bg-[#2A2A2D] ${thick ? "h-1 rounded-full" : "h-[3px]"}`}>
+      <div className={`pointer-events-none absolute inset-y-0 left-0 bg-white/15 ${thick ? "rounded-full" : ""}`} style={{ width: `${bufPct}%` }} />
+      <div className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 transition-[height] ${thick
+        ? (drag != null ? "h-1.5" : "h-1 group-hover:h-1.5")
+        : (drag != null ? "h-[5px]" : "h-[3px] group-hover:h-[5px]")}`}>
+        <div className={`h-full bg-exm-gold ${thick ? "rounded-full" : ""}`} style={{ width: `${pct}%` }} />
       </div>
       {ok && (
         <span className={`pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-exm-gold shadow transition-opacity ${drag != null ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`} style={{ left: `${pct}%` }} />
