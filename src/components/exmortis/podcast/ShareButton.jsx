@@ -34,11 +34,7 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
 
   const click = async (e) => {
     e.stopPropagation();
-    const touch = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
-    if (touch && navigator.share) {
-      try { await navigator.share({ title: text, text, url: u("udostepnij") }); return; }
-      catch (err) { if (err?.name === "AbortError") return; }
-    }
+    // 30.11.2026: zawsze nasze menu z serwisami (systemowe okno iOS chowa media społecznościowe) — systemowe jako „Więcej opcji”.
     if (open) { close(); return; }
     const r = btn.current.getBoundingClientRect();
     const w = Math.min(256, window.innerWidth * 0.8);
@@ -52,9 +48,16 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
     else window.prompt("Skopiuj link:", u("link"));
   };
 
+  const touch = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  const native = touch && typeof navigator.share === "function";
+  const more = async () => {
+    close();
+    try { await navigator.share({ title: text, text, url: u("udostepnij") }); } catch { /* anulowano */ }
+  };
   const item = "flex w-full items-center gap-3 rounded-[var(--exm-r-field)] px-3 py-2.5 text-left text-[14px] text-exm-ivory hover:bg-exm-surface-2";
   const links = [
     ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u("facebook"))}`],
+    ...(touch ? [["Messenger", `fb-messenger://share/?link=${encodeURIComponent(u("messenger"))}`]] : []),
     ["WhatsApp", `https://wa.me/?text=${encodeURIComponent(`${text} ${u("whatsapp")}`)}`],
     ["Telegram", `https://t.me/share/url?url=${encodeURIComponent(u("telegram"))}&text=${encodeURIComponent(text)}`],
     ["X (Twitter)", `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(u("x"))}`],
@@ -87,7 +90,12 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
               <span className="inline-block h-4 w-4" aria-hidden="true" />{l}
             </a>
           ))}
-          <p className="px-3 pb-1 pt-2 text-[12px] leading-snug text-exm-muted">Instagram, Messenger i TikTok: na telefonie przez przycisk udostępniania albo skopiuj link i wklej go w wiadomości lub relacji.</p>
+          {native && (
+            <button type="button" role="menuitem" onClick={more} className={item}>
+              <Share2 className="h-4 w-4 text-exm-muted" aria-hidden="true" />Więcej opcji (Instagram, SMS…)
+            </button>
+          )}
+          <p className="px-3 pb-1 pt-2 text-[12px] leading-snug text-exm-muted">Instagram i TikTok: skopiuj link i wklej go w wiadomości lub relacji{native ? " albo wybierz „Więcej opcji”" : ""}.</p>
         </div>,
         document.body
       )}
