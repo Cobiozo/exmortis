@@ -1,0 +1,1 @@
+import"./rolldown-runtime-XKyaHtl9.js";import{hr as e}from"./icons-0vdwwH8t.js";import{t}from"./jsx-runtime-CqZemRW2.js";import{t as n}from"./index-DgkW4kf3.js";e();var r=t();function i(){return(0,r.jsx)(n,{slug:`o-mnie`})}export{i as default};
