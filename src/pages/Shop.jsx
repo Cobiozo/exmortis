@@ -81,7 +81,8 @@ export default function Shop() {
   // Wyróżnione nad zakładkami: dostępne płatne książki od najtańszej (Dawid 25.11.2026: najpierw
   // „Kiedy wreszcie…?” za 19 zł, pod nią „Wracam inny”). Przy tej samej cenie „Wracam inny” wyżej.
   const featured = useMemo(() => {
-    const books = groups.find((g) => g.key === "ksiazki")?.items || [];
+    // Tylko książki z włączonym „Wyróżnij” w panelu (30.11.2026).
+    const books = (groups.find((g) => g.key === "ksiazki")?.items || []).filter((p) => p.is_featured);
     const price = (p) => { const v = Number(unitPrice(p)); return Number.isFinite(v) ? v : Infinity; };
     return [...books].sort((a, b) => price(a) - price(b) || (b.slug === BOOK) - (a.slug === BOOK));
   }, [groups]);
