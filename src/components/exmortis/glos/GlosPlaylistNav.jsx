@@ -1,29 +1,29 @@
 import React from "react";
-import { ListMusic } from "lucide-react";
+import { Check, ListMusic } from "lucide-react";
 
-// Sekcja „Playlisty” (30.11.2026): nawigacja biblioteki. „Wszystkie utwory” zawsze pierwsze, dalej kolejność z panelu.
-// Telefon: przewijanie w poziomie; komputer: zawijanie. Wybór playlisty nie zatrzymuje grającego utworu.
+// Sekcja „Playlisty” (30.11.2026): wszystkie playlisty widoczne naraz, bez przewijania w bok.
+// Telefon: jedna pod drugą; szerszy ekran: dwie kolumny. „Wszystkie utwory” zawsze pierwsze, dalej kolejność z panelu.
 export default function GlosPlaylistNav({ pls, sel, onSel, total, countOf }) {
   const items = [{ id: "", nazwa: "Wszystkie utwory", n: total }, ...pls.map((x) => ({ id: x.id, nazwa: x.nazwa, n: countOf(x) }))];
   return (
     <div>
-      <p className="exm-eyebrow mb-2.5">Playlisty</p>
-      <div className="-mx-5 overflow-x-auto px-5 pb-1 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex w-max gap-2 sm:w-auto sm:flex-wrap" role="group" aria-label="Playlisty">
-          {items.map((x) => {
-            const on = sel === x.id;
-            return (
-              <button key={x.id || "all"} type="button" onClick={() => onSel(x.id)} aria-pressed={on}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-[var(--exm-r-field)] border px-3.5 text-[14px] font-medium transition-colors ${on
-                  ? "border-exm-gold-line bg-[#C9A24A]/[0.08] text-exm-ivory"
-                  : "border-exm-line bg-exm-bg/40 text-exm-muted hover:border-exm-line-strong hover:text-exm-ivory"}`}>
-                <ListMusic className={`h-4 w-4 ${on ? "text-exm-gold" : "opacity-60"}`} aria-hidden="true" />
-                {x.nazwa}
-                <span className={`font-mono text-[11px] digits ${on ? "text-exm-gold" : "opacity-60"}`}>{x.n}</span>
-              </button>
-            );
-          })}
-        </div>
+      <p className="exm-eyebrow mb-2.5">Playlisty <span className="text-exm-muted">· {items.length}</span></p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Playlisty">
+        {items.map((x) => {
+          const on = sel === x.id;
+          return (
+            <button key={x.id || "all"} type="button" onClick={() => onSel(x.id)} aria-pressed={on}
+              className={`flex min-h-12 w-full items-center gap-3 rounded-[var(--exm-r-field)] border px-3.5 text-left transition-colors ${on
+                ? "border-exm-gold bg-[#C9A24A]/[0.12] text-exm-ivory"
+                : "border-exm-line-strong bg-exm-surface-2 text-exm-text hover:border-exm-gold-line hover:text-exm-ivory"}`}>
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${on ? "bg-exm-gold text-exm-bg" : "bg-exm-bg text-exm-gold"}`}>
+                {on ? <Check className="h-4 w-4" aria-hidden="true" /> : <ListMusic className="h-4 w-4" aria-hidden="true" />}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{x.nazwa}</span>
+              <span className={`shrink-0 text-[13px] digits ${on ? "text-exm-gold" : "text-exm-muted"}`}>{x.n} {x.n === 1 ? "utwór" : "utw."}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
