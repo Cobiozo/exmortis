@@ -30,11 +30,11 @@ const SAVE = {
   wieczor: ["Zapisz nagranie", "Zapisane", "Zaloguj się, aby zapisywać nagrania wieczorów.", "Zapisano nagranie", "Usunięto z zapisanych"],
 };
 
-// Zapis wydawnictwa / odcinka / nagrania wieczoru. compact — sama ikona.
-export function SaveButton({ typ, id, compact = false, className = "" }) {
+// Zapis wydawnictwa / odcinka / nagrania wieczoru (typ „odcinek”, ref „wieczor:<id>”). compact — sama ikona.
+export function SaveButton({ typ, id, variant, compact = false, className = "" }) {
   const b = useBiblioteka();
   const on = b.has(typ, id);
-  const [label, labelOn, ask, added, removed] = SAVE[typ];
+  const [label, labelOn, ask, added, removed] = SAVE[variant || typ];
   const click = async (e) => {
     e.stopPropagation(); e.preventDefault();
     const r = await b.toggle(typ, id, ask);
