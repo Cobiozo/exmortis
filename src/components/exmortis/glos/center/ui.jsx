@@ -100,19 +100,19 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
                 <span className={`line-clamp-2 break-words sm:block font-exm-serif text-[17px] leading-snug sm:truncate ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{s.tytul}</span>
                 <span className="block truncate text-[12.5px] text-exm-muted">
                   {live && <span className="text-exm-gold">Teraz gra · </span>}{s.autor || "EXMORTIS"}
-                  {showAlbum && alb && <span className="md:hidden"> · {alb.nazwa}</span>}
+                  {showAlbum && alb && <span className="lg:hidden"> · {alb.nazwa}</span>}
                   {!audio && " · tylko YouTube"}
                 </span>
               </span>
             </button>
             {showAlbum && (
-              <span className="hidden w-[28%] min-w-0 truncate text-[13.5px] text-exm-muted md:block">
+              <span className="hidden w-[28%] min-w-0 truncate text-[13.5px] text-exm-muted lg:block">
                 {alb ? <Link to={albumPath(alb)} className="hover:text-exm-ivory">{alb.nazwa}</Link> : "Singiel"}
               </span>
             )}
             <Link to={songPath(s)} aria-label={`Tekst: ${s.tytul}`} title="Tekst utworu"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3 sm:text-[12.5px] sm:inline-flex sm:items-center">
-              <FileText className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Tekst</span>
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold lg:w-auto lg:gap-1.5 lg:px-3 lg:text-[12.5px] lg:inline-flex lg:items-center">
+              <FileText className="h-4 w-4" aria-hidden="true" /><span className="hidden lg:inline">Tekst</span>
             </Link>
             <button type="button" onClick={() => share(songPath(s), `${s.tytul} — EXMORTIS`, onNote || libNote)} aria-label={`Udostępnij: ${s.tytul}`} title="Udostępnij utwór"
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold">
