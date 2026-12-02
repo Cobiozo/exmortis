@@ -1,6 +1,6 @@
 import nodemailer from "npm:nodemailer@6.9.13";
 import { FIRMA, getSetting, APP_URL, loadAppUrl } from "./settings.ts";
-import { emailLayout, cleanEmailHtml, emailButton } from "./emailLayout.ts";
+import { emailLayout, cleanEmailHtml, emailButton, quillToEmail } from "./emailLayout.ts";
 import { runSql, escStr } from "./supabase.ts";
 import { mailTexts, applyMailTexts } from "./mailTexts.ts";
 import { setImmediate as nodeSetImmediate, clearImmediate as nodeClearImmediate } from "node:timers";
@@ -255,5 +255,5 @@ export function campaignEmailHtml(content, name, _unsubUrl = "", { cta_label = "
   const cta = valid.length === 1 && !(Array.isArray(buttons) && buttons.length)
     ? `<p><a href="${escHtml(valid[0].url)}">${escHtml(valid[0].label)}</a></p>`
     : valid.map((b, i) => emailButton(String(b.label), String(b.url), { secondary: i > 0 })).join("");
-  return `${greeting}<div>${cleanEmailHtml(content)}</div>${cta}`;
+  return `${greeting}<div>${quillToEmail(cleanEmailHtml(content))}</div>${cta}`;
 }
