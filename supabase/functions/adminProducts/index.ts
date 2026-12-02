@@ -242,6 +242,7 @@ const handler = async function (req) {
                 COALESCE((to_jsonb(p)->>'archiwum')::boolean, FALSE) AS archiwum,
                 COALESCE(NULLIF(to_jsonb(p)->>'wyroznienie', ''), 'auto') AS wyroznienie,
                 to_jsonb(p)->>'wyroznienie_od' AS wyroznienie_od, to_jsonb(p)->>'available_at' AS available_at,
+                to_jsonb(p)->>'powiadom_nowosc_at' AS powiadom_nowosc_at, to_jsonb(p)->>'seria' AS seria,
                 -- data premiery: bez niej edytor otwierał się z pustym polem i zapis kasował premierę
                 to_jsonb(p)->>'release_at' AS release_at, to_jsonb(p)->>'release_note' AS release_note,
                 p.created_date, p.updated_date,
@@ -365,6 +366,10 @@ const handler = async function (req) {
       await runSql(base44, `UPDATE public.products SET release_at = ${rel}, release_note = ${rel === "NULL" ? "NULL" : textVal(p.release_note, 1500)} WHERE slug = ${v.slug}`);
       await runSql(base44, `ALTER TABLE public.products ADD COLUMN IF NOT EXISTS price_options jsonb`);
       await runSql(base44, `UPDATE public.products SET price_options = ${optionsSql} WHERE slug = ${v.slug}`);
+      // Seria (2.12.2026): produkty o tej samej nazwie serii Skarbiec pokazuje razem (filtr serii, link z karty produktu).
+      await runSql(base44, `ALTER TABLE public.products ADD COLUMN IF NOT EXISTS seria text`);
+      const seria = String(p.seria || "").replace(/\s+/g, " ").trim().slice(0, 80);
+      await runSql(base44, `UPDATE public.products SET seria = ${seria ? escStr(seria) : "NULL"} WHERE slug = ${v.slug}`);
       // „Pokaż na stronie głównej” — moduł Skarbca na stronie głównej.
       await runSql(base44, `ALTER TABLE public.products ADD COLUMN IF NOT EXISTS show_home boolean DEFAULT false`);
       await runSql(base44, `UPDATE public.products SET show_home = ${p.show_home ? "TRUE" : "FALSE"} WHERE slug = ${v.slug}`);
