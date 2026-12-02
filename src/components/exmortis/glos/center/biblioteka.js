@@ -60,7 +60,8 @@ export function openNewPlaylist(songId) { if (guard("Zaloguj się, aby tworzyć 
 export function closeNewPlaylist() { st.newPl = null; emit(); }
 function guard(msg) {
   if (!st.email) { askLogin(msg); return false; }
-  return ready();
+  if (!ready()) { libNote(st.status === "error" ? "Nie udało się wczytać biblioteki. Odśwież stronę." : "Chwilę, wczytuję bibliotekę…"); return false; }
+  return true;
 }
 
 // Zapis z natychmiastową zmianą na ekranie; przy błędzie powrót do poprzedniego stanu.
