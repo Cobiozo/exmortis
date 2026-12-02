@@ -495,7 +495,8 @@ function knownRoute(p) {
 const DYN = [
   { re: /^\/skarbiec\/([A-Za-z0-9-]{1,100})$/, kind: "produkt" },
   { re: /^\/spotkania\/([A-Za-z0-9-]{1,100})$/, kind: "spotkanie" },
-  { re: /^\/glos\/([A-Za-z0-9-]{1,100})$/, kind: "odcinek" },
+  // Stałe podstrony Głosu (2.12.2026) nie są odcinkami — bez tego /glos/muzyka dostałoby 404.
+  { re: /^\/glos\/(?!(?:muzyka|podcast|albumy|szukaj|wieczory|biblioteka)$)([A-Za-z0-9-]{1,100})$/, kind: "odcinek" },
   { re: /^\/glos\/muzyka\/([a-z0-9-]{1,100})$/, kind: "utwor" },
   { re: /^\/glos\/(?:album|kolekcja)\/([a-z0-9-]{1,100})$/, kind: "album" },
 ];
