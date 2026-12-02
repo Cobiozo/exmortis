@@ -50,7 +50,7 @@ const titleSize = (t, base) => {
   const n = String(t || "").length;
   return n > 70 ? base * 0.62 : n > 48 ? base * 0.74 : n > 30 ? base * 0.86 : base;
 };
-const clamp2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", textWrap: "balance" };
+const clamp2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", textWrap: "balance", flexShrink: 0, paddingBottom: "0.08em" };
 
 function NowPlaying({ track, th, k }) {
   if (!track) return null;
@@ -65,16 +65,16 @@ function NowPlaying({ track, th, k }) {
   );
 }
 
-function Countdown({ ms, label, done, th, k }) {
+function Countdown({ ms, label, done, th, k, sq = 1 }) {
   const c = clock(ms);
   if (ms === 0) {
-    return <div style={{ fontFamily: SERIF, fontSize: 150 * k, color: th.text, letterSpacing: "0.02em", lineHeight: 1 }}>{done}</div>;
+    return <div style={{ fontFamily: SERIF, fontSize: 150 * k * sq, color: th.text, letterSpacing: "0.02em", lineHeight: 1 }}>{done}</div>;
   }
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
       <div style={{ fontFamily: SANS, fontSize: 22 * k, letterSpacing: "0.42em", color: th.accent, textTransform: "uppercase", paddingLeft: "0.42em" }}>{label}</div>
       {c.days > 0 && <div style={{ fontFamily: SANS, fontSize: 30 * k, color: th.muted }}>{c.days} {c.days === 1 ? "dzień" : "dni"} i</div>}
-      <div style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontFeatureSettings: "'tnum' 1", fontWeight: 200, fontSize: 190 * k, lineHeight: 1, color: th.text, letterSpacing: "0.04em" }}>{c.main}</div>
+      <div style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontFeatureSettings: "'tnum' 1", fontWeight: 200, fontSize: 190 * k * sq, lineHeight: 1, color: th.text, letterSpacing: "0.04em" }}>{c.main}</div>
     </div>
   );
 }
@@ -103,18 +103,22 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, classN
     const ms = remainingMs(live.timers?.przed, now);
     const hour = 3600000;
     const prog = ms != null && ms < hour ? 1 - ms / hour : null;
+    // Ściśnięcie licznika przy długim tytule / podtytule / tekście — wszystko mieści się bez nachodzenia.
+    const tl = String(w.tytul || "").length, sl = pk.podtytul ? String(w.podtytul || "").length : 0;
+    const extra = (tl > 34 ? 1 : 0) + (tl > 66 ? 1 : 0) + (sl ? 1 : 0) + (sl > 70 ? 1 : 0) + (pk.tekst && c.tekst ? 1 : 0) + (k > 1 ? 1 : 0);
+    const sq = Math.max(0.55, 1 - 0.09 * extra);
     body = (
       <div style={{ position: "absolute", inset: "80px 140px 150px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
         <Logo cfg={cfg} th={th} />
-        <div style={{ marginTop: 56, fontSize: titleSize(w.tytul, 92) * k, lineHeight: 1.08, letterSpacing: "0.06em", textTransform: "uppercase", maxWidth: 1500, ...clamp2 }}>{w.tytul}</div>
+        <div style={{ marginTop: 56 * sq, fontSize: titleSize(w.tytul, 92) * k, lineHeight: 1.15, letterSpacing: "0.06em", textTransform: "uppercase", maxWidth: 1500, ...clamp2 }}>{w.tytul}</div>
         {pk.podtytul && w.podtytul && <div style={{ marginTop: 22, fontSize: 36 * k, fontStyle: "italic", color: th.muted, maxWidth: 1300, ...clamp2 }}>{w.podtytul}</div>}
-        {pk.data && <div style={{ marginTop: 26, fontFamily: SANS, fontSize: 26 * k, letterSpacing: "0.18em", color: th.muted }}>{plDateLong(w)}{pk.prowadzacy && w.prowadzacy ? `  |  ${w.prowadzacy}` : ""}</div>}
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 34 }}>
-          <Countdown ms={ms} label={c.komunikat} done={c.po} th={th} k={k} />
+        {pk.data && <div style={{ marginTop: 22, flexShrink: 0, fontFamily: SANS, fontSize: 26 * k, letterSpacing: "0.18em", color: th.muted }}>{plDateLong(w)}{pk.prowadzacy && w.prowadzacy ? `  |  ${w.prowadzacy}` : ""}</div>}
+        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 28 }}>
+          <Countdown ms={ms} label={c.komunikat} done={c.po} th={th} k={k} sq={sq} />
           {pk.pasek && prog != null && ms > 0 && <Bar p={prog} th={th} />}
         </div>
         {pk.tekst && c.tekst && <div style={{ fontSize: 30 * k, color: th.muted, maxWidth: 1300, marginBottom: 18, ...clamp2 }}>{c.tekst}</div>}
-        {pk.cytat && c.cytat && <div style={{ fontSize: 34 * k, fontStyle: "italic", color: th.text, opacity: 0.9 }}>{c.cytat}</div>}
+        {pk.cytat && c.cytat && <div style={{ fontSize: 34 * k, fontStyle: "italic", color: th.text, opacity: 0.9, flexShrink: 0 }}>{c.cytat}</div>}
       </div>
     );
   } else if (screen === "przerwa") {
@@ -122,13 +126,14 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, classN
     const t = live.timers?.przerwa;
     const ms = remainingMs(t, now);
     const prog = t?.duration ? 1 - (ms ?? 0) / t.duration : null;
+    const sq = Math.max(0.6, 1 - 0.1 * ((String(c.tytul || "").length > 34 ? 1 : 0) + (String(w.tytul || "").length > 60 ? 1 : 0) + (k > 1 ? 1 : 0)));
     body = (
       <div style={{ position: "absolute", inset: "80px 140px 150px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
         <Logo cfg={cfg} th={th} size={76} />
         {pk.nazwa && <div style={{ marginTop: 40, fontFamily: SANS, fontSize: 22 * k, letterSpacing: "0.34em", color: th.muted, textTransform: "uppercase", maxWidth: 1400, ...clamp2 }}>{w.tytul}</div>}
         <div style={{ marginTop: 22, fontSize: titleSize(c.tytul, 84) * k, lineHeight: 1.1, maxWidth: 1500, ...clamp2 }}>{c.tytul}</div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 34 }}>
-          <Countdown ms={ms} label={c.komunikat} done={c.po} th={th} k={k} />
+        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 28 }}>
+          <Countdown ms={ms} label={c.komunikat} done={c.po} th={th} k={k} sq={sq} />
           {pk.pasek && prog != null && ms > 0 && <Bar p={prog} th={th} />}
         </div>
         {pk.tekst && c.tekst && <div style={{ fontSize: 34 * k, fontStyle: "italic", color: th.muted, maxWidth: 1300, ...clamp2 }}>{c.tekst}</div>}
