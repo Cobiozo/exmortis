@@ -32,7 +32,13 @@ export default function MusicPlaylistsTab() {
     if (made?.id) setOpen([...open, made.id]); // nowa playlista od razu rozwinięta
     load();
   };
-  const save = async (p, patch) => { setPls((l) => l.map((x) => (x.id === p.id ? { ...x, ...patch } : x))); await PL.update(p.id, patch); };
+  const save = async (p, patch) => {
+    // Premiera (etap 6): tylko jedno wyróżnione wydawnictwo — zaznaczenie zdejmuje wyróżnienie z pozostałych.
+    const others = patch.wyrozniona ? pls.filter((x) => x.id !== p.id && x.wyrozniona) : [];
+    setPls((l) => l.map((x) => (x.id === p.id ? { ...x, ...patch } : others.some((o) => o.id === x.id) ? { ...x, wyrozniona: false } : x)));
+    await PL.update(p.id, patch);
+    await Promise.all(others.map((o) => PL.update(o.id, { wyrozniona: false })));
+  };
   // Kolejność (30.11.2026): zapis w polu „kolejnosc” (0, 1, 2…) — tylko playlisty, którym zmieniło się miejsce.
   const reorder = async (from, to) => {
     if (from === to || to < 0 || to >= pls.length) return;
