@@ -320,6 +320,7 @@ export default function CampaignsPanel() {
         </div>
 
         <RichTextEditor
+          email
           value={editor.content}
           onChange={(v) => setEditor({ ...editor, content: v })}
           placeholder="Treść listu do odbiorców…"

@@ -104,7 +104,7 @@ export default function SeriesPanel() {
         <p className={`text-[11px] mb-4 ${editor.subject.length > 60 ? "text-[#E8676A]" : "text-foreground/40"}`}>{editor.subject.length}/60</p>
         <label className="technical text-[10px] text-foreground/50 block mb-2">ZAJAWKA (WIDOCZNA W SKRZYNCE OBOK TEMATU)</label>
         <input value={editor.preheader} onChange={(e) => setEditor({ ...editor, preheader: e.target.value })} className={`${inputCls} mb-4`} maxLength={140} />
-        <RichTextEditor value={editor.content} onChange={(v) => setEditor({ ...editor, content: v })} placeholder="Treść listu…" />
+        <RichTextEditor email value={editor.content} onChange={(v) => setEditor({ ...editor, content: v })} placeholder="Treść listu…" />
         {editor.buttons.map((b, i) => {
           const setB = (patch) => setEditor({ ...editor, buttons: editor.buttons.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
           return (
