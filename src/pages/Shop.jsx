@@ -1,6 +1,6 @@
 import { invokeEarly } from "@/lib/earlyFetch";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { PackageX } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import Section from "@/components/exmortis/ui/Section";
@@ -53,6 +53,17 @@ const buildGroups = (list) =>
     { key: "zapowiedzi", label: "Zapowiedzi", items: list.filter(isSoon) },
   ].filter((g) => g.items.length > 0);
 
+// Serie (2.12.2026): produkty z tą samą „Serią” w panelu — osobna zakładka, gdy seria ma co najmniej 2 produkty.
+// Adres /skarbiec?seria=<slug> otwiera od razu zakładkę serii (link ze strony produktu).
+export const seriaSlug = (s) => String(s || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const seriesGroups = (list) => {
+  const by = new Map();
+  for (const p of list) if (p.seria && p.product_type !== "karta") by.set(p.seria, [...(by.get(p.seria) || []), p]);
+  return [...by.entries()].filter(([, items]) => items.length >= 2)
+    .map(([name, items]) => ({ key: `seria-${seriaSlug(name)}`, label: `Seria: ${name}`, items, seria: true }));
+};
+
 const GRID = "grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
 export default function Shop() {
@@ -75,8 +86,17 @@ export default function Shop() {
     () => (products || []).filter((p) => !EXCLUDED_SLUGS.includes(p.slug)),
     [products]
   );
-  const groups = useMemo(() => buildGroups(visible), [visible]);
-  const active = tab && groups.some((g) => g.key === tab) ? tab : groups[0]?.key;
+  const groups = useMemo(() => {
+    const base = buildGroups(visible);
+    const ser = seriesGroups(visible);
+    // Serie zaraz po „Nowościach” (albo na początku, gdy nowości nie ma).
+    const at = base[0]?.key === "nowosci" ? 1 : 0;
+    return [...base.slice(0, at), ...ser, ...base.slice(at)];
+  }, [visible]);
+  const { search } = useLocation();
+  const fromUrl = (() => { try { const s = new URLSearchParams(search).get("seria"); return s ? `seria-${seriaSlug(s)}` : null; } catch { return null; } })();
+  const wanted = tab || fromUrl;
+  const active = wanted && groups.some((g) => g.key === wanted) ? wanted : groups[0]?.key;
   const current = groups.find((g) => g.key === active);
   // Wyróżnione nad zakładkami: dostępne płatne książki od najtańszej (Dawid 25.11.2026: najpierw
   // „Kiedy wreszcie…?” za 19 zł, pod nią „Wracam inny”). Przy tej samej cenie „Wracam inny” wyżej.
@@ -91,6 +111,16 @@ export default function Shop() {
     if (!current) return null;
     if (current.key === "praca") return <VaultServices products={current.items} />;
     if (current.key === "zapowiedzi") return <VaultSoon products={current.items} onWaitlist={setWaitlistProduct} />;
+    if (current.seria) {
+      const now = current.items.filter((p) => !isSoon(p));
+      const soon = current.items.filter(isSoon);
+      return (
+        <div className="space-y-10">
+          {now.length > 0 && <div className={GRID}>{now.map((p) => <VaultCard key={p.id || p.slug} product={p} />)}</div>}
+          {soon.length > 0 && <VaultSoon products={soon} onWaitlist={setWaitlistProduct} />}
+        </div>
+      );
+    }
     return (
       <div className={GRID}>
         {current.items.map((p) => <VaultCard key={p.id || p.slug} product={p} />)}
