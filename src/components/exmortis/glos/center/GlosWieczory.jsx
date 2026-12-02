@@ -104,6 +104,7 @@ function EveningPlayer({ v, seek }) {
   const box = useRef(null);
   const resumeAt = useRef(seek ? seek.t : readPos(v.id) > 30 ? readPos(v.id) : null);
   const retried = useRef(false);
+  const started = useRef(false);
   const [src, setSrc] = useState(null);
   const [err, setErr] = useState("");
   const [full, setFull] = useState(false);
@@ -121,7 +122,7 @@ function EveningPlayer({ v, seek }) {
     if (!src) return undefined;
     const t = setInterval(() => {
       const el = ref.current;
-      if (el && !el.paused) { try { localStorage.setItem(POS(v.id), String(Math.floor(el.currentTime))); } catch { /* */ } }
+      if (el && !el.paused) { try { localStorage.setItem(POS(v.id), String(Math.floor(el.currentTime))); } catch { /* */ } libEvent("exm:progress", { kind: "wieczor", id: v.id, pos: el.currentTime }); }
       if (!watermarkOk(box.current) && el && !el.paused) { el.pause(); setErr("Odtwarzanie wstrzymane. Odśwież stronę."); call("violation"); }
     }, 5000);
     return () => clearInterval(t);
@@ -150,8 +151,9 @@ function EveningPlayer({ v, seek }) {
         : src.embed ? <iframe src={src.embed} title={v.title} className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         : (
           <video ref={ref} src={src.url} controls controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture disableRemotePlayback playsInline preload="metadata" className="h-full w-full"
-            onPlay={() => { if (audio?.playing) audio.pause(); }}
-            onEnded={() => { try { localStorage.removeItem(POS(v.id)); } catch { /* */ } }}
+            onPlay={() => { if (audio?.playing) audio.pause(); if (!started.current) { started.current = true; libEvent("exm:play-start", { kind: "wieczor", id: v.id }); } }}
+            onPause={(e) => { if (!e.currentTarget.ended) libEvent("exm:progress", { kind: "wieczor", id: v.id, pos: e.currentTarget.currentTime, now: true }); }}
+            onEnded={() => { try { localStorage.removeItem(POS(v.id)); } catch { /* */ } libEvent("exm:progress", { kind: "wieczor", id: v.id, pos: 0, done: true }); }}
             onLoadedMetadata={(e) => { if (resumeAt.current != null) { e.currentTarget.currentTime = resumeAt.current; resumeAt.current = null; } }}
             onError={() => {
               if (!retried.current) { retried.current = true; resumeAt.current = ref.current?.currentTime || 0; load(); return; }
@@ -205,6 +207,7 @@ export function GlosWieczor() {
         <p className="exm-eyebrow">Wieczór powrotu · nagranie</p>
         <h1 className="exm-h2 mt-3 break-words">{v.title}</h1>
         <p className="mt-1 text-[15px] text-exm-muted">{datePl(v.start_datetime)} · {minutes(len)}</p>
+        <div className="mt-4"><SaveButton typ="odcinek" id={`wieczor:${v.id}`} variant="wieczor" /></div>
       </div>
       <div className={`grid items-start gap-6 ${parts.length ? "lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]" : ""}`}>
         <div className="min-w-0">
