@@ -21,7 +21,7 @@ const PowrotAnkieta = lazyPage(() => import('@/pages/PowrotAnkieta'));
 const RozmowaZgloszenie = lazyPage(() => import('@/pages/RozmowaZgloszenie'));
 const Glos = lazyPage(() => import('@/pages/Glos'));
 const GlosUtwor = lazyPage(() => import('@/pages/GlosUtwor'));
-const GlosAlbum = lazyPage(() => import('@/pages/GlosAlbum'));
+const GlosCenter = lazyPage(() => import('@/pages/GlosCenter'));
 const TestPage = lazyPage(() => import('@/pages/TestPage'));
 const Events = lazyPage(() => import('@/pages/Events'));
 const Login = lazyPage(() => import('@/pages/Login'));
@@ -155,8 +155,12 @@ const AuthenticatedApp = () => {
           <Route path="/rozmowa-na-progu/zgloszenie" element={<RozmowaZgloszenie />} />
           <Route path="/glos" element={<Glos />} />
           <Route path="/glos/muzyka/:slug" element={<GlosUtwor />} />
-          <Route path="/glos/album/:slug" element={<GlosAlbum />} />
-          <Route path="/glos/kolekcja/:slug" element={<GlosAlbum />} />
+          <Route path="/glos/album/:slug" element={<GlosCenter view="album" />} />
+          <Route path="/glos/kolekcja/:slug" element={<GlosCenter view="album" />} />
+          <Route path="/glos/muzyka" element={<GlosCenter view="muzyka" />} />
+          <Route path="/glos/albumy" element={<GlosCenter view="albumy" />} />
+          <Route path="/glos/podcast" element={<GlosCenter view="podcast" />} />
+          <Route path="/glos/szukaj" element={<GlosCenter view="szukaj" />} />
           <Route path="/glos/:slug" element={<CmsRoutePage slug="_odcinek" />} />
           <Route path="/test" element={<TestPage />} />
           <Route path="/spotkania" element={<Events />} />
