@@ -70,17 +70,13 @@ export async function newProductCampaign(base44, productId: string, appUrl: stri
 
 // Sprzątanie (cronTick, raz dziennie): osobiste kody z automatów usuwane 7 dni po wygaśnięciu albo wykorzystaniu.
 // Kody tworzone ręcznie w panelu (bez znaczników) zostają. Statystyki kodów liczą się z zamówień (tekst kodu), nie z tej tabeli.
+const AUTO_DONE = `(COALESCE((c.data->>'powitalny')::boolean, false) OR COALESCE((c.data->>'listy')::boolean, false)
+    OR COALESCE((c.data->>'opinia')::boolean, false) OR c.data ? 'spotkanie_reg' OR c.data ? 'kampania_kod')
+  AND ((c.data->>'valid_until' ~ '^\\d{4}-\\d{2}-\\d{2}$' AND (c.data->>'valid_until')::date < (now() AT TIME ZONE 'Europe/Warsaw')::date - 7)
+    OR (COALESCE((c.data->>'uses')::int, 0) >= COALESCE(NULLIF(c.data->>'max_uses', '')::int, 1) AND c.updated_date < now() - interval '7 days'))`;
 export async function cleanupAutoCodes(base44) {
-  const rows = await runSql(base44, `
-    WITH d AS (
-      DELETE FROM public.exm_discountcode c
-       WHERE (COALESCE((c.data->>'powitalny')::boolean, false) OR COALESCE((c.data->>'listy')::boolean, false)
-              OR COALESCE((c.data->>'opinia')::boolean, false) OR c.data ? 'spotkanie_reg' OR c.data ? 'kampania_kod')
-         AND (
-           (c.data->>'valid_until' ~ '^\\d{4}-\\d{2}-\\d{2}$' AND (c.data->>'valid_until')::date < (now() AT TIME ZONE 'Europe/Warsaw')::date - 7)
-           OR (COALESCE((c.data->>'uses')::int, 0) >= COALESCE(NULLIF(c.data->>'max_uses', '')::int, 1) AND c.updated_date < now() - interval '7 days')
-         )
-       RETURNING 1)
-    SELECT count(*)::int AS n FROM d`);
-  return Number(rows?.[0]?.n) || 0;
+  const [r] = await runSql(base44, `SELECT count(*)::int AS n FROM public.exm_discountcode c WHERE ${AUTO_DONE}`, true);
+  const n = Number(r?.n) || 0;
+  if (n > 0) await runSql(base44, `DELETE FROM public.exm_discountcode c WHERE ${AUTO_DONE}`);
+  return n;
 }
