@@ -51,7 +51,7 @@ export function syncUser(email) {
 const ready = () => st.status === "ready";
 // Gość albo biblioteka jeszcze się nie wczytała: prośba o zalogowanie (okienko z przyciskami).
 export function askLogin(msg) { st.ask = msg || "Zaloguj się, aby zapisywać w swojej bibliotece."; emit(); }
-export function closeAsk() { st.ask = null; emit(); }
+export function closeAsk() { if (!st.ask) return; st.ask = null; emit(); }
 // Krótki komunikat („Dodano do ulubionych”) — widoczny na każdej stronie, także w pełnym odtwarzaczu.
 let noteT = null;
 export function libNote(msg) { st.note = msg; emit(); clearTimeout(noteT); noteT = setTimeout(() => { st.note = ""; emit(); }, 3200); }
