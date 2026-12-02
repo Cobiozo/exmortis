@@ -1,7 +1,8 @@
 import { hasAudio } from "../musicUtils";
 
 // „Dla Ciebie” (2.12.2026, Głos — etap 6): proste, wyjaśnione reguły zamiast „sztucznej inteligencji”.
-// Dane wyłącznie z biblioteki zalogowanej osoby (historia, oceny, ulubione) i z kolejności popularności.
+// Dane wyłącznie z biblioteki zalogowanej osoby (historia, oceny, ulubione) i z kolejności popularności
+// (popular = utwory w kolejności z popularSongs).
 // Każda półka ma powód widoczny dla słuchacza. Utwór pojawia się najwyżej na jednej półce.
 export function forYou(data, lib, popular = []) {
   if (!data || !lib) return [];
@@ -34,10 +35,9 @@ export function forYou(data, lib, popular = []) {
   }
 
   // 3. Jeszcze nie słuchane — najpierw najczęściej słuchane przez innych, potem reszta.
-  const byKeyOrder = new Map(popular.map((k, i) => [k, i]));
-  const fresh = data.songs.filter((s) => !heard.has(s.id) && !lib.has("ulubiony", s.id));
-  const popIdx = (s) => { for (const [k, i] of byKeyOrder) if (k.endsWith(`_${s.id}`)) return i; return Infinity; };
-  void popIdx;
+  const rank = new Map(popular.map((s, i) => [s.id, i]));
+  const fresh = data.songs.filter((s) => !heard.has(s.id) && !lib.has("ulubiony", s.id))
+    .map((s, i) => [s, rank.has(s.id) ? rank.get(s.id) : 1000 + i]).sort((x, y) => x[1] - y[1]).map(([s]) => s);
   const songs3 = take(fresh, 5);
   if (songs3.length >= 2) shelves.push({ key: "nowe", title: "Jeszcze tego nie słuchasz", reason: "Utwory, których nie ma w Twojej historii słuchania", songs: songs3 });
 
