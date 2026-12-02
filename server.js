@@ -500,7 +500,7 @@ const DYN = [
   { re: /^\/glos\/(?:album|kolekcja)\/([a-z0-9-]{1,100})$/, kind: "album" },
 ];
 // Adres wydawnictwa (2.12.2026) — ta sama reguła co albumSlug w src/components/exmortis/glos/musicUtils.js.
-const slugifyPl = (t) => String(t || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[̀-ͯ]/g, "")
+const slugifyPl = (t) => String(t || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
 const RODZAJ_PL = { album: "Album", ep: "EP", singiel: "Singiel", kolekcja: "Kolekcja", tematyczna: "Kolekcja tematyczna" };
 // Adres utworu z tytułu — ta sama reguła co songSlug w src/components/exmortis/glos/musicUtils.js.

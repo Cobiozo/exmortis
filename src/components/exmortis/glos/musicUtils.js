@@ -20,7 +20,7 @@ export const songPath = (s) => `/glos/muzyka/${songSlug(s)}`;
 // Adres: pole „slug” z panelu albo nazwa bez polskich znaków (ta sama reguła co utwory; server.js ma kopię).
 export const RODZAJ = { album: "Album", ep: "EP", singiel: "Singiel", kolekcja: "Kolekcja", tematyczna: "Kolekcja tematyczna" };
 export const rodzajOf = (p) => (RODZAJ[p?.rodzaj] ? p.rodzaj : "kolekcja");
-export const slugify = (t) => String(t || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[̀-ͯ]/g, "")
+export const slugify = (t) => String(t || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
 export const albumSlug = (p) => slugify(p?.slug || p?.nazwa);
 export const albumPath = (p) => `/glos/${rodzajOf(p) === "tematyczna" ? "kolekcja" : "album"}/${albumSlug(p)}`;
