@@ -37,10 +37,11 @@ function More({ items }) {
         Więcej <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 min-w-[200px] rounded-xl border hairline bg-[#0F0F11] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,.55)] z-50">
+        // 2.12.2026: pionowa lista — wcześniej pozycje (inline-flex w belce z nowrap) układały się w rzędzie i wychodziły poza ramkę.
+        <div className="absolute right-0 top-full mt-2 min-w-[200px] flex flex-col rounded-xl border hairline bg-[#0F0F11] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,.55)] z-50">
           {items.map((n) => (
             <Link key={n.to} to={n.to} aria-current={isActive(pathname, n.to) ? "page" : undefined}
-              className={`${itemCls(isActive(pathname, n.to))} flex w-full`}>{n.label}</Link>
+              className={`${itemCls(isActive(pathname, n.to)).replace("inline-flex", "flex")} w-full`}>{n.label}</Link>
           ))}
         </div>
       )}
