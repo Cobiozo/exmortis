@@ -40,14 +40,14 @@ export const THEMES = {
   },
 };
 
-const nextThursday = () => {
+const todayWarsaw = () => {
   const d = new Date();
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(d);
 };
 
 export const defaultConfig = () => ({
   nazwa: "Nowa konfiguracja",
-  wydarzenie: { tytul: "Wieczór powrotu", podtytul: "", data: nextThursday(), godzina: "20:00", prowadzacy: "Dawid", adres: "EXMORTIS.PL" },
+  wydarzenie: { tytul: "Wieczór powrotu", podtytul: "", data: todayWarsaw(), godzina: "20:00", prowadzacy: "Dawid", adres: "EXMORTIS.PL" },
   przed: {
     komunikat: "Rozpoczynamy za", po: "Rozpoczynamy", cytat: "Wracam z siebie. Uczę wracać.", tekst: "",
     pokaz: { podtytul: true, data: true, cytat: true, adres: true, muzyka: true, pasek: true, prowadzacy: false, tekst: false },
