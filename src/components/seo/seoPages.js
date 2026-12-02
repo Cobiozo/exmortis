@@ -15,6 +15,7 @@ export const PAGES = {
   "/glos/muzyka": { t: "Muzyka EXMORTIS — utwory, albumy i teksty | Głos", d: "Wszystkie utwory EXMORTIS w jednym miejscu: albumy, kolekcje tematyczne i teksty piosenek. Słuchaj bez konta." },
   "/glos/albumy": { t: "Albumy EXMORTIS | Głos", d: "Wydawnictwa EXMORTIS: albumy, EP-ki i kolekcje. Okładki, opisy i pełne listy utworów." },
   "/glos/podcast": { t: "Podcast Głos EXMORTIS | exmortis", d: "Rozmowy o powrotach ze śmierci mentalnej, duchowej i życiowej. Wszystkie odcinki podcastu Głos EXMORTIS." },
+  "/glos/biblioteka": { t: "Moja biblioteka — Głos | exmortis", d: "Ulubione utwory, własne playlisty, zapisane wydawnictwa i odcinki — prywatnie, na Twoim koncie." },
   "/glos/szukaj": { t: "Szukaj w Głosie | exmortis", d: "Szukaj utworów, albumów, kolekcji, odcinków podcastu i fragmentów tekstów piosenek EXMORTIS." },
   "/cisza": { t: "Cisza — minutnik ciszy | exmortis", d: "Kilka minut ciszy w przeglądarce: wybierz czas, usiądź, oddychaj. Bez rozpraszaczy, we własnym tempie." },
   "/7-wieczorow": { t: "7 wieczorów ciszy — exmortis", d: "Siedem wieczornych nagrań na czas świąt, od 25 grudnia. Na wieczory, które bywają najtrudniejsze." },
