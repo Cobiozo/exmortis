@@ -1,47 +1,15 @@
-import React, { useEffect, useState } from "react";
-import Container from "@/components/exmortis/ui/Container";
-import GlosTabs from "./GlosTabs";
-import GlosPodcastPanel from "./GlosPodcastPanel";
-import GlosMusicPanel from "./GlosMusicPanel";
+import React, { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import GlosShell from "./center/GlosShell";
+import { GlosStart } from "./center/GlosViews";
 
-// /glos — jedna sekcja z zakładkami Podcast / Muzyka zamiast dwóch długich modułów.
-// Adres z kotwicą #podcast albo #muzyka otwiera właściwą zakładkę (także po zmianie w pasku adresu).
-const KEYS = ["podcast", "muzyka"];
-
-function fromHash() {
-  const h = (typeof window !== "undefined" ? window.location.hash : "").replace("#", "");
-  return KEYS.includes(h) ? h : "podcast";
-}
-
+// /glos — moduł CMS „Głos: centrum” (2.12.2026, etap 2): strona główna Głosu z menu Głosu.
+// Stare odnośniki /glos#muzyka i /glos#podcast prowadzą do nowych podstron (/glos/muzyka, /glos/podcast).
 export default function GlosLibrary() {
-  const [tab, setTab] = useState(fromHash);
-
+  const navigate = useNavigate();
   useEffect(() => {
-    const onHash = () => setTab(fromHash());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-
-  const choose = (key) => {
-    setTab(key);
-    try { window.history.replaceState(null, "", `#${key}`); } catch { /* bez zmiany adresu */ }
-  };
-
-  return (
-    <section className="pb-[var(--exm-section-y)]">
-      {/* Kotwice dla istniejących odnośników /glos#podcast i /glos#muzyka. */}
-      <span id="podcast" aria-hidden="true" />
-      <span id="muzyka" aria-hidden="true" />
-      <Container>
-        <GlosTabs value={tab} onChange={choose} />
-        {/* Obie zakładki zostają w drzewie: przełączenie nie zatrzymuje muzyki ani odtwarzacza podcastu. */}
-        <div id="glos-panel-podcast" role="tabpanel" aria-labelledby="glos-tab-podcast" hidden={tab !== "podcast"} className="mt-8">
-          <GlosPodcastPanel />
-        </div>
-        <div id="glos-panel-muzyka" role="tabpanel" aria-labelledby="glos-tab-muzyka" hidden={tab !== "muzyka"} className="mt-8">
-          <GlosMusicPanel />
-        </div>
-      </Container>
-    </section>
-  );
+    const h = window.location.hash.replace("#", "");
+    if (h === "muzyka" || h === "podcast") navigate(`/glos/${h}`, { replace: true });
+  }, [navigate]);
+  return <GlosShell><GlosStart /></GlosShell>;
 }
