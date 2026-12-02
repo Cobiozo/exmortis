@@ -10,6 +10,7 @@ import PlayerQueue from "./PlayerQueue";
 import { canVolume } from "./canVolume";
 import { songPath } from "@/components/exmortis/glos/musicUtils";
 import { loadGlos } from "@/components/exmortis/glos/center/glosData";
+import { FavButton, PlaylistMenu, SaveButton, Stars } from "@/components/exmortis/glos/center/libUi";
 
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const pl = (r) => `${String(r).replace(".", ",")}×`;
@@ -98,9 +99,12 @@ export default function FullPlayer({ onClose }) {
             <div className="mx-auto aspect-square w-full max-w-[min(100%,46vh)] overflow-hidden rounded-xl bg-exm-surface-2 shadow-[0_30px_80px_rgba(0,0,0,.8)]">
               {ep.okladka && <img src={ep.okladka} alt="" className="h-full w-full object-cover" />}
             </div>
-            <div className="mt-6 min-w-0">
-              <Link to={href} onClick={onClose} className="block truncate font-exm-serif text-[28px] leading-tight text-exm-ivory hover:text-exm-gold sm:text-[34px]">{ep.tytul}</Link>
-              <p className="truncate text-[15px] text-exm-muted">{subtitleOf(ep)}</p>
+            <div className="mt-6 flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <Link to={href} onClick={onClose} className="block truncate font-exm-serif text-[28px] leading-tight text-exm-ivory hover:text-exm-gold sm:text-[34px]">{ep.tytul}</Link>
+                <p className="truncate text-[15px] text-exm-muted">{subtitleOf(ep)}</p>
+              </div>
+              {music ? <FavButton id={ep.id} title={ep.tytul} size="h-6 w-6" /> : kindOf(ep) === "podcast" ? <SaveButton typ="odcinek" id={ep.id} compact /> : null}
             </div>
             <div className="mt-5">
               <SeekBar t={p.t} dur={p.dur} buffered={p.buffered} onSeek={p.seek} thick />
@@ -127,7 +131,9 @@ export default function FullPlayer({ onClose }) {
                 ? <button type="button" onClick={p.cycleRepeat} aria-pressed={p.repeat !== "off"} aria-label={`Powtarzanie: ${{ off: "wyłączone", all: "cała kolejka", one: "ten utwór" }[p.repeat]}`} className={`${btn} ${p.repeat !== "off" ? "!text-exm-gold" : "text-exm-muted"}`}><RepeatIcon className="h-5 w-5" /></button>
                 : <button type="button" onClick={p.next} disabled={!p.hasNext} aria-label="Następny odcinek" className={btn}><SkipForward className="h-5 w-5" /></button>}
             </div>
+            {music && <Stars id={ep.id} className="mt-3 justify-center" />}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {music && <PlaylistMenu songId={ep.id} />}
               {ep.youtube_url && <a href={ep.youtube_url} target="_blank" rel="noreferrer" className="btn-ghost !min-h-[40px] !px-4 text-[13px]"><Youtube className="h-4 w-4" aria-hidden="true" /> YouTube</a>}
               <button type="button" onClick={doShare} className="btn-ghost !min-h-[40px] !px-4 text-[13px]"><Share2 className="h-4 w-4" aria-hidden="true" /> {copied ? "Link skopiowany" : "Udostępnij"}</button>
               {canVolume && (
