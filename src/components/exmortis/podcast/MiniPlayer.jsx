@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ChevronUp, Loader2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Loader2, Maximize2, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, X, Youtube } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { usePodcastPlayer, subtitleOf } from "./PlayerContext";
-import { kindOf } from "./playerStore";
+import { isMusic, kindOf } from "./playerStore";
 import PlayerPanel from "./PlayerPanel";
+import FullPlayer, { SleepMenu } from "./FullPlayer";
 import SeekBar from "./SeekBar";
 import { fmtT } from "./podcastUtils";
 
@@ -13,6 +14,7 @@ import { fmtT } from "./podcastUtils";
 export default function MiniPlayer() {
   const p = usePodcastPlayer();
   const [open, setOpen] = useState(false);
+  const [full, setFull] = useState(false);
   const rowRef = useRef(null);
 
   useEffect(() => {
@@ -29,6 +31,9 @@ export default function MiniPlayer() {
   const href = ep.href || (kindOf(ep) === "utwor" ? "/glos/muzyka" : `/glos/${ep.slug}`);
   const icon = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-exm-ivory hover:text-exm-gold disabled:opacity-30";
   const label = p.error ? "Spróbuj ponownie" : p.restored ? "Wznów" : p.playing ? "Wstrzymaj" : "Odtwórz";
+  const music = isMusic(ep);
+  const RepeatIcon = p.repeat === "one" ? Repeat1 : Repeat;
+  const side = `${icon} hidden lg:grid`;
 
   return (
     <div
@@ -36,11 +41,16 @@ export default function MiniPlayer() {
       className="fixed inset-x-0 z-50 border-t border-exm-gold-line bg-exm-bg/95 backdrop-blur"
       style={{ bottom: "var(--exm-bottom-bar, 0px)", paddingBottom: "max(0px, calc(env(safe-area-inset-bottom) - var(--exm-bottom-bar, 0px)))" }}
     >
+      {full && <FullPlayer onClose={() => setFull(false)} />}
       {open && <PlayerPanel onClose={() => setOpen(false)} />}
       <div ref={rowRef}>
         <SeekBar t={p.t} dur={p.dur} buffered={p.buffered} onSeek={p.seek} />
         <div className="mx-auto flex max-w-[var(--exm-container)] items-center gap-2 px-3 py-2 sm:gap-3 sm:px-[var(--exm-pad)]">
-          {ep.okladka && <Image src={ep.okladka} alt="" className="h-11 w-11 shrink-0 rounded-md" />}
+          {ep.okladka && (
+            <button type="button" onClick={() => setFull(true)} aria-label="Otwórz odtwarzacz na pełnym ekranie" className="shrink-0">
+              <Image src={ep.okladka} alt="" className="h-11 w-11 rounded-md" />
+            </button>
+          )}
           <div className="min-w-0 flex-1">
             <Link to={href} className="block truncate text-[14px] font-medium text-exm-ivory hover:text-exm-gold">{ep.tytul}</Link>
             <p className="truncate text-[12px] text-exm-muted" aria-live="polite">
@@ -50,6 +60,9 @@ export default function MiniPlayer() {
             </p>
           </div>
           {p.dur > 0 && <span className="hidden shrink-0 font-mono text-[12px] text-exm-muted digits md:inline">{fmtT(p.t)} / {fmtT(p.dur)}</span>}
+          {music
+            ? <button type="button" onClick={() => p.setShuffle(!p.shuffle)} aria-pressed={p.shuffle} aria-label="Losowo" title="Losowo" className={`${side} ${p.shuffle ? "!text-exm-gold" : "!text-exm-muted"}`}><Shuffle className="h-[18px] w-[18px]" /></button>
+            : <button type="button" onClick={() => p.skip(-15)} aria-label="Cofnij 15 sekund" title="Cofnij 15 s" className={side}><RotateCcw className="h-5 w-5" /></button>}
           <button type="button" onClick={p.prev} disabled={!p.hasPrev && !p.t} aria-label="Poprzednie nagranie" className={`${icon} hidden sm:grid`}><SkipBack className="h-5 w-5" /></button>
           {p.error ? (
             <button type="button" onClick={p.retry} className="btn-ghost !min-h-[40px] !px-3 text-[13px]">Spróbuj ponownie</button>
@@ -60,6 +73,12 @@ export default function MiniPlayer() {
             </button>
           )}
           <button type="button" onClick={p.next} disabled={!p.hasNext} aria-label="Następne nagranie" className={`${icon} hidden sm:grid`}><SkipForward className="h-5 w-5" /></button>
+          {music
+            ? <button type="button" onClick={p.cycleRepeat} aria-pressed={p.repeat !== "off"} aria-label={`Powtarzanie: ${{ off: "wyłączone", all: "cała kolejka", one: "ten utwór" }[p.repeat]}`} title="Powtarzanie" className={`${side} ${p.repeat !== "off" ? "!text-exm-gold" : "!text-exm-muted"}`}><RepeatIcon className="h-[18px] w-[18px]" /></button>
+            : <button type="button" onClick={() => p.skip(30)} aria-label="Przewiń 30 sekund" title="Przewiń 30 s" className={side}><RotateCw className="h-5 w-5" /></button>}
+          {music && ep.youtube_url && <a href={ep.youtube_url} target="_blank" rel="noreferrer" aria-label="Otwórz na YouTube" title="Otwórz na YouTube" className={side}><Youtube className="h-5 w-5" /></a>}
+          <SleepMenu className="hidden lg:inline-flex" />
+          <button type="button" onClick={() => setFull(true)} aria-label="Pełny ekran" title="Pełny ekran" className={`${icon} hidden md:grid`}><Maximize2 className="h-[18px] w-[18px]" /></button>
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "Zwiń odtwarzacz" : "Rozwiń odtwarzacz"} className={icon}>
             {open ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
           </button>
