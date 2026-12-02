@@ -16,7 +16,7 @@ import { Empty, Skeleton } from "./ui";
 // (na koncie — etap 5). Źródło: Panel → Spotkania → nagranie spotkania + „Pokaż w Głosie”.
 let cache = null;
 const loadWieczory = () => {
-  if (!cache) cache = base44.functions.invoke("glosWieczory", { action: "list" }).then((r) => r.data || { items: [], next: null }).catch((e) => { cache = null; throw e; });
+  if (!cache) cache = base44.functions.invoke("glosWieczory", { action: "list" }).then((r) => ({ items: Array.isArray(r?.data?.items) ? r.data.items : [], next: r?.data?.next || null })).catch((e) => { cache = null; throw e; });
   return cache;
 };
 export function useWieczory() {
