@@ -87,7 +87,8 @@ export async function applyDiscount(base44, rawCode, lines, buyerEmail = "", ses
   if (base === 0) throw new Error(onlyCards ? (fromCard ? "Kodem z karty podarunkowej nie opłacisz innej karty podarunkowej" : "Kodów rabatowych nie łączy się z kartą podarunkową") : "Kod nie obejmuje produktów w koszyku");
   // Minimalna wartość objętych kodem produktów (np. kod 20 zł po zakupie: od 49 zł).
   // Każdy kod rabatowy działa od 49 zł (wyższy próg z panelu wygrywa). Karta podarunkowa to zapłacone pieniądze — bez progu.
-  const minZl = fromCard ? (Number(found.min_zl) || 0) : Math.max(MIN_ORDER_ZL, Number(found.min_zl) || 0);
+  // bez_progu (2.12.2026): osobisty kod −25% na nowy produkt — działa także przy produkcie tańszym niż 49 zł.
+  const minZl = fromCard || found.bez_progu === true ? (Number(found.min_zl) || 0) : Math.max(MIN_ORDER_ZL, Number(found.min_zl) || 0);
   if (minZl > 0 && base < Math.round(minZl * 100)) {
     throw bad(`Ten kod działa przy zamówieniu od ${minZl} zł (e-booki, audio, kursy, pakiety)`);
   }
