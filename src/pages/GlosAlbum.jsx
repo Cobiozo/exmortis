@@ -9,7 +9,7 @@ import { SaveButton } from "@/components/exmortis/glos/center/libUi";
 import { SongList } from "@/components/exmortis/glos/center/ui";
 import { useGlosNote } from "@/components/exmortis/glos/center/GlosShell";
 import { usePageMeta } from "@/lib/usePageMeta";
-import { RODZAJ, albumPath, albumSlug, hasAudio, isPublic, rodzajOf, songItem, songPath, ytId } from "@/components/exmortis/glos/musicUtils";
+import { RODZAJ, albumPath, albumSlug, hasAudio, isPublic, rodzajOf, songItem, ytId } from "@/components/exmortis/glos/musicUtils";
 
 // Strona wydawnictwa (2.12.2026, Głos — etap 1): /glos/album/<adres> i /glos/kolekcja/<adres>.
 // Dane z panelu: Głos → Playlisty muzyczne (rodzaj, rok, opis, okładka, adres). Bez autostartu.
