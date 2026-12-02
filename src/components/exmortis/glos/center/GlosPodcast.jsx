@@ -71,7 +71,7 @@ export default function GlosPodcast() {
                 {p.ep?.id === latest.id && p.playing ? <><Pause className="h-4 w-4" aria-hidden="true" /> Wstrzymaj</> : <><Play className="h-4 w-4" aria-hidden="true" /> Najnowszy odcinek</>}
               </button>
             )}
-            <SubscribeLinks />
+            <SubscribeLinks settings={settings} />
           </div>
         </div>
       </header>
