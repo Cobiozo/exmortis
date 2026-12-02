@@ -105,6 +105,7 @@ export function quillToEmail(html) {
   s = s.replace(/(\S)&nbsp;(?=\S)/g, "$1 ");
   s = s.replace(/<p>(\s|<br\s*\/?>)*<\/p>/g, `<div style="height:12px;line-height:12px;font-size:1px;">&nbsp;</div>`);
   s = s.replace(/<p>/g, `<p style="margin:0 0 16px;">`);
+  s = s.replace(/<p style="(?![^"]*margin)/g, `<p style="margin:0 0 16px;`);
   s = s.replace(/<(ul|ol)>/g, `<$1 style="margin:0 0 16px;padding-left:1.4em;">`);
   s = s.replace(/<li\b([^>]*)>/g, (m, a) => (/style=/.test(a) ? m : `<li${a} style="margin:0 0 6px;">`));
   s = s.replace(/<blockquote>/g, `<blockquote style="margin:0 0 16px;padding:4px 0 4px 16px;border-left:2px solid ${BRAND.gold};color:${BRAND.muted};font-style:italic;">`);
