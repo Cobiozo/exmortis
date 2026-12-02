@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
-import { base44 } from "@/api/base44Client";
-import { PL, inp } from "./podAdmin";
+import { PL, inp, UT } from "./podAdmin";
 import MusicPlaylistCard from "./MusicPlaylistCard";
 import { confirmDialog } from "@/components/admin/ui/confirmDialog";
 import { EmptyState } from "@/components/admin/ui/kit";
@@ -22,7 +21,7 @@ export default function MusicPlaylistsTab() {
   const load = () => PL.filter({}, { sort: "kolejnosc", limit: 100 }).then((r) => setPls((r.items || []).filter((p) => p.typ === "muzyka")));
   useEffect(() => {
     load();
-    base44.entities.Utwor.filter({}, { sort: "kolejnosc", limit: 200 }).then((r) => setSongs(r.items || []));
+    UT.filter({}, { sort: "kolejnosc", limit: 200 }).then((r) => setSongs(r.items || []));
   }, []);
 
   const add = async (e) => {

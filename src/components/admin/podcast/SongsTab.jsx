@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { UT } from "./podAdmin";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Headphones, Music, Pencil, Star, Trash2 } from "lucide-react";
 import useSongPlays from "./useSongPlays";
-import { base44 } from "@/api/base44Client";
 import { sourceOf, statusOf } from "@/components/exmortis/glos/musicUtils";
 import SongForm from "./SongForm";
 import SourceBadge from "./SourceBadge";
 import { confirmDialog } from "@/components/admin/ui/confirmDialog";
 import { FilterChips, SearchField } from "@/components/admin/ui/kit";
 
-const U = base44.entities.Utwor;
+const U = UT;
 const ST = { szkic: "Szkic", opublikowany: "Opublikowany", ukryty: "Ukryty" };
 const FILTERS = [["", "Wszystkie"], ["opublikowany", "Opublikowane"], ["szkic", "Szkice"], ["ukryty", "Ukryte"]];
 

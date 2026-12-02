@@ -24,7 +24,9 @@ function forbidden() {
 // open = każdy zalogowany; admin; staff = admin+techniczna; email = swoje wiersze (user_email)
 // albo obsługa; aktywne/aktywny = aktywne publicznie albo obsługa; opublikowany/widoczna = j.w.
 const RULES = {
-  open: ["PublishedPage", "SiteNav", "PageRedirect", "LegalDocVersion", "PodcastSettings", "Utwor", "SilenceSettings"],
+  // Utwor (2.12.2026): bez „open” — przez bramkę czyta tylko administracja (szkice); goście i klienci czytają kopię,
+  // a polityka bazy pokazuje wyłącznie opublikowane i widoczne utwory.
+  open: ["PublishedPage", "SiteNav", "PageRedirect", "LegalDocVersion", "PodcastSettings", "SilenceSettings"],
   email: ["Access", "LessonProgress"],
   aktywne: ["SilenceBackground"],
   aktywny: ["SilenceSignal", "SilenceSoundtrack", "SilenceTrack"],

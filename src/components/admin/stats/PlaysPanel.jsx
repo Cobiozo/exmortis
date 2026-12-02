@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { UT } from "@/components/admin/podcast/podAdmin";
 import { base44 } from "@/api/base44Client";
 import { siteStats } from "@/lib/siteStats";
 import { playKey } from "@/lib/playStats";
@@ -41,7 +42,7 @@ export default function PlaysPanel({ range }) {
     siteStats(90).then(setRows).catch(() => setRows(false));
     Promise.all([
       base44.entities.PodcastEpisode.filter({}, { limit: 200 }).catch(() => ({ items: [] })),
-      base44.entities.Utwor.filter({}, { limit: 200 }).catch(() => ({ items: [] })),
+      UT.filter({}, { limit: 200 }).catch(() => ({ items: [] })),
     ]).then(([eps, songs]) => {
       const pod = {}, muz = {};
       for (const e of eps.items || eps || []) { pod[playKey(e.slug || e.tytul)] = e.tytul; pod[playKey(e.tytul)] = e.tytul; }

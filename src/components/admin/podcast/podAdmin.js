@@ -20,6 +20,8 @@ function adminRead(name) {
 
 export const EP = adminRead("PodcastEpisode");
 export const PL = adminRead("PodcastPlaylist");
+// Utwory (2.12.2026): kopia publiczna pokazuje tylko opublikowane — panel czyta przez bramkę, żeby widzieć szkice.
+export const UT = adminRead("Utwor");
 export const GU = base44.entities.PodcastGuest;
 export const inp = "w-full bg-transparent border hairline px-3 py-2 text-sm";
 export const lbl = "block text-xs text-foreground/60 space-y-1.5";
