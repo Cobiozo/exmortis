@@ -18,6 +18,7 @@ import VaultServices from "@/components/exmortis/shop/vault/VaultServices";
 import VaultSoon from "@/components/exmortis/shop/vault/VaultSoon";
 import { isNewProduct, newSortKey } from "@/lib/productHighlight";
 import { unitPrice } from "@/lib/productPrice";
+import { seriaSlug } from "@/lib/seria";
 
 // Skarbiec (etap 4): krótki nagłówek z bloku strony, pod nim jedna wskazówka, zakładki grup
 // i jeden czytelny widok kart. Kupno, kasa, lista oczekujących i pobieranie — bez zmian.
@@ -55,8 +56,6 @@ const buildGroups = (list) =>
 
 // Serie (2.12.2026): produkty z tą samą „Serią” w panelu — osobna zakładka, gdy seria ma co najmniej 2 produkty.
 // Adres /skarbiec?seria=<slug> otwiera od razu zakładkę serii (link ze strony produktu).
-export const seriaSlug = (s) => String(s || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[̀-ͯ]/g, "")
-  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const seriesGroups = (list) => {
   const by = new Map();
   for (const p of list) if (p.seria && p.product_type !== "karta") by.set(p.seria, [...(by.get(p.seria) || []), p]);
