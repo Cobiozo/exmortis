@@ -7,7 +7,7 @@ import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import ShareButton from "@/components/exmortis/podcast/ShareButton";
 import GlosPlayer from "@/components/exmortis/glos/GlosPlayer";
 import { usePageMeta } from "@/lib/usePageMeta";
-import { hasAudio, isPublic, songItem, songPath, songSlug, ytId } from "@/components/exmortis/glos/musicUtils";
+import { RODZAJ, albumPath, hasAudio, isPublic, rodzajOf, songItem, songPath, songSlug, ytId } from "@/components/exmortis/glos/musicUtils";
 import NotFoundUtwor from "@/components/exmortis/glos/NotFoundUtwor";
 
 // Strona jednego utworu (30.11.2026): /glos/muzyka/<slug> — adres do udostępniania. Bez autostartu.
@@ -16,7 +16,7 @@ export default function GlosUtwor() {
   const { slug } = useParams();
   const p = usePodcastPlayer();
   const [song, setSong] = useState(undefined);
-  const [plName, setPlName] = useState("");
+  const [album, setAlbum] = useState(null);
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function GlosUtwor() {
     if (!song) return;
     document.title = `${song.tytul} — Muzyka | exmortis`;
     base44.entities.PodcastPlaylist.filter({ widoczna: true }, { sort: "kolejnosc", limit: 50 })
-      .then((r) => setPlName((r.items || []).find((x) => x.typ === "muzyka" && x.utwory?.includes(song.id))?.nazwa || ""))
+      .then((r) => { const own = (r.items || []).filter((x) => x.typ === "muzyka" && x.utwory?.includes(song.id)); setAlbum(own.find((x) => rodzajOf(x) !== "tematyczna") || own[0] || null); })
       .catch(() => {});
   }, [song]);
   usePageMeta({ canonical: song ? songPath(song) : undefined, ogImage: song?.okladka || undefined });
@@ -50,7 +50,7 @@ export default function GlosUtwor() {
             : <span className="grid aspect-square w-full max-w-[320px] place-items-center rounded-[var(--exm-r-card)] bg-exm-surface-2"><Music className="h-10 w-10 text-exm-gold" aria-hidden="true" /></span>
         ) : <div className="md:col-span-2"><GlosPlayer videoId={ytId(song)} started onStart={() => {}} onEnded={() => {}} /></div>}
         <div className="min-w-0">
-          <p className="exm-eyebrow">{["Utwór", plName].filter(Boolean).join(" · ")}</p>
+          <p className="exm-eyebrow">Utwór{album && <> · <Link to={albumPath(album)} className="hover:text-exm-ivory" title={`${RODZAJ[rodzajOf(album)]}: ${album.nazwa}`}>{album.nazwa}</Link></>}</p>
           <h1 className="exm-h2 mt-3">{song.tytul}</h1>
           <p className="mt-2 text-[15px] text-exm-muted">{song.autor || "EXMORTIS"}</p>
           {song.opis && <p className="mt-5 max-w-[62ch] whitespace-pre-line text-[16px] leading-relaxed text-exm-text">{song.opis}</p>}
