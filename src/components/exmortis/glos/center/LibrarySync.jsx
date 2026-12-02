@@ -29,7 +29,7 @@ export default function LibrarySync() {
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
         <p id="exm-lib-ask" className="text-[15px] leading-snug text-exm-ivory">{ask}</p>
-        <p className="mt-1 text-[13px] text-exm-muted">Konto jest bezpłatne. Słuchać można bez logowania.</p>
+        <p className="mt-1 text-[13px] text-exm-muted">Słuchać można bez logowania.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link ref={btn} to={`/login?returnTo=${back}`} onClick={closeAsk} className="btn-relic !px-4 !py-2 text-[14px]">Zaloguj się</Link>
           <Link to={`/register?returnTo=${back}`} onClick={closeAsk} className="btn-ghost !px-4 !py-2 text-[14px]">Załóż konto</Link>
