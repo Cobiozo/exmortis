@@ -77,7 +77,7 @@ export default function GlosShell({ children }) {
               <nav>
                 {!col && <p className="px-3 pb-1 text-[11.5px] text-exm-muted">Odkrywaj</p>}
                 <ul className="space-y-0.5">
-                  {NAV.map(([to, label, Icon, end]) => (
+                  {NAV.filter((x) => col || x[0] !== "/glos/biblioteka").map(([to, label, Icon, end]) => (
                     <li key={to}>
                       <NavLink to={to} end={end} title={col ? label : undefined} aria-current={isOn(to, end) ? "page" : undefined}
                         className={link(() => `flex min-h-[40px] items-center gap-3 rounded-[var(--exm-r-field)] px-3 text-[15px] ${col ? "justify-center" : ""} ${isOn(to, end) ? "bg-white/[0.06] text-exm-ivory" : "text-exm-muted hover:bg-white/[0.03] hover:text-exm-ivory"}`)}>
