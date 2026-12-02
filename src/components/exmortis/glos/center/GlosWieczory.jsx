@@ -186,6 +186,18 @@ export function GlosWieczor() {
   const parts = parseChapters(v.glos_czesci);
   const back = encodeURIComponent(`/glos/wieczory/${v.slug}`);
   const start = (t) => { setOn(true); if (t != null) setSeek({ t, k: Date.now() }); };
+  const gate = (
+    <div className="max-w-[360px] rounded-[var(--exm-r-card)] border border-exm-line bg-black/75 p-5 text-center backdrop-blur sm:border-0">
+      <Lock className="mx-auto h-5 w-5 text-exm-gold" aria-hidden="true" />
+      <p className="mt-2 font-exm-serif text-[20px] text-exm-ivory">Nagranie dla osób z kontem</p>
+      <p className="mt-1 text-[14px] text-exm-muted">Konto jest bezpłatne. Zapamiętamy, w którym miejscu skończysz.</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <Link to={`/login?returnTo=${back}`} className="btn-relic !px-4 !py-2 text-[14px]">Zaloguj się</Link>
+        <Link to={`/register?returnTo=${back}`} className="btn-ghost !px-4 !py-2 text-[14px]">Załóż konto</Link>
+      </div>
+    </div>
+  );
+  const guest = !isLoadingAuth && !isAuthenticated;
 
   return (
     <div className="space-y-8">
@@ -199,23 +211,14 @@ export function GlosWieczor() {
           {on && isAuthenticated ? <EveningPlayer v={v} seek={seek} /> : (
             <div className="relative overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line">
               <Poster v={v} />
-              <div className="absolute inset-0 grid place-items-center bg-black/35 p-4 text-center">
+              <div className={`absolute inset-0 place-items-center bg-black/35 p-4 text-center ${guest ? "hidden sm:grid" : "grid"}`}>
                 {isLoadingAuth ? <Loader2 className="h-6 w-6 animate-spin text-exm-gold" /> : isAuthenticated ? (
                   <button type="button" onClick={() => start(null)} aria-label="Oglądaj nagranie" className="grid h-20 w-20 place-items-center rounded-full bg-exm-ivory/90 text-exm-bg hover:bg-white"><Play className="ml-1 h-8 w-8" aria-hidden="true" /></button>
-                ) : (
-                  <div className="max-w-[360px] rounded-[var(--exm-r-card)] bg-black/70 p-5 backdrop-blur">
-                    <Lock className="mx-auto h-5 w-5 text-exm-gold" aria-hidden="true" />
-                    <p className="mt-2 font-exm-serif text-[20px] text-exm-ivory">Nagranie dla osób z kontem</p>
-                    <p className="mt-1 text-[14px] text-exm-muted">Konto jest bezpłatne. Zapamiętamy, w którym miejscu skończysz.</p>
-                    <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      <Link to={`/login?returnTo=${back}`} className="btn-relic !px-4 !py-2 text-[14px]">Zaloguj się</Link>
-                      <Link to={`/register?returnTo=${back}`} className="btn-ghost !px-4 !py-2 text-[14px]">Załóż konto</Link>
-                    </div>
-                  </div>
-                )}
+                ) : gate}
               </div>
             </div>
           )}
+          {guest && <div className="mt-4 sm:hidden">{gate}</div>}
           {isAuthenticated && !on && (
             <div className="mt-4 flex flex-wrap gap-3">
               {pos > 30 ? <>
