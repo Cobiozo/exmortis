@@ -12,7 +12,6 @@ export default function useStudioAudio({ cfg, live, lib, unlocked }) {
   if (!audio.current && typeof Audio !== "undefined") {
     audio.current = new Audio();
     audio.current.preload = "auto";
-    audio.current.crossOrigin = "anonymous";
   }
 
   const music = (stage) => cfg?.muzyka?.[stage] || { tryb: "brak" };
