@@ -1,5 +1,5 @@
 // Regulamin — wersja z 9.11.2026 (zgodność z art. 12 upk i wymaganiami PayU 08.2026).
-// 29.11.2026: §7 ust. 6 — płatność odroczona PayPo (przez PayU); §23 ust. 3 — daty (14-dniowe powiadomienie do 14.12).
+// 29.11.2026: §7 ust. 6 — płatność odroczona PayPo (przez PayU); §23 ust. 3 — daty (14-dniowe powiadomienie; 2.12: przesunięte na 17.12, bo powiadomienie nie wyszło do 30.11).
 // 29.11.2026: §17 ust. 1–2 — kod 15 zł za opinię (niezależnie od oceny, raz na zamówienie, 90 dni, bez POWRÓT i Rozmowy na progu).
 // 26.11.2026: §7 ust. 10 — pakiety (skład, „osobno”, gwarancja w całości, „bez kodów”). Wersję publikuje panel (Dokumenty prawne → Zapisz).
 // 19.11.2026: §5 ust. 2 — kod 10 zł za potwierdzenie zapisu na Listy powrotu (od 49 zł, 30 dni, raz na adres).
@@ -166,7 +166,7 @@ export const REGULAMIN = {
     { id: "p23", title: "§23. Postanowienia końcowe", body: [
       "1. Regulamin podlega prawu polskiemu. Wybór prawa nie pozbawia Konsumenta ochrony przysługującej mu na podstawie bezwzględnie obowiązujących przepisów państwa jego zwykłego pobytu.",
       "2. Postanowienia Regulaminu nie wyłączają ani nie ograniczają praw Konsumentów i PNPK wynikających z bezwzględnie obowiązujących przepisów.",
-      "3. Regulamin w tym brzmieniu obowiązuje od 29 listopada 2026 r. dla umów zawieranych od tego dnia. Wobec osób, które przed 29 listopada 2026 r. założyły Konto lub zapisały się na newsletter, zmiany z 29 listopada 2026 r. w zakresie Usług bezpłatnych obowiązują od 14 grudnia 2026 r. (po co najmniej 14-dniowym powiadomieniu); do tego czasu stosuje się wobec nich wersję wcześniejszą, dostępną w części „Poprzednie wersje”. Kod rabatowy za opinię (§17 ust. 2) jest przyznawany od 29 listopada 2026 r. wszystkim osobom wystawiającym opinie.",
+      "3. Regulamin w tym brzmieniu obowiązuje od 29 listopada 2026 r. dla umów zawieranych od tego dnia. Wobec osób, które przed 29 listopada 2026 r. założyły Konto lub zapisały się na newsletter, zmiany z 29 listopada 2026 r. w zakresie Usług bezpłatnych obowiązują od 17 grudnia 2026 r. (po co najmniej 14-dniowym powiadomieniu); do tego czasu stosuje się wobec nich wersję wcześniejszą, dostępną w części „Poprzednie wersje”. Kod rabatowy za opinię (§17 ust. 2) jest przyznawany od 29 listopada 2026 r. wszystkim osobom wystawiającym opinie.",
     ]},
   ],
 };
