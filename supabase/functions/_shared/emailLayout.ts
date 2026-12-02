@@ -76,7 +76,7 @@ export function cleanEmailHtml(html) {
 
 // Treść z edytora (Quill) → style w linii (2.12.2026). Edytor zapisuje krój, rozmiar, wyrównanie i wcięcia jako klasy
 // (ql-font-*, ql-size-*, ql-align-*, ql-indent-*), których poczta nie zna — dlatego zmiana czcionki „nie działała” w listach.
-// Do tego: listy punktowane Quill 2 (<ol><li data-list="bullet">) → <ul>, twórdre spacje między słowami (&nbsp;) → zwykłe,
+// Do tego: listy punktowane Quill 2 (<ol><li data-list="bullet">) → <ul>, twarde spacje między słowami (&nbsp;) → zwykłe,
 // bo blokowały zawijanie wierszy na telefonie, puste akapity → odstęp, akapity i listy z odstępami jak w reszcie korespondencji.
 const QL_FONT = { serif: BRAND.serif, "sans-serif": BRAND.sans, monospace: "'Courier New', Courier, monospace" };
 const QL_SIZE = { small: "13px", large: "20px", huge: "26px" };
