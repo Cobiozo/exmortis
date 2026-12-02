@@ -1,0 +1,1 @@
+import"./rolldown-runtime-XKyaHtl9.js";import{yr as e}from"./icons-CVCXQG3G.js";import{t}from"./jsx-runtime-BULRkaju.js";import{t as n}from"./index-CFQv2pmw.js";e();var r=t();function i(){return(0,r.jsx)(n,{slug:`kontakt`})}export{i as default};
