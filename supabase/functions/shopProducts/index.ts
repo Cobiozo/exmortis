@@ -31,6 +31,7 @@ async function loadCatalog(base44, slug: string, today: string) {
             COALESCE(NULLIF(to_jsonb(p)->>'wyroznienie', ''), 'auto') AS wyroznienie,
             to_jsonb(p)->>'available_at' AS available_at,
             to_jsonb(p)->>'wyroznienie_od' AS wyroznienie_od,
+            NULLIF(to_jsonb(p)->>'seria', '') AS seria,
             created_date, updated_date
      FROM public.products p
      WHERE ${where}
