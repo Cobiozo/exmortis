@@ -112,7 +112,7 @@ export default function GlosAlbum() {
               </button>
             )}
             {playable.length > 1 && (
-              <button type="button" className="btn-ghost-exm" onClick={shuffleAll}><Shuffle className="h-4 w-4" aria-hidden="true" /> Losowo</button>
+              <button type="button" className="btn-ghost" onClick={shuffleAll}><Shuffle className="h-4 w-4" aria-hidden="true" /> Losowo</button>
             )}
             <ShareButton path={albumPath(album)} title={`${album.nazwa} — EXMORTIS`} what={rodzaj === "tematyczna" ? "kolekcję" : "wydawnictwo"} up={false} />
           </div>
