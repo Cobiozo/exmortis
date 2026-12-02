@@ -1,18 +1,19 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Music, Pause, Play, Shuffle, Volume2, Youtube } from "lucide-react";
+import { Music, Pause, Play, Shuffle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import ShareButton from "@/components/exmortis/podcast/ShareButton";
 import { SaveButton } from "@/components/exmortis/glos/center/libUi";
+import { SongList } from "@/components/exmortis/glos/center/ui";
+import { useGlosNote } from "@/components/exmortis/glos/center/GlosShell";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { RODZAJ, albumPath, albumSlug, hasAudio, isPublic, rodzajOf, songItem, songPath, ytId } from "@/components/exmortis/glos/musicUtils";
 
 // Strona wydawnictwa (2.12.2026, Głos — etap 1): /glos/album/<adres> i /glos/kolekcja/<adres>.
 // Dane z panelu: Głos → Playlisty muzyczne (rodzaj, rok, opis, okładka, adres). Bez autostartu.
 // „Odtwórz album” gra utwory z własnym audio we wspólnym odtwarzaczu; utwory tylko z YouTube otwierają stronę utworu.
-const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const total = (s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} godz. ${m % 60} min` : `${m} min`; };
 const plural = (n) => (n === 1 ? "utwór" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "utwory" : "utworów");
 
@@ -37,6 +38,7 @@ export default function GlosAlbum() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const p = usePodcastPlayer();
+  const note = useGlosNote();
   const [data, setData] = useState(undefined);
 
   useEffect(() => {
@@ -87,11 +89,6 @@ export default function GlosAlbum() {
     for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
     playFrom(l, 0);
   };
-  const pick = (s) => {
-    if (!hasAudio(s)) { navigate(songPath(s)); return; }
-    if (liveId === s.id) { p.toggle(); return; }
-    playFrom(playable, playable.indexOf(s));
-  };
 
   return (
     <div>
@@ -120,34 +117,9 @@ export default function GlosAlbum() {
         </div>
       </header>
 
-      <section aria-label="Utwory" className="mt-10 overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface">
-        {!songs.length && <p className="px-5 py-6 text-exm-muted">Utwory pojawią się tu wkrótce.</p>}
-        <ol>
-          {songs.map((s, i) => {
-            const on = liveId === s.id;
-            const live = on && p.playing;
-            const audio = hasAudio(s);
-            return (
-              <li key={s.id} className={`flex items-center border-t border-exm-line pr-3 first:border-t-0 ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}>
-                <button type="button" onClick={() => pick(s)} aria-current={on ? "true" : undefined}
-                  aria-label={`${live ? "Wstrzymaj" : audio ? "Odtwórz" : "Otwórz stronę utworu (YouTube)"}: ${s.tytul}`}
-                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-5 pr-2 text-left">
-                  <span className={`w-6 shrink-0 text-center technical text-[11px] ${on ? "text-exm-gold" : "text-exm-muted"}`}>
-                    {live ? <Volume2 className="mx-auto h-4 w-4" aria-hidden="true" /> : String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate font-exm-serif text-[17px] leading-snug ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{s.tytul}</span>
-                    <span className="block truncate text-[12px] text-exm-muted">{s.autor || "EXMORTIS"}{!audio && " · YouTube"}</span>
-                  </span>
-                  <span className="shrink-0 tabular-nums text-[13px] text-exm-muted">{s.dlugosc_s ? fmt(s.dlugosc_s) : ""}</span>
-                  {audio ? (live ? <Pause className="h-4 w-4 shrink-0 text-exm-gold" aria-hidden="true" /> : <Play className={`h-4 w-4 shrink-0 ${on ? "text-exm-gold" : "text-exm-muted"}`} aria-hidden="true" />)
-                    : <Youtube className="h-4 w-4 shrink-0 text-exm-muted" aria-hidden="true" />}
-                </button>
-                <Link to={songPath(s)} className="shrink-0 px-2 py-2 text-[12px] text-exm-muted hover:text-exm-gold">Tekst</Link>
-              </li>
-            );
-          })}
-        </ol>
+      <section aria-label="Utwory" className="mt-10">
+        {!songs.length ? <p className="rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface px-5 py-6 text-exm-muted">Utwory pojawią się tu wkrótce.</p>
+          : <SongList songs={songs} showAlbum={false} onNote={note} />}
       </section>
 
       {others.length > 0 && (
