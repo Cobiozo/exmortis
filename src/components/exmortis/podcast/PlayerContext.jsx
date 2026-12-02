@@ -149,6 +149,8 @@ export function PodcastPlayerProvider({ children }) {
     };
     const onEnd = () => {
       localStorage.removeItem(`pod_pos_${el.dataset.id}`);
+      // Odsłuchany odcinek (etap 4): znacznik w tej przeglądarce — lista odcinków pokazuje „Odsłuchany”.
+      if (kindOf(R.current.ep) === "podcast") { try { localStorage.setItem(`pod_done_${el.dataset.id}`, "1"); } catch { /* */ } }
       // Powtarzanie utworu: ten sam od początku.
       if (isMusic(R.current.ep) && modeRef.current.repeat === "one") { el.currentTime = 0; el.play().catch(() => {}); return; }
       setPlaying(false);
