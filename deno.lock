@@ -1,6 +1,13 @@
 {
   "version": "5",
   "specifiers": {
+    "jsr:@deno/cache-dir@0.8": "0.8.0",
+    "jsr:@std/assert@~0.218.2": "0.218.2",
+    "jsr:@std/bytes@~0.218.2": "0.218.2",
+    "jsr:@std/fmt@~0.218.2": "0.218.2",
+    "jsr:@std/fs@~0.218.2": "0.218.2",
+    "jsr:@std/io@~0.218.2": "0.218.2",
+    "jsr:@std/path@~0.218.2": "0.218.2",
     "npm:@cantoo/pdf-lib@2.4.1": "2.4.1",
     "npm:@eslint/js@^9.19.0": "9.39.5",
     "npm:@hello-pangea/dnd@17": "17.0.0_react@18.3.1_react-dom@18.3.1_@types+react@18.3.31",
@@ -89,6 +96,42 @@
     "npm:typescript@^5.8.2": "5.9.3",
     "npm:vaul@^1.1.2": "1.1.2_react@18.3.1_react-dom@18.3.1_@types+react@18.3.31_@types+react-dom@18.3.7",
     "npm:zod@^3.24.2": "3.25.76"
+  },
+  "jsr": {
+    "@deno/cache-dir@0.8.0": {
+      "integrity": "e87e80a404958f6350d903e6238b72afb92468378b0b32111f7a1e4916ac7fe7",
+      "dependencies": [
+        "jsr:@std/fmt",
+        "jsr:@std/fs",
+        "jsr:@std/io",
+        "jsr:@std/path"
+      ]
+    },
+    "@std/assert@0.218.2": {
+      "integrity": "7f0a5a1a8cf86607cd6c2c030584096e1ffad27fc9271429a8cb48cfbdee5eaf"
+    },
+    "@std/bytes@0.218.2": {
+      "integrity": "91fe54b232dcca73856b79a817247f4a651dbb60d51baafafb6408c137241670"
+    },
+    "@std/fmt@0.218.2": {
+      "integrity": "99526449d2505aa758b6cbef81e7dd471d8b28ec0dcb1491d122b284c548788a"
+    },
+    "@std/fs@0.218.2": {
+      "integrity": "dd9431453f7282e8c577cc22c9e6d036055a9a980b5549f887d6012969fabcca"
+    },
+    "@std/io@0.218.2": {
+      "integrity": "c64fbfa087b7c9d4d386c5672f291f607d88cb7d44fc299c20c713e345f2785f",
+      "dependencies": [
+        "jsr:@std/assert",
+        "jsr:@std/bytes"
+      ]
+    },
+    "@std/path@0.218.2": {
+      "integrity": "b568fd923d9e53ad76d17c513e7310bda8e755a3e825e6289a0ce536404e2662",
+      "dependencies": [
+        "jsr:@std/assert"
+      ]
+    }
   },
   "npm": {
     "@alloc/quick-lru@5.3.0": {
@@ -5292,14 +5335,20 @@
     "https://deno.land/x/eszip@v0.55.2/eszip_wasm.generated.js": "08c55fa2d3436ff597d16c560deec9b1755e7728d2920c86e4bad8213bcd63e4",
     "https://deno.land/x/eszip@v0.55.2/loader.ts": "31bae51763d86b8e60df3b3a8d0359e71d2ff32451af5f27ff7854bdd6f1f726",
     "https://deno.land/x/eszip@v0.55.2/mod.ts": "1ab71595e9f0b771987276f96d323c3e03ad7f41fc653b38c44dfd51439c20e1",
+    "https://deno.land/x/eszip@v0.69.0/eszip_wasm.generated.js": "8fb9a6c27d02d47ffaf7d0b054761362a6a4f5853795541362c527ca726ba9d6",
+    "https://deno.land/x/eszip@v0.69.0/mod.ts": "cfdf8219a781d61f91745e7475fb79aa7baa2cd87afab60d62a7dc6a1e2ad347",
+    "https://deno.land/x/eszip@v0.86.0/eszip_wasm.generated.js": "e31a7064006e5a476b728b135370bf5c27d3ed111d9928c013480d7ea86a74c3",
+    "https://deno.land/x/eszip@v0.86.0/mod.ts": "cfdf8219a781d61f91745e7475fb79aa7baa2cd87afab60d62a7dc6a1e2ad347",
+    "https://deno.land/x/eszip@v0.87.0/eszip_wasm.generated.js": "a412becffdd1eb995df2ed124b64f27917f82498438818fc08463506e4e4be3c",
+    "https://deno.land/x/eszip@v0.87.0/mod.ts": "cfdf8219a781d61f91745e7475fb79aa7baa2cd87afab60d62a7dc6a1e2ad347",
     "https://deno.land/x/wasmbuild@0.15.1/cache.ts": "9d01b5cb24e7f2a942bbd8d14b093751fa690a6cde8e21709ddc97667e6669ed",
     "https://deno.land/x/wasmbuild@0.15.1/loader.ts": "8c2fc10e21678e42f84c5135d8ab6ab7dc92424c3f05d2354896a29ccfd02a63"
   },
   "workspace": {
     "packageJson": {
       "dependencies": [
-        "npm:@base44/sdk@~0.8.63",
-        "npm:@base44/vite-plugin@^1.0.52",
+        "npm:@base44/sdk@~0.8.64",
+        "npm:@base44/vite-plugin@^1.0.56",
         "npm:@eslint/js@^9.19.0",
         "npm:@hello-pangea/dnd@17",
         "npm:@hookform/resolvers@^4.1.2",
@@ -5364,6 +5413,7 @@
         "npm:multer@^2.5.0",
         "npm:next-themes@~0.4.4",
         "npm:nitro@^3.0.260610-beta",
+        "npm:pdfjs-dist@4.10.38",
         "npm:postcss-selector-parser@^6.1.4",
         "npm:postcss@^8.5.3",
         "npm:qrcode@^1.5.4",
