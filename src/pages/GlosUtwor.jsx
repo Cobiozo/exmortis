@@ -43,7 +43,7 @@ export default function GlosUtwor() {
   const listen = () => { if (p?.ep?.id === song.id) p.toggle(); else { p.setQueue([songItem(song)]); p.play(songItem(song), 0); } };
 
   return (
-    <main className="container-exm py-[var(--exm-section-y)]">
+    <main className="container-exm pb-[var(--exm-section-y)] pt-[calc(var(--exm-header-h)+24px)] md:pt-[calc(var(--exm-header-h)+40px)]">
       <Link to="/glos/muzyka" className="btn-link mb-6"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Cała biblioteka muzyczna EXMORTIS</Link>
       <article className="grid items-start gap-8 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         {audio || !started ? (
