@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import ShareButton from "@/components/exmortis/podcast/ShareButton";
+import { SaveButton } from "@/components/exmortis/glos/center/libUi";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { RODZAJ, albumPath, albumSlug, hasAudio, isPublic, rodzajOf, songItem, songPath, ytId } from "@/components/exmortis/glos/musicUtils";
 
@@ -113,6 +114,7 @@ export default function GlosAlbum() {
             {playable.length > 1 && (
               <button type="button" className="btn-ghost" onClick={shuffleAll}><Shuffle className="h-4 w-4" aria-hidden="true" /> Losowo</button>
             )}
+            <SaveButton typ="album" id={album.id} />
             <ShareButton path={albumPath(album)} title={`${album.nazwa} — EXMORTIS`} what={rodzaj === "tematyczna" ? "kolekcję" : "wydawnictwo"} up={false} />
           </div>
         </div>
