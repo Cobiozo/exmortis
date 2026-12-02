@@ -52,8 +52,7 @@ export async function newProductCampaign(base44, productId: string, appUrl: stri
   const url = `${appUrl}/skarbiec/${p.slug}`;
   const intro = p.subtitle || p.description || "";
   const content = [
-    `<p>Dzień dobry,</p>`,
-    `<p>w Skarbcu exmortis pojawił się nowy materiał: <strong>${esc(p.name)}</strong>.</p>`,
+    `<p>W Skarbcu exmortis pojawił się nowy materiał: <strong>${esc(p.name)}</strong>.</p>`,
     intro ? `<p>${esc(String(intro).slice(0, 600))}</p>` : "",
     p.img ? `<p><a href="${esc(url)}"><img src="${esc(p.img)}" alt="${esc(p.name)}" style="max-width:100%;height:auto;border:0;"></a></p>` : "",
     `<p>Jako subskrybent Listów powrotu otrzymujesz osobisty kod rabatowy <strong>−${percent}%</strong> na ten produkt:</p>`,
@@ -64,7 +63,7 @@ export async function newProductCampaign(base44, productId: string, appUrl: stri
   return {
     subject: `Nowość w Skarbcu: ${p.name} — ${percent}% dla Ciebie przez ${days} dni`,
     preheader: `Osobisty kod −${percent}% na „${p.name}”, ważny ${days} dni.`,
-    content, cta_label: "Zobacz produkt", cta_url: url,
+    content, cta_label: "Zobacz produkt", cta_url: url, buttons: [{ label: "Zobacz produkt", url }],
   };
 }
 
