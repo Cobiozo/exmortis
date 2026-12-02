@@ -66,6 +66,12 @@ export default function GlosUtwor() {
           <div className="mt-4 flex items-center gap-2 text-[13px] text-exm-muted">
             <Stars id={song.id} className="-ml-2" /><span>Twoja ocena — widzisz ją tylko Ty</span>
           </div>
+          <section aria-labelledby="tekst-utworu" className="mt-10 max-w-[62ch] border-t border-exm-line pt-8">
+            <h2 id="tekst-utworu" className="exm-h3">Tekst</h2>
+            {song.tekst?.trim()
+              ? <p className="mt-4 whitespace-pre-line font-exm-serif text-[19px] leading-[1.65] text-[#efe7d6]">{song.tekst.trim()}</p>
+              : <p className="mt-3 text-[15px] text-exm-muted">Tekst tego utworu nie został jeszcze dodany.</p>}
+          </section>
         </div>
       </article>
     </main>
