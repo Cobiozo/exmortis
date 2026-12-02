@@ -97,7 +97,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
               )}
               <Cover src={s.okladka} className="h-11 w-11 shrink-0 rounded-md" />
               <span className="min-w-0 flex-1">
-                <span className={`line-clamp-2 block break-words font-exm-serif text-[17px] leading-snug sm:truncate ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{s.tytul}</span>
+                <span className={`line-clamp-2 break-words sm:block font-exm-serif text-[17px] leading-snug sm:truncate ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{s.tytul}</span>
                 <span className="block truncate text-[12.5px] text-exm-muted">
                   {live && <span className="text-exm-gold">Teraz gra · </span>}{s.autor || "EXMORTIS"}
                   {showAlbum && alb && <span className="md:hidden"> · {alb.nazwa}</span>}
