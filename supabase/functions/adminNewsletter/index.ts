@@ -4,6 +4,7 @@ import { loadAppUrl, getSetting } from "../_shared/settings.ts";
 import { emailLayout } from "../_shared/emailLayout.ts";
 import { sendMail, campaignEmailHtml, requireMail, adminTo } from "../_shared/smtp.ts";
 import { safeEqual } from "../_shared/libraryAccess.ts";
+import { issueProductCode, fillCode, sampleCode } from "../_shared/productCode.ts";
 import { ensureSeriesTables, CAMPAIGN_AFTER_START, seriesState, seriesSaveLetter, seriesDeleteLetter, seriesMoveLetter, seriesSetActive, seriesTick } from "../_shared/newsletterSeries.ts";
 
 // Moduł newslettera: grupy odbiorców, kampanie i wysyłki przez SMTP.
@@ -41,13 +42,21 @@ async function sendBatch(base44, campaign, appUrl) {
   }
   const sentRows = [];
   const failures = [];
+  // Kampania o nowym produkcie (2.12.2026): osobisty kod dla każdej osoby w miejsce {{KOD}} / {{KOD_DO}}.
+  const pc = campaign.product_code && typeof campaign.product_code === "object" ? campaign.product_code : null;
   for (const s of batch) {
     try {
+      let content = String(campaign.content || "");
+      if (pc) {
+        const c = await issueProductCode(base44, id, pc, s.email);
+        if (!c) throw new Error("brak kodu");
+        content = fillCode(content, c.code, c.until);
+      }
       await sendMail(base44, {
         kind: "listy", ref: id,
         to: s.email,
         subject: campaign.subject,
-        html: campaignEmailHtml(String(campaign.content || ""), s.name || "",
+        html: campaignEmailHtml(content, s.name || "",
           s.unsub_token ? `${appUrl}/listy/wypis?t=${s.unsub_token}` : "",
           { cta_label: campaign.cta_label || "", cta_url: campaign.cta_url || "", buttons: campaign.buttons || null }),
         preheader: campaign.preheader || "",
@@ -181,6 +190,7 @@ async function ensureTables(base44) {
   // Nazwa serii bieżących listów (np. „Listopad 2026”) — tylko do porządkowania w panelu.
   await runSql(base44, `ALTER TABLE public.campaigns ADD COLUMN IF NOT EXISTS series_name text`);
   await runSql(base44, `ALTER TABLE public.campaigns ADD COLUMN IF NOT EXISTS skip_series boolean NOT NULL DEFAULT false`);
+  await runSql(base44, `ALTER TABLE public.campaigns ADD COLUMN IF NOT EXISTS product_code jsonb`);
   await ensureSeriesTables(base44);
 }
 
@@ -391,7 +401,8 @@ const handler = async function (req) {
       const { cta_label, cta_url, buttons } = ctaOf(body);
       const appUrl = await loadAppUrl(base44);
       const firma = await getSetting(base44, "firma").catch(() => null);
-      const html = emailLayout(campaignEmailHtml(String(body.content || ""), "Anna", "", { cta_label, cta_url, buttons }), {
+      const smp = sampleCode();
+      const html = emailLayout(campaignEmailHtml(fillCode(String(body.content || ""), smp.code, smp.until), "Anna", "", { cta_label, cta_url, buttons }), {
         firma, kind: "listy", preheader: String(body.preheader || ""), unsubUrl: `${appUrl}/listy/wypis?t=podglad`,
         appUrl,
       });
@@ -408,7 +419,7 @@ const handler = async function (req) {
       const appUrl = await loadAppUrl(base44);
       await sendMail(base44, {
         kind: "listy", to: me.email, subject: `[TEST] ${subject}`,
-        html: campaignEmailHtml(String(body.content || ""), me.full_name ? String(me.full_name).split(" ")[0] : "", "", { cta_label, cta_url, buttons }),
+        html: campaignEmailHtml(fillCode(String(body.content || ""), sampleCode().code, sampleCode().until), me.full_name ? String(me.full_name).split(" ")[0] : "", "", { cta_label, cta_url, buttons }),
         preheader: String(body.preheader || ""),
         headers: { "List-Unsubscribe": `<${appUrl}/listy/wypis?t=test>` },
       });
