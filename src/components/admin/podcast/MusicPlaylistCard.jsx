@@ -57,7 +57,7 @@ export default function MusicPlaylistCard({ p, songs, open = true, onToggle, onS
       <label className={lbl}><span>Opis (na stronie wydawnictwa i w podglądzie linku)</span>
         <textarea value={opis} onChange={(e) => setOpis(e.target.value)} onBlur={() => opis !== (p.opis || "") && onSave({ opis })} rows={3} placeholder="2–3 zdania o tym, czym jest to wydawnictwo" className={inp} />
       </label>
-      <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-2">
         <CoverField label="Okładka wydawnictwa (kwadrat)" value={p.okladka || ""} onChange={(url) => onSave({ okladka: url })} onError={setErr} />
         <div className="space-y-2">
           <label className={lbl}><span>Adres strony</span>
