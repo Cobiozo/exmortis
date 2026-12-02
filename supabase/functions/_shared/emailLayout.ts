@@ -74,6 +74,44 @@ export function cleanEmailHtml(html) {
   return s;
 }
 
+// Treść z edytora (Quill) → style w linii (2.12.2026). Edytor zapisuje krój, rozmiar, wyrównanie i wcięcia jako klasy
+// (ql-font-*, ql-size-*, ql-align-*, ql-indent-*), których poczta nie zna — dlatego zmiana czcionki „nie działała” w listach.
+// Do tego: listy punktowane Quill 2 (<ol><li data-list="bullet">) → <ul>, twórdre spacje między słowami (&nbsp;) → zwykłe,
+// bo blokowały zawijanie wierszy na telefonie, puste akapity → odstęp, akapity i listy z odstępami jak w reszcie korespondencji.
+const QL_FONT = { serif: BRAND.serif, "sans-serif": BRAND.sans, monospace: "'Courier New', Courier, monospace" };
+const QL_SIZE = { small: "13px", large: "20px", huge: "26px" };
+export function quillToEmail(html) {
+  let s = String(html || "");
+  s = s.replace(/<span class="ql-ui"[^>]*>\s*<\/span>/g, "");
+  s = s.replace(/<ol>((?:(?!<\/ol>)[\s\S])*?)<\/ol>/g, (m, inner) => {
+    const items = inner.match(/<li\b[^>]*>/g) || [];
+    const bullets = items.filter((t) => /data-list="bullet"/.test(t)).length;
+    return bullets && bullets === items.length ? `<ul>${inner}</ul>` : m;
+  });
+  s = s.replace(/<([a-z0-9]+)([^>]*?)\sclass="([^"]*\bql-[^"]*)"([^>]*)>/gi, (m, tag, a, cls, b) => {
+    const st = [];
+    for (const c of cls.split(/\s+/)) {
+      let x;
+      if ((x = c.match(/^ql-font-(.+)$/)) && QL_FONT[x[1]]) st.push(`font-family:${QL_FONT[x[1]]}`);
+      else if ((x = c.match(/^ql-size-(.+)$/)) && QL_SIZE[x[1]]) st.push(`font-size:${QL_SIZE[x[1]]};line-height:1.4`);
+      else if ((x = c.match(/^ql-align-(center|right|justify)$/))) st.push(`text-align:${x[1]}`);
+      else if ((x = c.match(/^ql-indent-(\d)$/))) st.push(`padding-left:${Number(x[1]) * 2}em`);
+    }
+    const rest = `${a}${b}`;
+    if (!st.length) return `<${tag}${rest}>`;
+    const has = rest.match(/\sstyle="([^"]*)"/);
+    return has ? `<${tag}${rest.replace(has[0], ` style="${has[1].replace(/;?\s*$/, ";")}${st.join(";")}"`)}>` : `<${tag}${rest} style="${st.join(";")}">`;
+  });
+  s = s.replace(/(\S)&nbsp;(?=\S)/g, "$1 ");
+  s = s.replace(/<p>(\s|<br\s*\/?>)*<\/p>/g, `<div style="height:12px;line-height:12px;font-size:1px;">&nbsp;</div>`);
+  s = s.replace(/<p>/g, `<p style="margin:0 0 16px;">`);
+  s = s.replace(/<(ul|ol)>/g, `<$1 style="margin:0 0 16px;padding-left:1.4em;">`);
+  s = s.replace(/<li\b([^>]*)>/g, (m, a) => (/style=/.test(a) ? m : `<li${a} style="margin:0 0 6px;">`));
+  s = s.replace(/<blockquote>/g, `<blockquote style="margin:0 0 16px;padding:4px 0 4px 16px;border-left:2px solid ${BRAND.gold};color:${BRAND.muted};font-style:italic;">`);
+  s = s.replace(/<h3>/g, `<h3 style="margin:24px 0 10px;font-family:${BRAND.serif};font-size:18px;line-height:1.3;font-weight:normal;color:#F5EFE1;">`);
+  return s;
+}
+
 export function normalizeBody(html) {
   let s = String(html || "");
   s = s.replace(/<p style="[^"]*">\s*EXMORTIS\s*<\/p>/g, "");
