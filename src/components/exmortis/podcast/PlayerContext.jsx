@@ -5,6 +5,11 @@ import { base44 } from "@/api/base44Client";
 import MiniPlayer from "./MiniPlayer";
 import useMediaSession from "./useMediaSession";
 import { kindOf, isMusic, saveState, loadState, clearState, verifyItem, podRate, savePodRate } from "./playerStore";
+import LibrarySync from "@/components/exmortis/glos/center/LibrarySync";
+
+// Moja biblioteka (etap 5): historia słuchania i miejsce w odcinku trafiają na konto (gdy ktoś jest zalogowany).
+const emitLib = (name, detail) => { try { window.dispatchEvent(new CustomEvent(name, { detail })); } catch { /* */ } };
+const progress = (el, now, done) => { const id = el?.dataset?.id; if (id && kindOf({ id, kind: el.dataset.kind }) === "podcast") emitLib("exm:progress", { kind: "podcast", id, pos: el.currentTime || 0, now, done }); };
 
 // Jeden odtwarzacz audio dla całej strony (podcast, muzyka, nagrania Obok) — jeden element <audio>,
 // zamontowany nad trasami, więc gra dalej między podstronami. Karty, strony odcinków i belka sterują tą samą instancją.
@@ -64,7 +69,7 @@ export function PodcastPlayerProvider({ children }) {
     setError(false); setRestored(false); setBuffering(true);
     pending.current = from || 0;
     el.defaultPlaybackRate = want(item);
-    el.src = item.audio; el.dataset.id = item.id;
+    el.src = item.audio; el.dataset.id = item.id; el.dataset.kind = kindOf(item);
   };
 
   const play = (item, from) => {
@@ -77,6 +82,7 @@ export function PodcastPlayerProvider({ children }) {
       // Licznik odtworzeń — tylko start nowego nagrania (wznowienie nie liczy się drugi raz).
       if (kindOf(item) === "podcast") { try { base44.functions.invoke("podcastPlay", { id: item.id }).catch(() => {}); } catch { /* */ } countPlay("pod", item.slug || item.tytul); }
       if (isMusic(item)) countPlay("muz", item.tytul);
+      if (isMusic(item) || kindOf(item) === "podcast") emitLib("exm:play-start", { kind: kindOf(item), id: item.id });
     } else if (cur.restored || cur.error) {
       load(item, from ?? cur.t);
     } else if (from != null) {
@@ -130,11 +136,12 @@ export function PodcastPlayerProvider({ children }) {
       if (sec % 5 === 0 && el.dataset.id) {
         try { localStorage.setItem(`pod_pos_${el.dataset.id}`, String(sec)); } catch { /* */ }
         persist();
+        progress(el, false, false);
       }
       try { if (el.duration) navigator.mediaSession?.setPositionState?.({ duration: el.duration, position: el.currentTime, playbackRate: el.playbackRate }); } catch { /* */ }
     };
     const onPlaying = () => { setPlaying(true); setBuffering(false); persist(); window.dispatchEvent(new Event("exm:audio-play")); };
-    const onPause = () => { setPlaying(false); persist(); };
+    const onPause = () => { setPlaying(false); persist(); if (!el.ended) progress(el, true, false); };
     const onWait = () => setBuffering(true);
     // Zbuforowany fragment (koniec zakresu, w którym jest bieżąca pozycja) — do wskaźnika na pasku belki.
     const onProgress = () => {
@@ -149,6 +156,7 @@ export function PodcastPlayerProvider({ children }) {
     };
     const onEnd = () => {
       localStorage.removeItem(`pod_pos_${el.dataset.id}`);
+      progress(el, true, true);
       // Odsłuchany odcinek (etap 4): znacznik w tej przeglądarce — lista odcinków pokazuje „Odsłuchany”.
       if (kindOf(R.current.ep) === "podcast") { try { localStorage.setItem(`pod_done_${el.dataset.id}`, "1"); } catch { /* */ } }
       // Powtarzanie utworu: ten sam od początku.
@@ -216,6 +224,7 @@ export function PodcastPlayerProvider({ children }) {
   return (
     <Ctx.Provider value={api}>
       {children}
+      <LibrarySync />
       {ep && !holds && !HIDE_ON.test(pathname) && <MiniPlayer />}
     </Ctx.Provider>
   );
