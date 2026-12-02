@@ -95,21 +95,23 @@ export default function GlosShell({ children }) {
                     {LIB.map(([k, label, Icon]) => {
                       const on = libTab === k;
                       return (
-                        <li key={label}>
+                        <React.Fragment key={label}>
+                        <li>
                           <Link to={k ? `/glos/biblioteka?widok=${k}` : "/glos/biblioteka"} aria-current={on ? "page" : undefined}
                             className={`flex min-h-[36px] items-center gap-3 rounded-[var(--exm-r-field)] px-3 text-[14px] ${on ? "bg-white/[0.06] text-exm-ivory" : "text-exm-muted hover:bg-white/[0.03] hover:text-exm-ivory"}`}>
                             <Icon className={`h-4 w-4 shrink-0 ${on ? "text-exm-gold" : ""}`} aria-hidden="true" /><span className="truncate">{label}</span>
                           </Link>
                         </li>
+                        {k === "playlisty" && myPls.map((r) => (
+                          <li key={r.ref}>
+                            <NavLink to={`/glos/biblioteka/playlista/${r.ref}`} className={({ isActive }) => `flex min-h-[32px] items-center rounded-[var(--exm-r-field)] pl-10 pr-3 text-[13.5px] ${isActive ? "bg-white/[0.06] text-exm-ivory" : "text-exm-muted hover:bg-white/[0.03] hover:text-exm-ivory"}`}>
+                              <span className="truncate">{r.dane.nazwa}</span>
+                            </NavLink>
+                          </li>
+                        ))}
+                        </React.Fragment>
                       );
                     })}
-                    {myPls.map((r) => (
-                      <li key={r.ref}>
-                        <NavLink to={`/glos/biblioteka/playlista/${r.ref}`} className={({ isActive }) => `flex min-h-[34px] items-center gap-3 rounded-[var(--exm-r-field)] pl-10 pr-3 text-[13.5px] ${isActive ? "bg-white/[0.06] text-exm-ivory" : "text-exm-text hover:bg-white/[0.03]"}`}>
-                          <span className="truncate">{r.dane.nazwa}</span>
-                        </NavLink>
-                      </li>
-                    ))}
                     <li>
                       <button type="button" onClick={() => openNewPlaylist()} className="flex min-h-[36px] w-full items-center gap-3 rounded-[var(--exm-r-field)] px-3 text-left text-[14px] text-exm-muted hover:bg-white/[0.03] hover:text-exm-ivory">
                         <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />Nowa playlista
