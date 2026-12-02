@@ -497,7 +497,12 @@ const DYN = [
   { re: /^\/spotkania\/([A-Za-z0-9-]{1,100})$/, kind: "spotkanie" },
   { re: /^\/glos\/([A-Za-z0-9-]{1,100})$/, kind: "odcinek" },
   { re: /^\/glos\/muzyka\/([a-z0-9-]{1,100})$/, kind: "utwor" },
+  { re: /^\/glos\/(?:album|kolekcja)\/([a-z0-9-]{1,100})$/, kind: "album" },
 ];
+// Adres wydawnictwa (2.12.2026) — ta sama reguła co albumSlug w src/components/exmortis/glos/musicUtils.js.
+const slugifyPl = (t) => String(t || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
+const RODZAJ_PL = { album: "Album", ep: "EP", singiel: "Singiel", kolekcja: "Kolekcja", tematyczna: "Kolekcja tematyczna" };
 // Adres utworu z tytułu — ta sama reguła co songSlug w src/components/exmortis/glos/musicUtils.js.
 const songSlug = (s) => String(s?.tytul || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
@@ -523,6 +528,21 @@ async function dynFetch(kind, slug) {
     const ep = (await r.json())?.[0]?.data;
     if (!ep || !["opublikowany", "zaplanowany"].includes(ep.status) || !(Date.parse(ep.publikacja) <= Date.now())) return null;
     return { t: `${ep.tytul} — Podcast exmortis${ep.numer != null ? ` #${ep.numer}` : ""}`, d: clip(ep.opis_krotki || ep.notatki || ep.tytul), img: ep.okladka || "", canon: `/glos/${slug}` };
+  }
+  if (kind === "album") {
+    // Tylko widoczne playlisty muzyczne (polityka bazy: publicznie wyłącznie widoczna = true).
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/exm_podcastplaylist?select=data&limit=200`, { headers, signal });
+    if (!r.ok) throw new Error(`album ${r.status}`);
+    const a = (await r.json()).map((x) => x?.data).filter(Boolean)
+      .find((x) => x.typ === "muzyka" && x.widoczna !== false && slugifyPl(x.slug || x.nazwa) === slug);
+    if (!a) return null;
+    const rodzaj = RODZAJ_PL[a.rodzaj] ? a.rodzaj : "kolekcja";
+    const n = (a.utwory || []).length;
+    return {
+      t: `${a.nazwa} — ${RODZAJ_PL[rodzaj]} | Muzyka exmortis`,
+      d: clip(a.opis || `${RODZAJ_PL[rodzaj]} EXMORTIS${a.rok ? ` (${a.rok})` : ""} — ${n} utw. Posłuchaj w bibliotece Głos.`),
+      img: a.okladka || "", canon: `/glos/${rodzaj === "tematyczna" ? "kolekcja" : "album"}/${slug}`,
+    };
   }
   if (kind === "utwor") {
     // Tylko opublikowane utwory z dostępnym źródłem; w podglądzie nigdy adres pliku audio.
