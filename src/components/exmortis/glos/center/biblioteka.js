@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 // Moja biblioteka (2.12.2026, Głos — etap 5): ulubione, zapisane, oceny, własne playlisty, historia i miejsce
 // w odcinkach i nagraniach — zapisane na koncie (funkcja glosBiblioteka, tylko własne wpisy). Gość nie zapisuje
 // niczego: każda akcja prosi o zalogowanie. Jeden wspólny magazyn dla całej strony (odtwarzacz też do niego pisze).
-let st = { email: null, status: "anon", rows: new Map(), ask: null };
+let st = { email: null, status: "anon", rows: new Map(), ask: null, note: "", newPl: null };
 const subs = new Set();
 const emit = () => { st = { ...st }; subs.forEach((f) => f()); };
 const key = (typ, ref) => `${typ}|${ref}`;
@@ -52,6 +52,12 @@ const ready = () => st.status === "ready";
 // Gość albo biblioteka jeszcze się nie wczytała: prośba o zalogowanie (okienko z przyciskami).
 export function askLogin(msg) { st.ask = msg || "Zaloguj się, aby zapisywać w swojej bibliotece."; emit(); }
 export function closeAsk() { st.ask = null; emit(); }
+// Krótki komunikat („Dodano do ulubionych”) — widoczny na każdej stronie, także w pełnym odtwarzaczu.
+let noteT = null;
+export function libNote(msg) { st.note = msg; emit(); clearTimeout(noteT); noteT = setTimeout(() => { st.note = ""; emit(); }, 3200); }
+// Okno „Nowa playlista” (opcjonalnie od razu z utworem).
+export function openNewPlaylist(songId) { if (guard("Zaloguj się, aby tworzyć własne playlisty.")) { st.newPl = { songId: songId || null }; emit(); } }
+export function closeNewPlaylist() { st.newPl = null; emit(); }
 function guard(msg) {
   if (!st.email) { askLogin(msg); return false; }
   return ready();
@@ -117,7 +123,7 @@ export const lib = {
 
 export function useBiblioteka() {
   const s = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => st);
-  return { ...lib, status: s.status, loggedIn: !!s.email, ask: s.ask, v: s };
+  return { ...lib, status: s.status, loggedIn: !!s.email, ask: s.ask, note: s.note, newPl: s.newPl, v: s };
 }
 
 // Historia i postęp — zdarzenia z odtwarzaczy (wspólny odtwarzacz audio i nagrania wieczorów).
