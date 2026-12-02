@@ -102,7 +102,7 @@ function EveningPlayer({ v, seek }) {
   const audio = usePodcastPlayer();
   const ref = useRef(null);
   const box = useRef(null);
-  const resumeAt = useRef(readPos(v.id) > 30 ? readPos(v.id) : null);
+  const resumeAt = useRef(seek ? seek.t : readPos(v.id) > 30 ? readPos(v.id) : null);
   const retried = useRef(false);
   const [src, setSrc] = useState(null);
   const [err, setErr] = useState("");
