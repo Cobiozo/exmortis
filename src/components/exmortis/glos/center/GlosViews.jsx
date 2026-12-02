@@ -4,7 +4,10 @@ import { Clock, Mic, Music, Play, Search, Shuffle, X } from "lucide-react";
 import { SPOTIFY_ARTIST } from "@/lib/spotify";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath } from "../musicUtils";
-import { useGlos } from "./glosData";
+import { popularSongs, useGlos, usePopular } from "./glosData";
+import { useBiblioteka } from "./biblioteka";
+import { forYou } from "./dlaCiebie";
+import { savedPos } from "@/components/exmortis/podcast/PlayerContext";
 import { useGlosNote } from "./GlosShell";
 import { AlbumCard, Cover, Empty, EpisodeRow, SectionHead, Skeleton, SongList, usePlayAlbum } from "./ui";
 import { EveningCard, NextEvening, useWieczory } from "./GlosWieczory";
@@ -32,10 +35,18 @@ export function GlosStart() {
   const playAlbum = usePlayAlbum();
   const playEp = usePlayEpisodes(data?.eps || []);
   const wiecz = useWieczory().data;
+  const note = useGlosNote();
+  const lib = useBiblioteka();
+  const popKeys = usePopular();
+  const popular = useMemo(() => popularSongs(data, popKeys), [data, popKeys]);
+  const shelves = useMemo(() => (lib.status === "ready" ? forYou(data, lib, popular) : []), [data, lib.v, popular]); // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <Failed />;
-  // Premiera: najnowsze wydawnictwo wg najnowszego utworu w nim.
+  // Premiera: wydawnictwo wyróżnione w panelu, a bez wyróżnienia — najnowsze wg najnowszego utworu w nim.
   const newest = (a) => a.songs.reduce((m, s) => (s.data_dodania > m ? s.data_dodania : m), "");
-  const prem = data ? [...data.albums].sort((a, b) => newest(b).localeCompare(newest(a)))[0] : null;
+  const prem = data ? (data.albums.find((a) => a.wyrozniona) || [...data.albums].sort((a, b) => newest(b).localeCompare(newest(a)))[0]) : null;
+  // Słuchaj dalej: odcinki zaczęte, a nie dokończone (pamięć przeglądarki, po zalogowaniu także z konta).
+  const isDone = (id) => { try { return localStorage.getItem(`pod_done_${id}`) === "1"; } catch { return false; } };
+  const resume = (data?.eps || []).filter((e) => e.audio && savedPos(e.id) > 15 && !isDone(e.id)).slice(0, 3);
   const premLive = prem && p?.playing && prem.songs.some((s) => s.id === p.ep?.id);
 
   return (
@@ -68,6 +79,38 @@ export function GlosStart() {
               </div>
             </div>
           </div>
+        </section>
+      )}
+
+      {resume.length > 0 && (
+        <section>
+          <SectionHead title="Słuchaj dalej" to="/glos/podcast" more="Cały podcast" />
+          <ul className="divide-y divide-exm-line">{resume.map((e) => <EpisodeRow key={e.id} e={e} onPlay={(x) => { p.setQueue?.(resume); p.play(x, savedPos(x.id)); }} />)}</ul>
+        </section>
+      )}
+
+      {shelves.length > 0 && (
+        <section>
+          <SectionHead title="Dla Ciebie" to="/glos/biblioteka" more="Moja biblioteka" />
+          <div className="space-y-8">
+            {shelves.map((sh) => (
+              <div key={sh.key}>
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h3 className="font-exm-serif text-[20px] text-exm-ivory">{sh.title}</h3>
+                  <p className="text-[13px] text-exm-muted">{sh.reason}</p>
+                </div>
+                <SongList songs={sh.songs} albumOf={data.albumOf} showAlbum={!sh.album} numbered={false} onNote={note} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {popular.length >= 3 && (
+        <section>
+          <SectionHead title="Najczęściej słuchane" to="/glos/muzyka?sort=popularne" />
+          <p className="-mt-2 mb-4 text-[13px] text-exm-muted">Ostatnie 60 dni na exmortis.pl</p>
+          <SongList songs={popular.slice(0, 5)} albumOf={data.albumOf} onNote={note} />
         </section>
       )}
 
@@ -108,7 +151,7 @@ export function GlosStart() {
 }
 
 const VIEWS = [["utwory", "Wszystkie utwory"], ["albumy", "Albumy"], ["single", "Single"], ["kolekcje", "Kolekcje"]];
-const SORTS = [["wydawnictwo", "Według wydawnictwa"], ["nowe", "Najnowsze"], ["az", "Alfabetycznie"]];
+const SORTS = [["wydawnictwo", "Według wydawnictwa"], ["popularne", "Najczęściej słuchane"], ["nowe", "Najnowsze"], ["az", "Alfabetycznie"]];
 
 export function GlosMuzyka() {
   const { data, error } = useGlos();
@@ -117,7 +160,12 @@ export function GlosMuzyka() {
   const [sp, setSp] = useSearchParams();
   const view = VIEWS.some(([k]) => k === sp.get("widok")) ? sp.get("widok") : "utwory";
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState(() => { try { return localStorage.getItem("exm_glos_sort") || "wydawnictwo"; } catch { return "wydawnictwo"; } });
+  const [sort, setSort] = useState(() => {
+    const u = sp.get("sort");
+    if (SORTS.some(([k]) => k === u)) return u;
+    try { const v = localStorage.getItem("exm_glos_sort"); return SORTS.some(([k]) => k === v) ? v : "wydawnictwo"; } catch { return "wydawnictwo"; }
+  });
+  const popKeys = usePopular();
   const pickSort = (v) => { setSort(v); try { localStorage.setItem("exm_glos_sort", v); } catch { /* bez pamięci */ } };
   const setView = (v) => { const n = new URLSearchParams(sp); if (v === "utwory") n.delete("widok"); else n.set("widok", v); setSp(n, { replace: true }); };
 
@@ -128,8 +176,12 @@ export function GlosMuzyka() {
     if (s) l = l.filter((x) => [x.tytul, x.opis, data.albumOf.get(x.id)?.nazwa].some((v) => v?.toLowerCase().includes(s)));
     if (sort === "nowe") l.sort((a, b) => String(b.data_dodania || "").localeCompare(String(a.data_dodania || "")));
     if (sort === "az") l.sort((a, b) => a.tytul.localeCompare(b.tytul, "pl"));
+    if (sort === "popularne") {
+      const rank = new Map(popularSongs(data, popKeys).map((x, i) => [x.id, i]));
+      l = l.map((x, i) => [x, rank.has(x.id) ? rank.get(x.id) : 1000 + i]).sort((a, b) => a[1] - b[1]).map(([x]) => x);
+    }
     return l;
-  }, [data, view, q, sort]);
+  }, [data, view, q, sort, popKeys]);
 
   const playAll = () => { const l = shuffled((data?.songs || []).filter(hasAudio)).map(songItem); if (!l.length) return; p.setQueue(l); p.play(l[0], 0); };
   const listView = view === "utwory" || view === "single";
