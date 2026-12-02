@@ -104,7 +104,7 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, classN
     const hour = 3600000;
     const prog = ms != null && ms < hour ? 1 - ms / hour : null;
     body = (
-      <div style={{ position: "absolute", inset: "90px 140px 80px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+      <div style={{ position: "absolute", inset: "80px 140px 150px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
         <Logo cfg={cfg} th={th} />
         <div style={{ marginTop: 56, fontSize: titleSize(w.tytul, 92) * k, lineHeight: 1.08, letterSpacing: "0.06em", textTransform: "uppercase", maxWidth: 1500, ...clamp2 }}>{w.tytul}</div>
         {pk.podtytul && w.podtytul && <div style={{ marginTop: 22, fontSize: 36 * k, fontStyle: "italic", color: th.muted, maxWidth: 1300, ...clamp2 }}>{w.podtytul}</div>}
@@ -123,7 +123,7 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, classN
     const ms = remainingMs(t, now);
     const prog = t?.duration ? 1 - (ms ?? 0) / t.duration : null;
     body = (
-      <div style={{ position: "absolute", inset: "90px 140px 80px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+      <div style={{ position: "absolute", inset: "80px 140px 150px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
         <Logo cfg={cfg} th={th} size={76} />
         {pk.nazwa && <div style={{ marginTop: 40, fontFamily: SANS, fontSize: 22 * k, letterSpacing: "0.34em", color: th.muted, textTransform: "uppercase", maxWidth: 1400, ...clamp2 }}>{w.tytul}</div>}
         <div style={{ marginTop: 22, fontSize: titleSize(c.tytul, 84) * k, lineHeight: 1.1, maxWidth: 1500, ...clamp2 }}>{c.tytul}</div>
