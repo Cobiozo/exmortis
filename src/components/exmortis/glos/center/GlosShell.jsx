@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { ChevronsLeft, ChevronsRight, Disc3, Home, Mic, Music, Search, Video } from "lucide-react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Check, ChevronsLeft, ChevronsRight, Disc3, Heart, History, Home, Library, ListMusic, Mic, Music, Plus, Search, Star, Video } from "lucide-react";
+import { openNewPlaylist, useBiblioteka } from "./biblioteka";
 import { albumPath } from "../musicUtils";
 import { useGlos } from "./glosData";
 import { Cover } from "./ui";
@@ -14,6 +15,15 @@ const NAV = [
   ["/glos/wieczory", "Wieczory", Video],
   ["/glos/albumy", "Albumy", Disc3],
   ["/glos/szukaj", "Szukaj", Search],
+  ["/glos/biblioteka", "Moja biblioteka", Library],
+];
+// Moja biblioteka (etap 5) — skróty w menu bocznym.
+const LIB = [
+  ["", "Ulubione", Heart],
+  ["playlisty", "Playlisty", ListMusic],
+  ["zapisane", "Zapisane", Check],
+  ["oceny", "Oceny", Star],
+  ["historia", "Historia", History],
 ];
 const COL_KEY = "exm_glos_menu_zwiniete";
 
@@ -21,8 +31,11 @@ const NoteCtx = createContext(() => {});
 export const useGlosNote = () => useContext(NoteCtx);
 
 export default function GlosShell({ children }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { data } = useGlos();
+  const lib = useBiblioteka();
+  const libTab = pathname === "/glos/biblioteka" ? new URLSearchParams(search).get("widok") || "" : null;
+  const myPls = lib.status === "ready" ? lib.list("playlista") : [];
   const [col, setCol] = useState(() => { try { return localStorage.getItem(COL_KEY) === "1"; } catch { return false; } });
   const toggle = () => setCol((c) => { try { localStorage.setItem(COL_KEY, c ? "0" : "1"); } catch { /* bez pamięci */ } return !c; });
   const [note, setNote] = useState("");
@@ -31,6 +44,7 @@ export default function GlosShell({ children }) {
   useEffect(() => () => clearTimeout(t.current), []);
 
   const isOn = (to, end) => (end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`))
+    || (to === "/glos/biblioteka" && pathname.startsWith("/glos/biblioteka/"))
     || (to === "/glos/albumy" && /^\/glos\/album\//.test(pathname)) || (to === "/glos/muzyka" && /^\/glos\/(muzyka|kolekcja)\//.test(pathname));
   const link = (cls) => ({ isActive }) => cls(isActive);
 
@@ -74,6 +88,36 @@ export default function GlosShell({ children }) {
                   ))}
                 </ul>
               </nav>
+              {!col && (
+                <nav aria-label="Moja biblioteka">
+                  <p className="px-3 pb-1 text-[11.5px] text-exm-muted">Moja biblioteka</p>
+                  <ul className="space-y-0.5">
+                    {LIB.map(([k, label, Icon]) => {
+                      const on = libTab === k;
+                      return (
+                        <li key={label}>
+                          <Link to={k ? `/glos/biblioteka?widok=${k}` : "/glos/biblioteka"} aria-current={on ? "page" : undefined}
+                            className={`flex min-h-[36px] items-center gap-3 rounded-[var(--exm-r-field)] px-3 text-[14px] ${on ? "bg-white/[0.06] text-exm-ivory" : "text-exm-muted hover:bg-white/[0.03] hover:text-exm-ivory"}`}>
+                            <Icon className={`h-4 w-4 shrink-0 ${on ? "text-exm-gold" : ""}`} aria-hidden="true" /><span className="truncate">{label}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                    {myPls.map((r) => (
+                      <li key={r.ref}>
+                        <NavLink to={`/glos/biblioteka/playlista/${r.ref}`} className={({ isActive }) => `flex min-h-[34px] items-center gap-3 rounded-[var(--exm-r-field)] pl-10 pr-3 text-[13.5px] ${isActive ? "bg-white/[0.06] text-exm-ivory" : "text-exm-text hover:bg-white/[0.03]"}`}>
+                          <span className="truncate">{r.dane.nazwa}</span>
+                        </NavLink>
+                      </li>
+                    ))}
+                    <li>
+                      <button type="button" onClick={() => openNewPlaylist()} className="flex min-h-[36px] w-full items-center gap-3 rounded-[var(--exm-r-field)] px-3 text-left text-[14px] text-exm-muted hover:bg-white/[0.03] hover:text-exm-ivory">
+                        <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />Nowa playlista
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
+              )}
               {!col && data?.albums?.length > 0 && (
                 <nav aria-label="Wydawnictwa">
                   <p className="px-3 pb-1 text-[11.5px] text-exm-muted">Wydawnictwa</p>
