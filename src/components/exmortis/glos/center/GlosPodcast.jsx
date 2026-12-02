@@ -7,6 +7,7 @@ import SubscribeLinks from "@/components/exmortis/podcast/SubscribeLinks";
 import { useGlos, datePl, minutes } from "./glosData";
 import { Cover, Empty, Skeleton } from "./ui";
 import { SaveButton } from "./libUi";
+import { useBiblioteka } from "./biblioteka";
 
 // Podcast w centrum Głosu (2.12.2026, etap 4): seria, kontynuacja słuchania, odcinki z postępem i oznaczeniem
 // odsłuchanych, sortowanie, filtry (stan słuchania, tematy). Postęp zapisuje odtwarzacz w tej przeglądarce,
@@ -22,6 +23,7 @@ export default function GlosPodcast() {
   const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) === "stare" ? "stare" : "nowe"; } catch { return "nowe"; } });
   const [state, setState] = useState("wszystkie");
   const [topic, setTopic] = useState("");
+  const { status: libStatus } = useBiblioteka(); // po wczytaniu konta odczyt postępu z innych urządzeń
   useEffect(() => { loadSettings().then(setSettings).catch(() => {}); syncPodcast(); }, []);
   const pickSort = (v) => { setSort(v); try { localStorage.setItem(SORT_KEY, v); } catch { /* */ } };
 
@@ -43,7 +45,7 @@ export default function GlosPodcast() {
     if (state === "trwa") l = l.filter((e) => savedPos(e.id) > 15 && !done(e.id));
     const at = (e) => Date.parse(e.publikacja || 0) || 0;
     return l.sort((a, b) => (sort === "stare" ? at(a) - at(b) : at(b) - at(a)));
-  }, [eps, topic, state, sort, p?.ep?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [eps, topic, state, sort, p?.ep?.id, libStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const playable = eps.filter((e) => e.audio);
   const play = (e, from) => {
