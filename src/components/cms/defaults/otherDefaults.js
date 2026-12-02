@@ -13,7 +13,8 @@ const mod = (id, modul) => ({ id, typ: "modul", widoczny: true, dane: { modul },
 // Etap 10 (18.11.2026): jedna sekcja z zakładkami Podcast / Muzyka zamiast dwóch długich modułów,
 // dyskretny pas „Wolisz czytać?” z kanałem WhatsApp, karta gościa i zwarte „dalej” z jednym przyciskiem.
 export const GLOS_BLOCKS = [
-  { id: "glos-hero", typ: "hero", widoczny: true, uklad: { ...bare }, dane: { wariant: "standard", etykieta: "GŁOS", linia1: "Głos", linia2: "EXMORTIS",
+  // 2.12.2026 (Głos — etap 2): baner GŁOS jest teraz w module centrum, duży nagłówek ukryty (można włączyć w panelu).
+  { id: "glos-hero", typ: "hero", widoczny: false, uklad: { ...bare }, dane: { wariant: "standard", etykieta: "GŁOS", linia1: "Głos", linia2: "EXMORTIS",
     lead: "Muzyka powrotu i podcasty o drodze tam i z powrotem. Słuchaj tam, gdzie jesteś.", przyciski: [], przyciemnienie: 60 } },
   mod("glos-zakladki", "glos_zakladki"),
   mod("glos-whatsapp", "whatsapp_glos"),
