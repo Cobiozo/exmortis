@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, Trash2, X } from "lucide-react";
-import { inp } from "./podAdmin";
+import { inp, lbl } from "./podAdmin";
+import CoverField from "./CoverField";
+import { RODZAJ, albumPath, rodzajOf, slugify } from "@/components/exmortis/glos/musicUtils";
 
 // Jedna playlista muzyczna: nazwa, opis, widoczność, utwory w kolejności (dodaj, przesuń, usuń).
 // Zwinięta (27.11.2026): sam nagłówek — nazwa, liczba utworów, widoczność; po rozwinięciu opis i utwory.
@@ -8,6 +10,11 @@ import { inp } from "./podAdmin";
 export default function MusicPlaylistCard({ p, songs, open = true, onToggle, onSave, onDelete, handle, canUp, canDown, onUp, onDown }) {
   const [nazwa, setNazwa] = useState(p.nazwa || "");
   const [opis, setOpis] = useState(p.opis || "");
+  const [rok, setRok] = useState(p.rok ? String(p.rok) : "");
+  const [slug, setSlug] = useState(p.slug || "");
+  const [err, setErr] = useState("");
+  const saveRok = () => { const n = parseInt(rok, 10); const v = n >= 1900 && n <= 2100 ? n : null; if (v !== (p.rok || null)) onSave({ rok: v }); if (!v) setRok(""); };
+  const saveSlug = () => { const v = slugify(slug); setSlug(v); if (v !== (p.slug || "")) onSave({ slug: v }); };
   const ids = p.utwory || [];
   const title = (id) => songs.find((s) => s.id === id)?.tytul || "(usunięty utwór)";
   const free = songs.filter((s) => !ids.includes(s.id));
@@ -37,7 +44,30 @@ export default function MusicPlaylistCard({ p, songs, open = true, onToggle, onS
         <button onClick={onDelete} aria-label="Usuń playlistę" className="text-foreground/40 hover:text-[#BC1E22]"><Trash2 className="h-4 w-4" /></button>
       </div>
       {open && (<>
-      <input value={opis} onChange={(e) => setOpis(e.target.value)} onBlur={() => opis !== (p.opis || "") && onSave({ opis })} placeholder="Krótki opis (opcjonalnie)" className={inp} />
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px]">
+        <label className={lbl}><span>Rodzaj (decyduje o stronie wydawnictwa w Głosie)</span>
+          <select value={rodzajOf(p)} onChange={(e) => onSave({ rodzaj: e.target.value })} className="bg-black border hairline px-3 py-2 text-sm w-full">
+            {Object.entries(RODZAJ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label className={lbl}><span>Rok wydania</span>
+          <input inputMode="numeric" value={rok} onChange={(e) => setRok(e.target.value.replace(/\D/g, "").slice(0, 4))} onBlur={saveRok} placeholder="np. 2026" className={inp} />
+        </label>
+      </div>
+      <label className={lbl}><span>Opis (na stronie wydawnictwa i w podglądzie linku)</span>
+        <textarea value={opis} onChange={(e) => setOpis(e.target.value)} onBlur={() => opis !== (p.opis || "") && onSave({ opis })} rows={3} placeholder="2–3 zdania o tym, czym jest to wydawnictwo" className={inp} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+        <CoverField label="Okładka wydawnictwa (kwadrat)" value={p.okladka || ""} onChange={(url) => onSave({ okladka: url })} onError={setErr} />
+        <div className="space-y-2">
+          <label className={lbl}><span>Adres strony</span>
+            <input value={slug} onChange={(e) => setSlug(e.target.value)} onBlur={saveSlug} placeholder={slugify(p.nazwa)} className={inp} />
+          </label>
+          <p className="text-xs text-foreground/50">Strona: <a href={albumPath(p)} target="_blank" rel="noreferrer" className="underline hover:gold-text">exmortis.pl{albumPath(p)}</a>{!p.widoczna && " (ukryta — strona niedostępna)"}</p>
+          {!p.okladka && <p className="text-xs text-foreground/50">Bez okładki strona pokaże okładkę pierwszego utworu z okładką.</p>}
+          {err && <p className="text-xs text-[#E24449]">{err}</p>}
+        </div>
+      </div>
       <ol className="space-y-1">
         {ids.map((id, i) => (
           <li key={id} className="flex items-center gap-2 border hairline px-2 py-1.5 text-xs bg-[#0A0A0B]">
