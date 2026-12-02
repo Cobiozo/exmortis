@@ -10,7 +10,8 @@ import AdminEditLink from "./AdminEditLink";
 import GlosSearch from "./GlosSearch";
 import MusicNowCard from "./MusicNowCard";
 import MusicRow from "./MusicRow";
-import { hasAudio, isPublic, songItem, ytId } from "./musicUtils";
+import { Link } from "react-router-dom";
+import { RODZAJ, albumPath, hasAudio, isPublic, rodzajOf, songItem, ytId } from "./musicUtils";
 
 const PLATFORMS = [
   { name: "Spotify", url: SPOTIFY_ARTIST },
@@ -180,6 +181,7 @@ export default function GlosMusicPanel() {
                 <GlosPlaylistNav pls={pls} sel={pl} onSel={setPl} total={list.length} countOf={(x) => (x.utwory || []).filter((id) => byIdAll.has(id)).length} />
               )}
               {plSel?.opis && <p className="text-[14px] leading-relaxed text-exm-muted">{plSel.opis}</p>}
+              {plSel && <Link to={albumPath(plSel)} className="btn-link text-[13px]">Strona: {RODZAJ[rodzajOf(plSel)].toLowerCase()} „{plSel.nazwa}” →</Link>}
               <GlosSearch id="glos-szukaj-utworow" label="Szukaj utworów" value={q} onChange={setQ} placeholder="Tytuł, autor albo opis" />
               {cats.length > 1 && (
                 <div className="flex flex-wrap gap-2">
