@@ -6,6 +6,7 @@ import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath, ytId } from "../musicUtils";
 import { datePl, fmt, minutes, plUtw } from "./glosData";
 import { FavButton, SaveButton, SongLibItems } from "./libUi";
+import { libNote } from "./biblioteka";
 
 // Wspólne elementy centrum Głosu (2.12.2026, etap 2). Okładki zawsze 1:1, wysokości stałe — bez skakania układu.
 
@@ -109,6 +110,14 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
                 {alb ? <Link to={albumPath(alb)} className="hover:text-exm-ivory">{alb.nazwa}</Link> : "Singiel"}
               </span>
             )}
+            <Link to={songPath(s)} aria-label={`Tekst: ${s.tytul}`} title="Tekst utworu"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3 sm:text-[12.5px] sm:inline-flex sm:items-center">
+              <FileText className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Tekst</span>
+            </Link>
+            <button type="button" onClick={() => share(songPath(s), `${s.tytul} — EXMORTIS`, onNote || libNote)} aria-label={`Udostępnij: ${s.tytul}`} title="Udostępnij utwór"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold sm:h-9 sm:w-9">
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+            </button>
             <FavButton id={s.id} title={s.tytul} className="hidden sm:grid" size="h-[18px] w-[18px]" />
             <span className="hidden w-12 shrink-0 text-right tabular-nums text-[13px] text-exm-muted sm:block">{s.dlugosc_s ? fmt(s.dlugosc_s) : ""}</span>
             <DropdownMenu>
@@ -124,7 +133,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => navigate(songPath(s))}><FileText className="mr-2 h-4 w-4" />Tekst i informacje</DropdownMenuItem>
                 {alb && <DropdownMenuItem onSelect={() => navigate(albumPath(alb))}><Disc3 className="mr-2 h-4 w-4" />Przejdź do: {alb.nazwa}</DropdownMenuItem>}
-                <DropdownMenuItem onSelect={() => share(songPath(s), `${s.tytul} — EXMORTIS`, onNote)}><Share2 className="mr-2 h-4 w-4" />Udostępnij</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => share(songPath(s), `${s.tytul} — EXMORTIS`, onNote || libNote)}><Share2 className="mr-2 h-4 w-4" />Udostępnij</DropdownMenuItem>
                 {ytId(s) && <DropdownMenuItem onSelect={() => window.open(s.youtube_url, "_blank", "noopener")}><Youtube className="mr-2 h-4 w-4" />Otwórz na YouTube</DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
