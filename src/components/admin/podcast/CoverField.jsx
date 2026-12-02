@@ -5,7 +5,7 @@ import { uploadImage } from "./podAdmin";
 
 // Okładka utworu (27.11.2026): podgląd, wgranie z urządzenia, miniatura z YouTube i usunięcie.
 // Kwadrat — tak okładka jest pokazywana na liście utworów i w odtwarzaczu na /glos.
-export default function CoverField({ value, youtubeUrl, onChange, onError }) {
+export default function CoverField({ value, youtubeUrl, onChange, onError, label = "Okładka utworu" }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
   const ytId = extractVideoId(youtubeUrl || "");
@@ -27,11 +27,11 @@ export default function CoverField({ value, youtubeUrl, onChange, onError }) {
 
   return (
     <div className="space-y-2">
-      <span className="block text-xs text-foreground/60">Okładka utworu</span>
+      <span className="block text-xs text-foreground/60">{label}</span>
       <div className="flex items-start gap-4">
         <div className="h-24 w-24 shrink-0 overflow-hidden rounded border hairline bg-[#161618]">
           {value ? (
-            <img src={value} alt="Okładka utworu" className="h-full w-full object-cover" />
+            <img src={value} alt={label} className="h-full w-full object-cover" />
           ) : (
             <span className="grid h-full w-full place-items-center"><Music className="h-6 w-6 gold-text" aria-hidden="true" /></span>
           )}
