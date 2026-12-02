@@ -51,18 +51,23 @@ export async function newProductCampaign(base44, productId: string, appUrl: stri
   const { percent, days } = NEW_PRODUCT_CODE;
   const url = `${appUrl}/skarbiec/${p.slug}`;
   const intro = p.subtitle || p.description || "";
+  const withCode = Number(p.price) > 0; // bezpłatny produkt — sama informacja, bez kodu
+  const codePart = withCode ? [
+    `<p>Jako subskrybent Listów powrotu otrzymujesz osobisty kod rabatowy <strong>−${percent}%</strong> na ten produkt:</p>`,
+    `<p style="font-family:monospace;font-size:22px;letter-spacing:3px;color:#C9A24A;">{{KOD}}</p>`,
+    `<p style="font-size:14px;color:#A3A3A6;">Kod jest jednorazowy, ważny do {{KOD_DO}} włącznie (${days} dni) i działa wyłącznie z Twoim adresem e-mail, na produkt „${esc(p.name)}”. Kod należy wpisać w kasie w polu „Kod rabatowy”.</p>`,
+  ] : [`<p>Materiał jest bezpłatny.</p>`];
   const content = [
     `<p>W Skarbcu exmortis pojawił się nowy materiał: <strong>${esc(p.name)}</strong>.</p>`,
     intro ? `<p>${esc(String(intro).slice(0, 600))}</p>` : "",
     p.img ? `<p><a href="${esc(url)}"><img src="${esc(p.img)}" alt="${esc(p.name)}" style="max-width:100%;height:auto;border:0;"></a></p>` : "",
-    `<p>Jako subskrybent Listów powrotu otrzymujesz osobisty kod rabatowy <strong>−${percent}%</strong> na ten produkt:</p>`,
-    `<p style="font-family:monospace;font-size:22px;letter-spacing:3px;color:#C9A24A;">{{KOD}}</p>`,
-    `<p style="font-size:14px;color:#A3A3A6;">Kod jest jednorazowy, ważny do {{KOD_DO}} włącznie (${days} dni) i działa wyłącznie z Twoim adresem e-mail, na produkt „${esc(p.name)}”. Kod należy wpisać w kasie w polu „Kod rabatowy”.</p>`,
+    ...codePart,
     `<p>Z wyrazami szacunku<br>Dawid</p>`,
   ].filter(Boolean).join("");
   return {
-    subject: `Nowość w Skarbcu: ${p.name} — ${percent}% dla Ciebie przez ${days} dni`,
-    preheader: `Osobisty kod −${percent}% na „${p.name}”, ważny ${days} dni.`,
+    withCode,
+    subject: withCode ? `Nowość w Skarbcu: ${p.name} — ${percent}% dla Ciebie przez ${days} dni` : `Nowość w Skarbcu: ${p.name}`,
+    preheader: withCode ? `Osobisty kod −${percent}% na „${p.name}”, ważny ${days} dni.` : `Nowy bezpłatny materiał: „${p.name}”.`,
     content, cta_label: "Zobacz produkt", cta_url: url, buttons: [{ label: "Zobacz produkt", url }],
   };
 }
