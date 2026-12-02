@@ -8,6 +8,7 @@ import { issueInvoice, pendingInvoices, loadFaktury } from "../_shared/invoices.
 import { onboardingTick } from "../_shared/onboarding.ts";
 import { dailySummary } from "../_shared/dailySummary.ts";
 import { sendMonthlyReport } from "../_shared/monthlyReport.ts";
+import { cleanupAutoCodes } from "../_shared/productCode.ts";
 import { importPodcastRss } from "../_shared/podcastRss.ts";
 import { refreshInstagramToken } from "../_shared/instagram.ts";
 import { powrotReminders } from "../_shared/powrotReminders.ts";
@@ -149,6 +150,16 @@ const handler = async function (req) {
         podsumowanie = true;
         waitUntil(dailySummary(base44).catch((e) => console.error("podsumowanie dnia", String(e?.message || e).slice(0, 200))));
       }
+    }
+
+    // Sprzątanie kodów (2.12.2026): raz na dobę o 3:00 — osobiste kody z automatów 7 dni po wygaśnięciu albo wykorzystaniu.
+    if (warsawHour() === 3 && minute < 5) {
+      const lockK = await runSql(base44, `INSERT INTO public.app_settings (key, value, updated_date)
+          VALUES ('kody_sprzatanie', jsonb_build_object('at', now()), now())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now()
+          WHERE public.app_settings.updated_date < now() - interval '20 hours'
+        RETURNING key`).catch(() => []);
+      if (lockK && lockK.length) waitUntil(cleanupAutoCodes(base44).then((n) => console.log("kody: usunięte", n)).catch((e) => console.error("kody sprzątanie", String(e?.message || e).slice(0, 200))));
     }
 
     // Raport miesięczny (28.11.2026): 1. dnia miesiąca o 8:00 czasu polskiego, jeden mail (blokada w app_settings na 20 dni).
