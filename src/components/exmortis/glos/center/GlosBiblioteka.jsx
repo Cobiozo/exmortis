@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Heart, History, ListMusic, Lock, Mic, Music, Pencil, Play, Plus, Shuffle, Star, Trash2, Video, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, Heart, History, ListMusic, Mic, Music, Pencil, Play, Plus, Shuffle, Star, Trash2, Video, X } from "lucide-react";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import { hasAudio, songItem, songPath } from "../musicUtils";
@@ -30,7 +30,6 @@ function Gate() {
         <Link to={`/register?returnTo=${back}`} className="btn-ghost">Załóż konto</Link>
       </div>
     }>
-      <Lock className="mx-auto mb-3 h-5 w-5 text-exm-gold" aria-hidden="true" />
       Ulubione utwory, własne playlisty, zapisane wydawnictwa i odcinki, prywatne oceny oraz miejsce, w którym skończysz słuchać — na Twoim koncie, na każdym urządzeniu. Słuchać można bez logowania.
     </Empty>
   );
