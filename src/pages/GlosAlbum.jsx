@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Music, Pause, Play, Shuffle, Volume2, Youtube } from "lucide-react";
+import { Music, Pause, Play, Shuffle, Volume2, Youtube } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
@@ -23,11 +23,11 @@ function NotFoundAlbum() {
     return () => m.remove();
   }, []);
   return (
-    <main className="container-exm py-[var(--exm-section-y)]">
+    <div>
       <h1 className="exm-h2">Nie znaleziono wydawnictwa</h1>
       <p className="mt-3 text-exm-muted">To wydawnictwo nie jest już dostępne albo link jest niepełny.</p>
-      <Link to="/glos#muzyka" className="btn-relic mt-6">Przejdź do biblioteki muzycznej</Link>
-    </main>
+      <Link to="/glos/albumy" className="btn-relic mt-6">Zobacz wszystkie wydawnictwa</Link>
+    </div>
   );
 }
 
@@ -64,7 +64,7 @@ export default function GlosAlbum() {
   useEffect(() => { if (album) document.title = `${album.nazwa} — ${RODZAJ[rodzajOf(album)]} | Głos exmortis`; }, [album]);
   usePageMeta({ canonical: canon, ogImage: cover || undefined });
 
-  if (data === undefined) return <div className="min-h-[60vh]" aria-hidden="true" />;
+  if (data === undefined) return <div className="min-h-[60vh] animate-pulse rounded-[var(--exm-r-card)] bg-exm-surface/50" aria-hidden="true" />;
   if (!data) return <NotFoundAlbum />;
 
   const { songs, others } = data;
@@ -93,8 +93,7 @@ export default function GlosAlbum() {
   };
 
   return (
-    <main className="container-exm py-[var(--exm-section-y)]">
-      <Link to="/glos#muzyka" className="btn-link mb-6"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Cała biblioteka muzyczna EXMORTIS</Link>
+    <div>
       <header className="grid items-end gap-6 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] md:gap-10">
         {cover ? <Image src={cover} alt={`Okładka: ${album.nazwa}`} className="aspect-square w-full max-w-[240px] rounded-[var(--exm-r-card)] bg-exm-surface-2 shadow-[0_18px_44px_rgba(0,0,0,.6)]" />
           : <span className="grid aspect-square w-full max-w-[240px] place-items-center rounded-[var(--exm-r-card)] bg-exm-surface-2"><Music className="h-10 w-10 text-exm-gold" aria-hidden="true" /></span>}
@@ -166,6 +165,6 @@ export default function GlosAlbum() {
           </ul>
         </section>
       )}
-    </main>
+    </div>
   );
 }
