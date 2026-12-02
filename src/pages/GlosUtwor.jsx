@@ -9,6 +9,7 @@ import GlosPlayer from "@/components/exmortis/glos/GlosPlayer";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { RODZAJ, albumPath, hasAudio, isPublic, rodzajOf, songItem, songPath, songSlug, ytId } from "@/components/exmortis/glos/musicUtils";
 import NotFoundUtwor from "@/components/exmortis/glos/NotFoundUtwor";
+import { FavButton, PlaylistMenu, Stars } from "@/components/exmortis/glos/center/libUi";
 
 // Strona jednego utworu (30.11.2026): /glos/muzyka/<slug> — adres do udostępniania. Bez autostartu.
 // Podgląd linku (okładka, tytuł, opis) podaje serwer strony; tu tytuł karty i adres kanoniczny.
@@ -58,6 +59,8 @@ export default function GlosUtwor() {
             <button type="button" className="btn-relic" onClick={audio ? listen : () => setStarted(true)}>
               {live ? <><Pause className="h-4 w-4" aria-hidden="true" /> Wstrzymaj</> : <><Play className="h-4 w-4" aria-hidden="true" /> Odtwórz</>}
             </button>
+            <FavButton id={song.id} title={song.tytul} className="border border-exm-line-strong" />
+            <PlaylistMenu songId={song.id} />
             <ShareButton path={songPath(song)} title={`${song.tytul} — ${song.autor || "EXMORTIS"}`} what="utwór" up={false} />
           </div>
         </div>
