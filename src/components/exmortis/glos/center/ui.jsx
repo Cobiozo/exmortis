@@ -1,0 +1,192 @@
+import React from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Disc3, ListEnd, ListPlus, Mic, MoreHorizontal, Music, Pause, Play, Share2, FileText, Volume2, Youtube } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
+import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath, ytId } from "../musicUtils";
+import { datePl, fmt, minutes, plUtw } from "./glosData";
+
+// Wspólne elementy centrum Głosu (2.12.2026, etap 2). Okładki zawsze 1:1, wysokości stałe — bez skakania układu.
+
+export function Cover({ src, alt = "", className = "", icon: Icon = Music }) {
+  return (
+    <span className={`relative block aspect-square overflow-hidden bg-exm-surface-2 ${className}`}>
+      {src ? <img src={src} alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        : <span className="absolute inset-0 grid place-items-center"><Icon className="h-1/4 w-1/4 max-h-10 max-w-10 text-exm-gold" aria-hidden="true" /></span>}
+    </span>
+  );
+}
+
+export function SectionHead({ title, to, more = "Wszystkie", as: H = "h2" }) {
+  return (
+    <div className="mb-4 flex items-baseline justify-between gap-4">
+      <H className="exm-h3">{title}</H>
+      {to && <Link to={to} className="shrink-0 text-[13px] text-exm-muted hover:text-exm-gold">{more}</Link>}
+    </div>
+  );
+}
+
+export function Empty({ title, children, action }) {
+  return (
+    <div className="mx-auto max-w-[480px] py-12 text-center">
+      <p className="exm-h3">{title}</p>
+      {children && <p className="mt-2 text-[15px] text-exm-muted">{children}</p>}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+export function Skeleton({ rows = 6 }) {
+  return (
+    <div aria-hidden="true" className="space-y-3">
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="h-14 animate-pulse rounded-[var(--exm-r-field)] bg-exm-surface" />)}
+    </div>
+  );
+}
+
+// Udostępnianie: systemowe okno (telefon) albo kopia linku.
+async function share(path, title, onDone) {
+  const url = `${window.location.origin}${path}`;
+  try {
+    if (navigator.share && window.matchMedia?.("(pointer: coarse)").matches) { await navigator.share({ title, url }); return; }
+    await navigator.clipboard.writeText(url);
+    onDone?.("Link skopiowany");
+  } catch { /* anulowane */ }
+}
+
+// Lista utworów: numer (po najechaniu — Odtwórz), okładka, tytuł, wydawnictwo, czas, menu „⋯”.
+// Kliknięcie gra od tego utworu w kolejności listy (utwory tylko z YouTube otwierają swoją stronę).
+export function SongList({ songs, albumOf, showAlbum = true, numbered = true, onNote }) {
+  const p = usePodcastPlayer();
+  const navigate = useNavigate();
+  const playable = songs.filter(hasAudio);
+  const liveId = p?.ep?.id;
+  const play = (s) => {
+    if (!hasAudio(s)) { navigate(songPath(s)); return; }
+    if (liveId === s.id) { p.toggle(); return; }
+    const q = playable.map(songItem);
+    p.setQueue(q);
+    p.play(q[playable.indexOf(s)], 0);
+  };
+  const enqueue = (s, next) => {
+    const it = songItem(s);
+    if (!p.ep) { p.setQueue([it]); p.play(it, 0); return; }
+    const q = (p.queue || []).filter((x) => String(x.id) !== String(s.id));
+    const at = q.findIndex((x) => String(x.id) === String(liveId));
+    if (next && at >= 0) q.splice(at + 1, 0, it); else q.push(it);
+    p.setQueue(q);
+    onNote?.(next ? `„${s.tytul}” zagra jako następny` : "Dodano do kolejki");
+  };
+
+  return (
+    <ol className="divide-y divide-exm-line overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface">
+      {songs.map((s, i) => {
+        const on = liveId === s.id;
+        const live = on && p.playing;
+        const audio = hasAudio(s);
+        const alb = albumOf?.get(s.id);
+        return (
+          <li key={s.id} className={`group flex min-h-[64px] items-center gap-3 pr-2 ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}>
+            <button type="button" onClick={() => play(s)} aria-current={on ? "true" : undefined}
+              aria-label={`${live ? "Wstrzymaj" : audio ? "Odtwórz" : "Otwórz stronę utworu (YouTube)"}: ${s.tytul}`}
+              className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left sm:pl-4">
+              {numbered && (
+                <span className={`hidden w-7 shrink-0 text-center technical text-[11px] sm:block ${on ? "text-exm-gold" : "text-exm-muted"}`}>
+                  {live ? <Volume2 className="mx-auto h-4 w-4" aria-hidden="true" />
+                    : <><span className="group-hover:hidden">{String(i + 1).padStart(2, "0")}</span>{audio ? <Play className="mx-auto hidden h-4 w-4 text-exm-ivory group-hover:block" aria-hidden="true" /> : <Youtube className="mx-auto hidden h-4 w-4 text-exm-ivory group-hover:block" aria-hidden="true" />}</>}
+                </span>
+              )}
+              <Cover src={s.okladka} className="h-11 w-11 shrink-0 rounded-md" />
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate font-exm-serif text-[17px] leading-snug ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{s.tytul}</span>
+                <span className="block truncate text-[12.5px] text-exm-muted">
+                  {live && <span className="text-exm-gold">Teraz gra · </span>}{s.autor || "EXMORTIS"}
+                  {showAlbum && alb && <span className="md:hidden"> · {alb.nazwa}</span>}
+                  {!audio && " · tylko YouTube"}
+                </span>
+              </span>
+            </button>
+            {showAlbum && (
+              <span className="hidden w-[28%] min-w-0 truncate text-[13.5px] text-exm-muted md:block">
+                {alb ? <Link to={albumPath(alb)} className="hover:text-exm-ivory">{alb.nazwa}</Link> : "Singiel"}
+              </span>
+            )}
+            <span className="hidden w-12 shrink-0 text-right tabular-nums text-[13px] text-exm-muted sm:block">{s.dlugosc_s ? fmt(s.dlugosc_s) : ""}</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger aria-label={`Więcej: ${s.tytul}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-exm-muted hover:bg-white/5 hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold">
+                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[220px]">
+                {audio && <DropdownMenuItem onSelect={() => enqueue(s, true)}><ListEnd className="mr-2 h-4 w-4" />Odtwórz jako następny</DropdownMenuItem>}
+                {audio && <DropdownMenuItem onSelect={() => enqueue(s, false)}><ListPlus className="mr-2 h-4 w-4" />Dodaj do kolejki</DropdownMenuItem>}
+                {audio && <DropdownMenuSeparator />}
+                <DropdownMenuItem onSelect={() => navigate(songPath(s))}><FileText className="mr-2 h-4 w-4" />Tekst i informacje</DropdownMenuItem>
+                {alb && <DropdownMenuItem onSelect={() => navigate(albumPath(alb))}><Disc3 className="mr-2 h-4 w-4" />Przejdź do: {alb.nazwa}</DropdownMenuItem>}
+                <DropdownMenuItem onSelect={() => share(songPath(s), `${s.tytul} — EXMORTIS`, onNote)}><Share2 className="mr-2 h-4 w-4" />Udostępnij</DropdownMenuItem>
+                {ytId(s) && <DropdownMenuItem onSelect={() => window.open(s.youtube_url, "_blank", "noopener")}><Youtube className="mr-2 h-4 w-4" />Otwórz na YouTube</DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// Szybkie odtwarzanie całego wydawnictwa (od pierwszego utworu z własnym audio).
+export function usePlayAlbum() {
+  const p = usePodcastPlayer();
+  return (a) => {
+    const list = a.songs.filter(hasAudio);
+    if (!list.length) return;
+    if (list.some((s) => s.id === p.ep?.id)) { p.toggle(); return; }
+    const q = list.map(songItem);
+    p.setQueue(q);
+    p.play(q[0], 0);
+  };
+}
+
+export function AlbumCard({ a, desc = false }) {
+  const playAlbum = usePlayAlbum();
+  const p = usePodcastPlayer();
+  const live = p?.playing && a.songs.some((s) => s.id === p.ep?.id);
+  const canPlay = a.songs.some(hasAudio);
+  return (
+    <div className="group min-w-0">
+      <div className="relative">
+        <Link to={albumPath(a)} aria-label={a.nazwa} className="block"><Cover src={a.cover} className="w-full rounded-[var(--exm-r-card)] shadow-[0_10px_28px_rgba(0,0,0,.55)]" icon={Disc3} /></Link>
+        {canPlay && (
+          <button type="button" onClick={() => playAlbum(a)} aria-label={`${live ? "Wstrzymaj" : "Odtwórz"}: ${a.nazwa}`}
+            className={`absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-exm-gold text-exm-bg shadow-lg transition ${live ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"}`}>
+            {live ? <Pause className="h-5 w-5" aria-hidden="true" /> : <Play className="ml-0.5 h-5 w-5" aria-hidden="true" />}
+          </button>
+        )}
+      </div>
+      <Link to={albumPath(a)} className="mt-3 block">
+        <span className="block truncate font-exm-serif text-[18px] text-exm-ivory group-hover:text-exm-gold">{a.nazwa}</span>
+        <span className="block truncate text-[12.5px] text-exm-muted">{[RODZAJ[rodzajOf(a)], a.rok, plUtw(a.songs.length)].filter(Boolean).join(" · ")}</span>
+        {desc && a.opis && <span className="mt-1 line-clamp-2 block text-[13px] leading-snug text-exm-muted">{a.opis}</span>}
+      </Link>
+    </div>
+  );
+}
+
+export function EpisodeRow({ e, onPlay }) {
+  const p = usePodcastPlayer();
+  const on = p?.ep?.id === e.id;
+  const live = on && p.playing;
+  return (
+    <li className={`flex items-center gap-3 py-3 ${on ? "" : ""}`}>
+      <Link to={`/glos/${e.slug}`} className="shrink-0" aria-hidden="true" tabIndex={-1}><Cover src={e.okladka} className="h-16 w-16 rounded-md" icon={Mic} /></Link>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[12.5px] text-exm-muted">Podcast Głos EXMORTIS · {datePl(e.publikacja)}{e.dlugosc_s ? ` · ${minutes(e.dlugosc_s)}` : ""}</p>
+        <Link to={`/glos/${e.slug}`} className={`block truncate font-exm-serif text-[18px] hover:text-exm-gold ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{e.tytul}</Link>
+      </div>
+      {e.audio ? (
+        <button type="button" onClick={() => (on ? p.toggle() : onPlay(e))} className="btn-ghost shrink-0 !px-4 !py-2 text-[13px]" aria-label={`${live ? "Wstrzymaj" : "Odtwórz"}: ${e.tytul}`}>
+          {live ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}<span className="hidden sm:inline">{live ? "Pauza" : "Odtwórz"}</span>
+        </button>
+      ) : <Link to={`/glos/${e.slug}`} className="btn-ghost shrink-0 !px-4 !py-2 text-[13px]">Posłuchaj</Link>}
+    </li>
+  );
+}
