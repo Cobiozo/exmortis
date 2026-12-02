@@ -104,6 +104,8 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
     spots: product?.spots || "",
     active: product ? product.active !== false : true,
     archiwum: product?.archiwum === true,
+    seria: product?.seria || "",
+    powiadom_nowosc: false,
   });
   const [detailInput, setDetailInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -404,6 +406,33 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
           />
           <span className="technical text-[10px] text-foreground/60">POKAŻ NA STRONIE GŁÓWNEJ</span>
         </label>
+      </div>
+
+      {/* Seria (2.12.2026): ta sama nazwa = jedna seria w Skarbcu (filtr serii i link na stronie produktu). */}
+      <div className="mb-8 max-w-md">
+        <label className={labelCls}>SERIA (OPCJONALNIE)</label>
+        <input value={form.seria} onChange={(e) => set("seria", e.target.value)} maxLength={80}
+          placeholder="np. Wracam jako…" list="exm-serie"
+          className="w-full bg-transparent border hairline px-4 py-3 focus:border-[#C9A24A] focus:outline-none" />
+        <datalist id="exm-serie">{[...new Set((catalog || []).map((p) => p.seria).filter(Boolean))].map((s) => <option key={s} value={s} />)}</datalist>
+        <p className="text-xs text-foreground/45 mt-2">Produkty z tą samą nazwą serii Skarbiec pokaże razem. Puste = bez serii.</p>
+      </div>
+
+      {/* Powiadomienie o nowym produkcie (2.12.2026): raz na produkt, do wszystkich aktywnych subskrybentów Listów. */}
+      <div className="mb-10 border hairline p-4 max-w-2xl">
+        {product?.powiadom_nowosc_at ? (
+          <p className="text-sm text-foreground/60">Powiadomienie o tym produkcie wysłano {new Date(product.powiadom_nowosc_at).toLocaleString("pl-PL")}.</p>
+        ) : (
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" checked={form.powiadom_nowosc} onChange={(e) => set("powiadom_nowosc", e.target.checked)} className="accent-[#C9A24A] w-4 h-4 mt-1" />
+            <span className="text-sm text-foreground/70 leading-relaxed">
+              <span className="technical text-[10px] gold-text block mb-1">POWIADOM SUBSKRYBENTÓW O NOWYM PRODUKCIE</span>
+              Po zapisaniu wszyscy aktywni subskrybenci Listów dostaną mail o tym produkcie z osobistym kodem −25% tylko na ten produkt,
+              ważnym 7 dni (przy bezpłatnym — sama informacja). Wysyłka rusza tylko, gdy produkt jest w sprzedaży; idzie raz na produkt,
+              w ciągu kilku minut, partiami. Kampania pojawi się w Newsletter → Kampanie.
+            </span>
+          </label>
+        )}
       </div>
 
       {/* ===== CENY ===== */}
