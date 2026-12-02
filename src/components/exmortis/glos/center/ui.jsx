@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath, ytId } from "../musicUtils";
 import { datePl, fmt, minutes, plUtw } from "./glosData";
+import { FavButton, SongLibItems } from "./libUi";
 
 // Wspólne elementy centrum Głosu (2.12.2026, etap 2). Okładki zawsze 1:1, wysokości stałe — bez skakania układu.
 
@@ -56,7 +57,8 @@ async function share(path, title, onDone) {
 
 // Lista utworów: numer (po najechaniu — Odtwórz), okładka, tytuł, wydawnictwo, czas, menu „⋯”.
 // Kliknięcie gra od tego utworu w kolejności listy (utwory tylko z YouTube otwierają swoją stronę).
-export function SongList({ songs, albumOf, showAlbum = true, numbered = true, onNote }) {
+// extraItems(s) — dodatkowe pozycje menu (np. „Usuń z tej playlisty” na stronie własnej playlisty).
+export function SongList({ songs, albumOf, showAlbum = true, numbered = true, onNote, extraItems }) {
   const p = usePodcastPlayer();
   const navigate = useNavigate();
   const playable = songs.filter(hasAudio);
@@ -107,6 +109,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
                 {alb ? <Link to={albumPath(alb)} className="hover:text-exm-ivory">{alb.nazwa}</Link> : "Singiel"}
               </span>
             )}
+            <FavButton id={s.id} title={s.tytul} className="hidden sm:grid" size="h-[18px] w-[18px]" />
             <span className="hidden w-12 shrink-0 text-right tabular-nums text-[13px] text-exm-muted sm:block">{s.dlugosc_s ? fmt(s.dlugosc_s) : ""}</span>
             <DropdownMenu>
               <DropdownMenuTrigger aria-label={`Więcej: ${s.tytul}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-exm-muted hover:bg-white/5 hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold">
@@ -116,6 +119,9 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
                 {audio && <DropdownMenuItem onSelect={() => enqueue(s, true)}><ListEnd className="mr-2 h-4 w-4" />Odtwórz jako następny</DropdownMenuItem>}
                 {audio && <DropdownMenuItem onSelect={() => enqueue(s, false)}><ListPlus className="mr-2 h-4 w-4" />Dodaj do kolejki</DropdownMenuItem>}
                 {audio && <DropdownMenuSeparator />}
+                <SongLibItems song={s} />
+                {extraItems?.(s)}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => navigate(songPath(s))}><FileText className="mr-2 h-4 w-4" />Tekst i informacje</DropdownMenuItem>
                 {alb && <DropdownMenuItem onSelect={() => navigate(albumPath(alb))}><Disc3 className="mr-2 h-4 w-4" />Przejdź do: {alb.nazwa}</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => share(songPath(s), `${s.tytul} — EXMORTIS`, onNote)}><Share2 className="mr-2 h-4 w-4" />Udostępnij</DropdownMenuItem>
