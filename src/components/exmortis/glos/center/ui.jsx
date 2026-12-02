@@ -85,7 +85,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
         const audio = hasAudio(s);
         const alb = albumOf?.get(s.id);
         return (
-          <li key={s.id} className={`group flex min-h-[64px] items-center gap-3 pr-2 ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}>
+          <li key={s.id} className={`group flex min-h-[64px] items-center gap-1.5 pr-1 sm:gap-3 sm:pr-2 ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}>
             <button type="button" onClick={() => play(s)} aria-current={on ? "true" : undefined}
               aria-label={`${live ? "Wstrzymaj" : audio ? "Odtwórz" : "Otwórz stronę utworu (YouTube)"}: ${s.tytul}`}
               className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left sm:pl-4">
@@ -97,7 +97,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
               )}
               <Cover src={s.okladka} className="h-11 w-11 shrink-0 rounded-md" />
               <span className="min-w-0 flex-1">
-                <span className={`block truncate font-exm-serif text-[17px] leading-snug ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{s.tytul}</span>
+                <span className={`line-clamp-2 block break-words font-exm-serif text-[17px] leading-snug sm:truncate ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{s.tytul}</span>
                 <span className="block truncate text-[12.5px] text-exm-muted">
                   {live && <span className="text-exm-gold">Teraz gra · </span>}{s.autor || "EXMORTIS"}
                   {showAlbum && alb && <span className="md:hidden"> · {alb.nazwa}</span>}
@@ -111,17 +111,17 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
               </span>
             )}
             <Link to={songPath(s)} aria-label={`Tekst: ${s.tytul}`} title="Tekst utworu"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3 sm:text-[12.5px] sm:inline-flex sm:items-center">
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3 sm:text-[12.5px] sm:inline-flex sm:items-center">
               <FileText className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Tekst</span>
             </Link>
             <button type="button" onClick={() => share(songPath(s), `${s.tytul} — EXMORTIS`, onNote || libNote)} aria-label={`Udostępnij: ${s.tytul}`} title="Udostępnij utwór"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold sm:h-9 sm:w-9">
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-exm-line-strong text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold">
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
             <FavButton id={s.id} title={s.tytul} className="hidden sm:grid" size="h-[18px] w-[18px]" />
             <span className="hidden w-12 shrink-0 text-right tabular-nums text-[13px] text-exm-muted sm:block">{s.dlugosc_s ? fmt(s.dlugosc_s) : ""}</span>
             <DropdownMenu>
-              <DropdownMenuTrigger aria-label={`Więcej: ${s.tytul}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-exm-muted hover:bg-white/5 hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold">
+              <DropdownMenuTrigger aria-label={`Więcej: ${s.tytul}`} className="grid h-11 w-9 shrink-0 sm:w-11 place-items-center rounded-full text-exm-muted hover:bg-white/5 hover:text-exm-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold">
                 <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-[220px]">
