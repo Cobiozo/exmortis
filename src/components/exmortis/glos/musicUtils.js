@@ -28,5 +28,5 @@ export const albumPath = (p) => `/glos/${rodzajOf(p) === "tematyczna" ? "kolekcj
 // Utwór jako pozycja wspólnego odtwarzacza.
 export const songItem = (s) => ({
   id: s.id, kind: "utwor", tytul: s.tytul, autor: s.autor || "EXMORTIS", audio: s.audio_url,
-  okladka: s.okladka || "", href: songPath(s), dlugosc_s: s.dlugosc_s || 0,
+  okladka: s.okladka || "", href: songPath(s), dlugosc_s: s.dlugosc_s || 0, youtube_url: s.youtube_url || "",
 });
