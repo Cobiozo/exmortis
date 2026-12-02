@@ -8,6 +8,7 @@ Disallow: /reset-password
 Disallow: /kasa
 Disallow: /rezerwacja/termin
 Disallow: /pobierz
+Disallow: /glos/biblioteka
 Disallow: /rezerwacja/zarzadzaj
 
 Sitemap: https://exmortis.pl/functions/sitemap

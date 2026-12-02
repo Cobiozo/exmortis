@@ -1,1 +1,0 @@
-import"./rolldown-runtime-XKyaHtl9.js";import{wr as e}from"./icons-tQs2IOQD.js";import{t}from"./jsx-runtime-COYq6iO-.js";import{t as n}from"./index-C5si6Bpo.js";e();var r=t();function i(){return(0,r.jsx)(n,{slug:`glos`})}export{i as default};
