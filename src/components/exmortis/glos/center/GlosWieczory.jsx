@@ -10,10 +10,11 @@ import { parseChapters } from "@/components/exmortis/podcast/podcastUtils";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { datePl, fmt, minutes } from "./glosData";
 import { Empty, Skeleton } from "./ui";
+import { SaveButton } from "./libUi";
 
 // Głos → Wieczory (2.12.2026, etap 4b): nagrania Wieczorów powrotu do nadrobienia i powrotu w to samo miejsce.
 // Lista jest publiczna, oglądanie — po zalogowaniu (decyzja Dawida). Miejsce w nagraniu zapamiętuje ta przeglądarka
-// (na koncie — etap 5). Źródło: Panel → Spotkania → nagranie spotkania + „Pokaż w Głosie”.
+// i (etap 5) konto osoby zalogowanej. Źródło: Panel → Spotkania → nagranie spotkania + „Pokaż w Głosie”.
 let cache = null;
 const loadWieczory = () => {
   if (!cache) cache = base44.functions.invoke("glosWieczory", { action: "list" }).then((r) => ({ items: Array.isArray(r?.data?.items) ? r.data.items : [], next: r?.data?.next || null })).catch((e) => { cache = null; throw e; });
@@ -25,6 +26,7 @@ export function useWieczory() {
   return st;
 }
 const POS = (id) => `wiecz_pos_${id}`;
+const libEvent = (name, detail) => { try { window.dispatchEvent(new CustomEvent(name, { detail })); } catch { /* */ } };
 const readPos = (id) => { try { return Number(localStorage.getItem(POS(id))) || 0; } catch { return 0; } };
 const lenOf = (v) => (v.duration_minutes || 60) * 60;
 const plTime = (iso) => new Date(iso).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
