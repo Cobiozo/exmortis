@@ -11,7 +11,7 @@ const canPersist = (x) => ["podcast", "utwor"].includes(kindOf(x));
 
 const slim = (x) => x && {
   id: x.id, kind: kindOf(x), tytul: x.tytul, audio: x.audio, okladka: x.okladka, slug: x.slug,
-  numer: x.numer, href: x.href, autor: x.autor, dlugosc_s: x.dlugosc_s,
+  numer: x.numer, href: x.href, autor: x.autor, dlugosc_s: x.dlugosc_s, youtube_url: x.youtube_url,
 };
 
 export function saveState(ep, queue, pos) {
