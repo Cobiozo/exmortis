@@ -134,6 +134,11 @@ export default function ProductsManager() {
           setEditing(null);
           // Premiera „wkrótce” → „dostępny”: funkcja wysyła maile w tle i mówi, ile osób obejmuje.
           if (data?.waitlist_auto > 0) setNotice(`Powiadamiam ${data.waitlist_auto} osób z listy oczekujących`);
+          // Powiadomienie o nowym produkcie (2.12.2026).
+          const nw = data?.nowosc?.notify;
+          if (nw === "wyslano") setNotice(`Powiadomienie o nowym produkcie wysyła się do ${data.nowosc.odbiorcy} subskrybentów (Newsletter → Kampanie)`);
+          else if (nw === "niedostepny") setNotice("Powiadomienie nie zostało wysłane: produkt nie jest w sprzedaży. Zaznacz je ponownie, gdy produkt będzie dostępny.");
+          else if (nw === "juz") setNotice("Powiadomienie o tym produkcie było już wysłane.");
           load();
         }}
         onCancel={() => setEditing(null)}
