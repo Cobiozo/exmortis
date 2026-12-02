@@ -69,13 +69,9 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
     p.play(q[playable.indexOf(s)], 0);
   };
   const enqueue = (s, next) => {
-    const it = songItem(s);
-    if (!p.ep) { p.setQueue([it]); p.play(it, 0); return; }
-    const q = (p.queue || []).filter((x) => String(x.id) !== String(s.id));
-    const at = q.findIndex((x) => String(x.id) === String(liveId));
-    if (next && at >= 0) q.splice(at + 1, 0, it); else q.push(it);
-    p.setQueue(q);
-    onNote?.(next ? `„${s.tytul}” zagra jako następny` : "Dodano do kolejki");
+    const had = !!p.ep;
+    p.enqueue(songItem(s), next);
+    if (had) onNote?.(next ? `„${s.tytul}” zagra jako następny` : "Dodano do kolejki");
   };
 
   return (
