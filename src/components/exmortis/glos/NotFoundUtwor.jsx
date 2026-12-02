@@ -13,7 +13,7 @@ export default function NotFoundUtwor() {
     <main className="container-exm py-[var(--exm-section-y)]">
       <h1 className="exm-h2">Nie znaleziono utworu</h1>
       <p className="mt-3 text-exm-muted">Ten utwór nie jest już dostępny albo link jest niepełny.</p>
-      <Link to="/glos#muzyka" className="btn-relic mt-6">Przejdź do biblioteki muzycznej</Link>
+      <Link to="/glos/muzyka" className="btn-relic mt-6">Przejdź do biblioteki muzycznej</Link>
     </main>
   );
 }

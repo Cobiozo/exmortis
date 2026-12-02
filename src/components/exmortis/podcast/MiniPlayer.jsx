@@ -26,7 +26,7 @@ export default function MiniPlayer() {
   }, []);
 
   const ep = p.ep;
-  const href = ep.href || (kindOf(ep) === "utwor" ? "/glos#muzyka" : `/glos/${ep.slug}`);
+  const href = ep.href || (kindOf(ep) === "utwor" ? "/glos/muzyka" : `/glos/${ep.slug}`);
   const icon = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-exm-ivory hover:text-exm-gold disabled:opacity-30";
   const label = p.error ? "Spróbuj ponownie" : p.restored ? "Wznów" : p.playing ? "Wstrzymaj" : "Odtwórz";
 

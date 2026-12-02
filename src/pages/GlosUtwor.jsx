@@ -43,7 +43,7 @@ export default function GlosUtwor() {
 
   return (
     <main className="container-exm py-[var(--exm-section-y)]">
-      <Link to="/glos#muzyka" className="btn-link mb-6"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Cała biblioteka muzyczna EXMORTIS</Link>
+      <Link to="/glos/muzyka" className="btn-link mb-6"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Cała biblioteka muzyczna EXMORTIS</Link>
       <article className="grid items-start gap-8 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         {audio || !started ? (
           song.okladka ? <Image src={song.okladka} alt={song.tytul} className="aspect-square w-full max-w-[320px] rounded-[var(--exm-r-card)] bg-exm-surface-2" />

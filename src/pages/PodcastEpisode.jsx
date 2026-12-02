@@ -42,7 +42,7 @@ export default function PodcastEpisode() {
   }, [ep]);
 
   if (ep === undefined) return <div className="min-h-screen pt-40 text-center text-foreground/55">Ładowanie…</div>;
-  if (!ep) return <div className="min-h-screen pt-40 text-center"><p className="relic-heading text-3xl mb-6">Nie ma takiego odcinka</p><Link to="/glos#podcast" className="btn-ghost">Wszystkie odcinki</Link></div>;
+  if (!ep) return <div className="min-h-screen pt-40 text-center"><p className="relic-heading text-3xl mb-6">Nie ma takiego odcinka</p><Link to="/glos/podcast" className="btn-ghost">Wszystkie odcinki</Link></div>;
 
   const chapters = parseChapters(ep.rozdzialy);
   const jump = (t) => (ep.audio ? p.play(ep, t) : null);
@@ -50,7 +50,7 @@ export default function PodcastEpisode() {
     <article className="bg-[#0A0A0B] pt-32 pb-24 px-5 md:px-10">
       <EpisodeSeo ep={ep} settings={settings} />
       <div className="mx-auto max-w-3xl space-y-10">
-        <Link to="/glos#podcast" className="technical text-[10px] text-foreground/55 hover:gold-text">← PODCAST EXMORTIS</Link>
+        <Link to="/glos/podcast" className="technical text-[10px] text-foreground/55 hover:gold-text">← PODCAST EXMORTIS</Link>
         <header className="grid sm:grid-cols-[200px_1fr] gap-8 items-end">
           <Image src={ep.okladka || settings?.okladka} alt={ep.tytul} className="aspect-square w-full max-w-[200px] bg-[#121212]" />
           <div>
