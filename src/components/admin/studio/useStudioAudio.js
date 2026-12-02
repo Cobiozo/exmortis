@@ -41,8 +41,9 @@ export default function useStudioAudio({ cfg, live, lib, unlocked }) {
   useEffect(() => {
     if (!live || !lib) return;
     const s = st.current;
-    if (live.screen === s.stage && live.seq === s.lastSeq) return;
+    if (live.screen === s.stage && live.seq === s.lastSeq && s.wasUnlocked === unlocked) return;
     s.lastSeq = live.seq;
+    s.wasUnlocked = unlocked;
     startStage(live.screen);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live?.screen, live?.seq, lib, unlocked]);
