@@ -15,6 +15,16 @@ export const songSlug = (s) => String(s?.tytul || "").toLowerCase().replace(/ł/
   .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
 export const songPath = (s) => `/glos/muzyka/${songSlug(s)}`;
 
+// Wydawnictwa (2.12.2026, Głos — etap 1): playlista muzyczna z rodzajem, rokiem, opisem i okładką ma własną stronę.
+// Album, EP, singiel i kolekcja → /glos/album/<adres>; kolekcja tematyczna → /glos/kolekcja/<adres>.
+// Adres: pole „slug” z panelu albo nazwa bez polskich znaków (ta sama reguła co utwory; server.js ma kopię).
+export const RODZAJ = { album: "Album", ep: "EP", singiel: "Singiel", kolekcja: "Kolekcja", tematyczna: "Kolekcja tematyczna" };
+export const rodzajOf = (p) => (RODZAJ[p?.rodzaj] ? p.rodzaj : "kolekcja");
+export const slugify = (t) => String(t || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
+export const albumSlug = (p) => slugify(p?.slug || p?.nazwa);
+export const albumPath = (p) => `/glos/${rodzajOf(p) === "tematyczna" ? "kolekcja" : "album"}/${albumSlug(p)}`;
+
 // Utwór jako pozycja wspólnego odtwarzacza.
 export const songItem = (s) => ({
   id: s.id, kind: "utwor", tytul: s.tytul, autor: s.autor || "EXMORTIS", audio: s.audio_url,
