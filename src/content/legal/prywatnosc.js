@@ -1,4 +1,4 @@
-// Polityka prywatności — 29.11.2026: PayPo jako odbiorca przy płatności odroczonej; obowiązuje od 14.12.2026 (po powiadomieniu).
+// Polityka prywatności — 29.11.2026: PayPo jako odbiorca przy płatności odroczonej; obowiązuje od 17.12.2026 (po powiadomieniu; przesunięte 2.12).
 // Wcześniej: wersja z 17.11.2026 (okresy przechowywania: kontakt 12 mies., wydarzenia 12 mies.; zabezpieczenia po audycie); wcześniej 16.11.2026 (zakup bez konta); wcześniej 9.11.2026 (opis zgodny z działaniem kodu; RODO art. 13; wymagania PayU 08.2026).
 // Dane firmy w nawiasach kwadratowych wstawia src/lib/firma.js z Ustawień → Dane firmy.
 export const PRYWATNOSC = {
@@ -74,7 +74,7 @@ export const PRYWATNOSC = {
       "Konto i usługi odpłatne są przeznaczone dla osób pełnoletnich. Jeśli dowiemy się, że przetwarzamy dane osoby poniżej 18. roku życia bez podstawy, usuniemy je.",
     ]},
     { id: "p12", title: "§12. Zmiany Polityki", body: [
-      "O istotnych zmianach informujemy na stronie i e-mailem posiadaczy Kont. Poprzednie wersje są dostępne na tej stronie w części „Poprzednie wersje”. Ta wersja obowiązuje od 14 grudnia 2026 r.",
+      "O istotnych zmianach informujemy na stronie i e-mailem posiadaczy Kont. Poprzednie wersje są dostępne na tej stronie w części „Poprzednie wersje”. Ta wersja obowiązuje od 17 grudnia 2026 r.",
     ]},
   ],
 };
