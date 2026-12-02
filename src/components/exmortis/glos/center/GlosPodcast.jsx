@@ -6,10 +6,11 @@ import { loadSettings, syncPodcast, TEMATY } from "@/components/exmortis/podcast
 import SubscribeLinks from "@/components/exmortis/podcast/SubscribeLinks";
 import { useGlos, datePl, minutes } from "./glosData";
 import { Cover, Empty, Skeleton } from "./ui";
+import { SaveButton } from "./libUi";
 
 // Podcast w centrum Głosu (2.12.2026, etap 4): seria, kontynuacja słuchania, odcinki z postępem i oznaczeniem
-// odsłuchanych, sortowanie, filtry (stan słuchania, tematy). Postęp zapisuje odtwarzacz w tej przeglądarce;
-// po etapie 5 (konto) będzie też na koncie i na wszystkich urządzeniach.
+// odsłuchanych, sortowanie, filtry (stan słuchania, tematy). Postęp zapisuje odtwarzacz w tej przeglądarce,
+// a od etapu 5 także na koncie osoby zalogowanej (wtedy widać go na każdym urządzeniu).
 const done = (id) => { try { return localStorage.getItem(`pod_done_${id}`) === "1"; } catch { return false; } };
 const plOdc = (n) => `${n} ${n === 1 ? "odcinek" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "odcinki" : "odcinków"}`;
 const SORT_KEY = "exm_podcast_sort";
@@ -138,7 +139,8 @@ export default function GlosPodcast() {
                       {e.opis_krotki && <p className="mt-1 line-clamp-2 text-[14px] text-exm-muted">{e.opis_krotki}</p>}
                       {resume && <span className="mt-2 block h-[3px] max-w-[260px] overflow-hidden rounded bg-white/10"><span className="block h-full bg-exm-gold" style={{ width: `${g.pct}%` }} /></span>}
                     </div>
-                    <div className="col-start-2 sm:col-start-auto">
+                    <div className="col-start-2 flex items-center gap-1 sm:col-start-auto">
+                      <SaveButton typ="odcinek" id={e.id} compact />
                       {e.audio ? (
                         <button type="button" onClick={() => play(e)} className={`${on ? "btn-relic" : "btn-ghost"} !px-4 !py-2 text-[13.5px]`} aria-label={`${live ? "Wstrzymaj" : resume ? "Wznów" : "Odtwórz"}: ${e.tytul}`}>
                           {live ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />} {live ? "Pauza" : resume ? `Wznów (zostało ${minutes(Math.max(0, g.dur - g.pos))})` : "Odtwórz"}
