@@ -35,7 +35,7 @@ export default function GlosShell({ children }) {
 
   return (
     <NoteCtx.Provider value={show}>
-      <div className="container-exm pb-[var(--exm-section-y)] pt-6 md:pt-8">
+      <div className="container-exm pb-[var(--exm-section-y)] pt-[calc(var(--exm-header-h)+20px)] md:pt-[calc(var(--exm-header-h)+32px)]">
         {/* Telefon i tablet: zakładki nad treścią */}
         <nav aria-label="Głos" className="-mx-[var(--exm-pad)] mb-6 overflow-x-auto px-[var(--exm-pad)] lg:hidden">
           <ul className="flex gap-2">
