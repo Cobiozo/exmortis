@@ -7,6 +7,7 @@ import { isPromoActive, priceOnRequest, zl } from "@/lib/productPrice";
 import { fixText } from "@/lib/typography";
 import ProductActions from "./ProductActions";
 import { sameText } from "./text";
+import { seriaHref } from "@/lib/seria";
 
 // Prawa kolumna karty produktu: etykieta typu, tytuł, podtytuł, opis, meta, cena i przycisk główny.
 // Pod przyciskiem informacja o dostarczeniu (z treści produktu) i o płatności PayU.
@@ -36,6 +37,11 @@ export default function ProductPurchase({ product, qty, setQty, onBuy, onAdd, ad
     <div className="flex min-w-0 flex-col">
       <p className="exm-eyebrow">{TYPES[product.product_type] || product.category}</p>
       <h1 className="exm-h1 mt-4 [overflow-wrap:break-word]">{product.name}</h1>
+      {product.seria && (
+        <Link to={seriaHref(product.seria)} className="mt-3 self-start text-[14px] text-exm-gold underline decoration-exm-gold-line underline-offset-4 hover:text-exm-gold-hover">
+          Z serii „{product.seria}” — zobacz całą serię →
+        </Link>
+      )}
 
       {product.subtitle && <p className="mt-4 text-[19px] leading-relaxed text-exm-muted">{fixText(product.subtitle)}</p>}
       {product.description && !sameText(product.description, product.subtitle) && (
