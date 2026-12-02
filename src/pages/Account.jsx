@@ -35,6 +35,11 @@ export default function Account() {
   const tab = new URLSearchParams(search).get("tab") || "start";
   const go = (k) => navigate(`/konto?tab=${k}`);
 
+  // 2.12.2026: zmiana zakładki zmienia tylko ?tab=, więc ScrollToTop jej nie łapał — na telefonie nowa treść otwierała się
+  // przewinięta na dół. Przy każdej zmianie zakładki (bez kotwicy #) przewijamy na górę.
+  const { hash } = useLocation();
+  useEffect(() => { if (!hash) window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, [tab, hash]);
+
   // Dawny adres zakładki Rozdroża prowadzi do jej trasy.
   useEffect(() => { if (tab === "rozdroza") navigate("/konto/rozdroza", { replace: true }); }, [tab, navigate]);
 
