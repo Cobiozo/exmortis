@@ -47,7 +47,7 @@ export const MODULES = {
   swiadectwa: ["Świadectwa", Testimonials],
   instagram: ["Instagram", InstagramFeed],
   kontakt_strona: ["Kontakt: dane i formularz", ContactPageForm],
-  glos_zakladki: ["Głos: zakładki Podcast i Muzyka", GlosLibrary],
+  glos_zakladki: ["Głos: centrum muzyki i podcastu", GlosLibrary],
   muzyka: ["Muzyka (utwory)", MusicSection],
   podcast: ["Podcast (odcinki)", PodcastSection],
   podcast_gosc: ["Zostań gościem podcastu", PodcastGuest],
