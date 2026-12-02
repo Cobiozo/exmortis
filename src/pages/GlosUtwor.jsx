@@ -63,6 +63,9 @@ export default function GlosUtwor() {
             <PlaylistMenu songId={song.id} />
             <ShareButton path={songPath(song)} title={`${song.tytul} — ${song.autor || "EXMORTIS"}`} what="utwór" up={false} />
           </div>
+          <div className="mt-4 flex items-center gap-2 text-[13px] text-exm-muted">
+            <Stars id={song.id} className="-ml-2" /><span>Twoja ocena — widzisz ją tylko Ty</span>
+          </div>
         </div>
       </article>
     </main>
