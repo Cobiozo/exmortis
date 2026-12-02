@@ -70,14 +70,14 @@ async function put(typ, ref, dane) {
   st.rows.set(k, { typ, ref, dane, at: Date.now() }); emit();
   try { await call({ action: "set", typ, ref, dane }); return true; } catch {
     if (prev) st.rows.set(k, prev); else st.rows.delete(k);
-    emit(); return false;
+    emit(); libNote("Nie udało się zapisać. Spróbuj ponownie."); return false;
   }
 }
 async function drop(typ, ref) {
   const k = key(typ, ref), prev = st.rows.get(k);
   if (!prev) return true;
   st.rows.delete(k); emit();
-  try { await call({ action: "del", typ, ref }); return true; } catch { st.rows.set(k, prev); emit(); return false; }
+  try { await call({ action: "del", typ, ref }); return true; } catch { st.rows.set(k, prev); emit(); libNote("Nie udało się usunąć. Spróbuj ponownie."); return false; }
 }
 
 const list = (typ) => [...st.rows.values()].filter((r) => r.typ === typ).sort((a, b) => b.at - a.at);
