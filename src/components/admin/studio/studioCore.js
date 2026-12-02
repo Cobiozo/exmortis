@@ -1,0 +1,162 @@
+// Studio spotkań (2.12.2026): wspólne dane panelu i ekranu prezentacyjnego.
+// Panel = pilot (nic nie odtwarza). Ekran = jedyne miejsce dźwięku. Synchronizacja: BroadcastChannel (to samo urządzenie)
+// + kopia ostatniego stanu w localStorage (ekran po odświeżeniu wraca do tego samego obrazu).
+
+export const CHANNEL = "exm-studio-v1";
+export const LIVE_KEY = "exm_studio_live_v1";
+export const DRAFT_KEY = "exm_studio_draft_v1";
+
+export const SCREENS = [
+  { key: "przed", label: "Przed spotkaniem" },
+  { key: "przerwa", label: "Przerwa" },
+  { key: "koniec", label: "Zakończenie" },
+];
+export const QUICK_MIN = [3, 5, 10, 15, 20, 30];
+
+export const THEMES = {
+  obsidian: {
+    label: "Obsidian", note: "czerń i złoto, minimalizm",
+    bg: "radial-gradient(120% 90% at 50% 38%, #17140d 0%, #0b0b0c 46%, #050505 100%)",
+    glow: "radial-gradient(42% 36% at 50% 30%, rgba(201,162,74,.16), transparent 70%)",
+    accent: "#C9A24A", text: "#F5EFE1", muted: "rgba(245,239,225,.62)", line: "rgba(201,162,74,.38)",
+  },
+  limen: {
+    label: "Limen", note: "światło i przejście",
+    bg: "linear-gradient(180deg, #050505 0%, #0b0a08 40%, #15110a 100%)",
+    glow: "radial-gradient(18% 70% at 50% 0%, rgba(245,225,170,.22), transparent 72%), radial-gradient(60% 30% at 50% 100%, rgba(201,162,74,.12), transparent 70%)",
+    accent: "#E2C27A", text: "#F7F1E3", muted: "rgba(247,241,227,.64)", line: "rgba(226,194,122,.42)",
+  },
+  silentium: {
+    label: "Silentium", note: "spokój i refleksja",
+    bg: "radial-gradient(110% 100% at 50% 60%, #12161a 0%, #0a0c0e 55%, #060707 100%)",
+    glow: "radial-gradient(50% 40% at 50% 45%, rgba(180,190,200,.08), transparent 70%)",
+    accent: "#B9A57A", text: "#ECE8DF", muted: "rgba(236,232,223,.58)", line: "rgba(185,165,122,.32)",
+  },
+  aureum: {
+    label: "Aureum", note: "monumentalny, bordo i złoto",
+    bg: "radial-gradient(120% 100% at 50% 20%, #2a0f10 0%, #140707 45%, #070404 100%)",
+    glow: "radial-gradient(55% 45% at 50% 28%, rgba(201,162,74,.22), transparent 70%)",
+    accent: "#D4AF5A", text: "#F8F0DE", muted: "rgba(248,240,222,.66)", line: "rgba(212,175,90,.48)",
+  },
+};
+
+const nextThursday = () => {
+  const d = new Date();
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(d);
+};
+
+export const defaultConfig = () => ({
+  nazwa: "Nowa konfiguracja",
+  wydarzenie: { tytul: "Wieczór powrotu", podtytul: "", data: nextThursday(), godzina: "20:00", prowadzacy: "Dawid", adres: "EXMORTIS.PL" },
+  przed: {
+    komunikat: "Rozpoczynamy za", po: "Rozpoczynamy", cytat: "Wracam z siebie. Uczę wracać.", tekst: "",
+    pokaz: { podtytul: true, data: true, cytat: true, adres: true, muzyka: true, pasek: true, prowadzacy: false, tekst: false },
+  },
+  przerwa: {
+    tytul: "Chwila dla siebie", komunikat: "Wracamy za", po: "Wracamy", tekst: "Zaparz herbatę. Odpocznij. Za chwilę wracamy.", minuty: 10,
+    pokaz: { tekst: true, muzyka: true, pasek: true, nazwa: true },
+  },
+  koniec: {
+    naglowek: "Dziękuję za wspólny czas", tekst: "Nie wszystko, co ważne, kończy się wraz z ostatnim słowem.\nZostań jeszcze przez chwilę z muzyką EXMORTIS.",
+    uklad: "kinowy", qr_url: "https://exmortis.pl/glos", qr_opis: "Muzyka EXMORTIS",
+    pokaz: { qr: true, opis_utworu: true, adres: true, nazwa: true },
+  },
+  wyglad: { motyw: "obsidian", tlo: "", przyciemnienie: 65, skala_tekstu: 1, skala_logo: 1, logo: "" },
+  muzyka: {
+    przed: { tryb: "playlista", playlista: "", utwory: [], plik: null, losowo: false, zapetl: true },
+    przerwa: { tryb: "playlista", playlista: "", utwory: [], plik: null, losowo: true, zapetl: true },
+    koniec: { tryb: "utwory", playlista: "", utwory: [], plik: null, losowo: false, zapetl: false },
+    wycisz_s: 10, wejscie_s: 3,
+  },
+});
+
+// Głębokie połączenie z domyślną konfiguracją — starsze zapisy dostają nowe pola.
+export function mergeConfig(c) {
+  const d = defaultConfig();
+  const deep = (a, b) => {
+    if (Array.isArray(a) || typeof a !== "object" || a === null) return b === undefined ? a : b;
+    const out = { ...a };
+    for (const k of Object.keys(b || {})) out[k] = k in a ? deep(a[k], b[k]) : b[k];
+    return out;
+  };
+  return deep(d, c || {});
+}
+
+// Licznik: target (ms epoki) albo paused (pozostałe ms przy pauzie).
+export const remainingMs = (t, now = Date.now()) => {
+  if (!t) return null;
+  if (t.paused != null) return Math.max(0, t.paused);
+  if (t.target == null) return null;
+  return Math.max(0, t.target - now);
+};
+
+export function eventTarget(w) {
+  if (!w?.data || !w?.godzina) return null;
+  // Czas polski niezależnie od strefy komputera.
+  const [y, m, d] = w.data.split("-").map(Number);
+  const [hh, mm] = w.godzina.split(":").map(Number);
+  if (!y || !m || !d || Number.isNaN(hh)) return null;
+  const guess = Date.UTC(y, m - 1, d, hh, mm || 0);
+  const off = (ms) => {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Warsaw", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(ms)).reduce((a, x) => ({ ...a, [x.type]: x.value }), {});
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - ms;
+  };
+  return guess - off(guess);
+}
+
+// Format licznika: bez zbędnych jednostek, cyfry o stałej szerokości.
+export function clock(ms) {
+  if (ms == null) return { main: "--:--", days: 0 };
+  const s = Math.ceil(ms / 1000);
+  const days = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const p = (n) => String(n).padStart(2, "0");
+  return { main: h > 0 || days > 0 ? `${p(h)}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`, days };
+}
+
+export const plDateLong = (w) => {
+  const t = eventTarget(w);
+  if (!t) return "";
+  const d = new Date(t);
+  const day = d.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" });
+  return `${day}  |  ${w.godzina}`;
+};
+
+export const defaultLive = (cfg) => ({
+  screen: "przed",
+  blank: false,
+  timers: {
+    przed: { target: eventTarget(cfg?.wydarzenie), paused: null },
+    przerwa: { target: null, paused: (Number(cfg?.przerwa?.minuty) || 10) * 60000, duration: (Number(cfg?.przerwa?.minuty) || 10) * 60000 },
+  },
+  volume: 0.8,
+  muted: false,
+  seq: 0,
+});
+
+export const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+export const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bez pamięci */ } };
+
+export function openChannel(onMsg) {
+  let ch = null;
+  try { ch = new BroadcastChannel(CHANNEL); ch.onmessage = (e) => onMsg?.(e.data); } catch { /* starsza przeglądarka */ }
+  return { post: (m) => { try { ch?.postMessage(m); } catch { /* zamknięty */ } }, close: () => { try { ch?.close(); } catch { /* */ } } };
+}
+
+// Lista utworów do odtworzenia dla etapu (tylko własne pliki audio — utwory „tylko YouTube” się nie nadają).
+export function queueFor(stageMusic, lib) {
+  const m = stageMusic || {};
+  const songs = lib?.songs || [];
+  const byId = new Map(songs.map((s) => [s.id, s]));
+  let q = [];
+  if (m.tryb === "brak") return [];
+  if (m.tryb === "plik" && m.plik?.url) q = [{ id: `plik:${m.plik.url}`, tytul: m.plik.tytul || "Własne nagranie", autor: "EXMORTIS", audio_url: m.plik.url, okladka: m.plik.okladka || "" }];
+  else if (m.tryb === "playlista") {
+    const pl = (lib?.playlists || []).find((p) => p.id === m.playlista) || null;
+    q = pl ? (pl.utwory || []).map((id) => byId.get(id)).filter(Boolean) : songs;
+  } else q = (m.utwory || []).map((id) => byId.get(id)).filter(Boolean);
+  q = q.filter((s) => /^https?:\/\//i.test(String(s.audio_url || "")));
+  if (m.losowo) q = [...q].sort(() => Math.random() - 0.5);
+  return q;
+}
