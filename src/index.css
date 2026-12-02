@@ -330,11 +330,11 @@
 .rich-admin .ql-container.ql-snow { border: 1px solid #3D3D3F; border-top: none; border-radius: 0 0 2px 2px; }
 .rich-admin .ql-editor { min-height: 240px; color: #E2E2E2; font-family: var(--font-body); }
 /* Listy (2.12.2026): edytor wygląda jak list w skrzynce — Georgia 16 px, interlinia 1.7, nagłówki bez wersalików. */
-.rich-email .ql-editor { font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.7; color: #E8E6E1; max-width: 600px; }
-.rich-email .ql-editor p { margin: 0 0 16px; }
-.rich-email .ql-editor h2, .rich-email .ql-editor h3 { font-family: Georgia, "Times New Roman", serif; text-transform: none; letter-spacing: 0; font-weight: normal; color: #F5EFE1; }
-.rich-email .ql-editor h2 { font-size: 21px; } .rich-email .ql-editor h3 { font-size: 18px; }
-.rich-email .ql-editor blockquote { border-left: 2px solid #C9A24A; color: #A3A3A6; font-style: italic; }
+.rich-admin.rich-email .ql-editor { font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.7; color: #E8E6E1; max-width: 600px; }
+.rich-admin.rich-email .ql-editor p { margin: 0 0 16px; }
+.rich-admin.rich-email .ql-editor h2, .rich-admin.rich-email .ql-editor h3 { font-family: Georgia, "Times New Roman", serif; text-transform: none; letter-spacing: 0; font-weight: normal; color: #F5EFE1; }
+.rich-admin.rich-email .ql-editor h2 { font-size: 21px; } .rich-admin.rich-email .ql-editor h3 { font-size: 18px; }
+.rich-admin.rich-email .ql-editor blockquote { border-left: 2px solid #C9A24A; color: #A3A3A6; font-style: italic; }
 .rich-admin .ql-editor.ql-blank::before { color: rgba(226, 226, 226, 0.35); font-style: normal; }
 .rich-admin .ql-snow .ql-tooltip { background: #0F0F10; border: 1px solid #3D3D3F; color: #E2E2E2; }
 
