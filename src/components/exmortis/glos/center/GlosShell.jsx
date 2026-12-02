@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { ChevronsLeft, ChevronsRight, Disc3, Home, Mic, Music, Search } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, Disc3, Home, Mic, Music, Search, Video } from "lucide-react";
 import { albumPath } from "../musicUtils";
 import { useGlos } from "./glosData";
 import { Cover } from "./ui";
@@ -11,6 +11,7 @@ const NAV = [
   ["/glos", "Strona główna", Home, true],
   ["/glos/muzyka", "Muzyka", Music],
   ["/glos/podcast", "Podcasty", Mic],
+  ["/glos/wieczory", "Wieczory", Video],
   ["/glos/albumy", "Albumy", Disc3],
   ["/glos/szukaj", "Szukaj", Search],
 ];

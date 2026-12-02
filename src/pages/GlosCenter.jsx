@@ -3,6 +3,7 @@ import GlosShell from "@/components/exmortis/glos/center/GlosShell";
 import { GlosAlbumy, GlosMuzyka, GlosSzukaj } from "@/components/exmortis/glos/center/GlosViews";
 import GlosPodcast from "@/components/exmortis/glos/center/GlosPodcast";
 import GlosAlbum from "@/pages/GlosAlbum";
+import { GlosWieczor, GlosWieczoryList } from "@/components/exmortis/glos/center/GlosWieczory";
 
 // Podstrony centrum Głosu (2.12.2026, etap 2): /glos/muzyka, /glos/albumy, /glos/podcast, /glos/szukaj
 // oraz strony wydawnictw — wszystkie we wspólnym układzie z menu Głosu. Strona /glos to nadal strona CMS
@@ -13,6 +14,8 @@ const VIEWS = {
   szukaj: GlosSzukaj,
   album: GlosAlbum,
   podcast: GlosPodcast,
+  wieczory: GlosWieczoryList,
+  wieczor: GlosWieczor,
 };
 
 export default function GlosCenter({ view }) {

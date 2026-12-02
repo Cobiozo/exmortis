@@ -161,6 +161,8 @@ const AuthenticatedApp = () => {
           <Route path="/glos/albumy" element={<GlosCenter view="albumy" />} />
           <Route path="/glos/podcast" element={<GlosCenter view="podcast" />} />
           <Route path="/glos/szukaj" element={<GlosCenter view="szukaj" />} />
+          <Route path="/glos/wieczory" element={<GlosCenter view="wieczory" />} />
+          <Route path="/glos/wieczory/:slug" element={<GlosCenter view="wieczor" />} />
           <Route path="/glos/:slug" element={<CmsRoutePage slug="_odcinek" />} />
           <Route path="/test" element={<TestPage />} />
           <Route path="/spotkania" element={<Events />} />
