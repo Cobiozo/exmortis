@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath, ytId } from "../musicUtils";
 import { datePl, fmt, minutes, plUtw } from "./glosData";
-import { FavButton, SongLibItems } from "./libUi";
+import { FavButton, SaveButton, SongLibItems } from "./libUi";
 
 // Wspólne elementy centrum Głosu (2.12.2026, etap 2). Okładki zawsze 1:1, wysokości stałe — bez skakania układu.
 
@@ -184,6 +184,7 @@ export function EpisodeRow({ e, onPlay }) {
         <p className="truncate text-[12.5px] text-exm-muted">Podcast Głos EXMORTIS · {datePl(e.publikacja)}{e.dlugosc_s ? ` · ${minutes(e.dlugosc_s)}` : ""}</p>
         <Link to={`/glos/${e.slug}`} className={`block truncate font-exm-serif text-[18px] hover:text-exm-gold ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{e.tytul}</Link>
       </div>
+      <SaveButton typ="odcinek" id={e.id} compact />
       {e.audio ? (
         <button type="button" onClick={() => (on ? p.toggle() : onPlay(e))} className="btn-ghost shrink-0 !px-4 !py-2 text-[13px]" aria-label={`${live ? "Wstrzymaj" : "Odtwórz"}: ${e.tytul}`}>
           {live ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}<span className="hidden sm:inline">{live ? "Pauza" : "Odtwórz"}</span>
