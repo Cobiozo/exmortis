@@ -7,6 +7,29 @@ import { requireMail } from "../_shared/smtp.ts";
 import { ensureWaitlistCols, notifyBatch, waitlistPending, notifyAll } from "../_shared/waitlist.ts";
 import { clearSnap } from "../_shared/snapshot.ts";
 import { productSeats } from "../_shared/seats.ts";
+import { newProductCampaign, NEW_PRODUCT_CODE } from "../_shared/productCode.ts";
+import { loadAppUrl } from "../_shared/settings.ts";
+
+// Powiadomienie subskrybentów o nowym produkcie (2.12.2026): kampania „zaplanowana na teraz” — wysyła ją zadanie cykliczne
+// newslettera partiami. Raz na produkt (powiadom_nowosc_at). Tylko produkt dostępny, aktywny i nie w archiwum.
+async function notifyNewProduct(base44, slugSql) {
+  await runSql(base44, `ALTER TABLE public.products ADD COLUMN IF NOT EXISTS powiadom_nowosc_at timestamptz`);
+  await runSql(base44, `ALTER TABLE public.campaigns ADD COLUMN IF NOT EXISTS product_code jsonb`);
+  const [row] = await runSql(base44, `SELECT id::text AS id, COALESCE(status, 'dostępny') AS status, active, COALESCE(archiwum, FALSE) AS archiwum, powiadom_nowosc_at
+    FROM public.products WHERE slug = ${slugSql} LIMIT 1`, true);
+  if (!row) return { notify: "brak" };
+  if (row.powiadom_nowosc_at) return { notify: "juz" };
+  if (row.status !== "dostępny" || row.active === false || row.archiwum === true) return { notify: "niedostepny" };
+  const appUrl = await loadAppUrl(base44);
+  const c = await newProductCampaign(base44, row.id, appUrl);
+  const pc = c.withCode ? { product_id: row.id, percent: NEW_PRODUCT_CODE.percent, days: NEW_PRODUCT_CODE.days } : null;
+  const [{ n }] = await runSql(base44, `SELECT count(*)::int AS n FROM public.subscribers WHERE status = 'active'`, true);
+  await runSql(base44, `INSERT INTO public.campaigns (id, subject, content, preheader, cta_label, cta_url, buttons, product_code, status, scheduled_at, series_name)
+    VALUES (gen_random_uuid()::text, ${escStr(c.subject)}, ${escStr(c.content)}, ${escStr(c.preheader)}, ${escStr(c.cta_label)}, ${escStr(c.cta_url)},
+      ${escStr(JSON.stringify(c.buttons))}::jsonb, ${pc ? `${escStr(JSON.stringify(pc))}::jsonb` : "NULL"}, 'scheduled', now(), 'Nowości w Skarbcu')`);
+  await runSql(base44, `UPDATE public.products SET powiadom_nowosc_at = now() WHERE id::text = ${escStr(row.id)}`);
+  return { notify: "wyslano", odbiorcy: Number(n) || 0 };
+}
 
 const CATEGORIES = ["ebook", "warsztat", "mentoring", "mastermind", "retreat", "darmowe"];
 const STAGES = ["Śmierć", "Próg", "Powrót", "Inny", "Wszystkie"];
@@ -362,7 +385,12 @@ const handler = async function (req) {
         }
       }
       await plog(base44, user?.email, p.id ? "produkt_zmiana" : "produkt_dodany", p.id || "", `${p.id ? "Zmieniono" : "Dodano"} produkt „${String(p.name || "").slice(0, 120)}”`);
-      return Response.json({ ok: true, waitlist_auto: waitlistAuto });
+      let nowosc = null;
+      if (p.powiadom_nowosc === true) {
+        nowosc = await notifyNewProduct(base44, v.slug);
+        if (nowosc.notify === "wyslano") await plog(base44, user?.email, "produkt_powiadomienie", p.id || "", `Powiadomienie o nowym produkcie „${String(p.name || "").slice(0, 120)}” do ${nowosc.odbiorcy} subskrybentów`);
+      }
+      return Response.json({ ok: true, waitlist_auto: waitlistAuto, nowosc });
     }
 
     // Lista oczekujących produktu: kto, kiedy, czy już powiadomiony.
