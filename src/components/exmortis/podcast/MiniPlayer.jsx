@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { ChevronDown, ChevronUp, Loader2, Maximize2, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, X, Youtube } from "lucide-react";
 import { Image } from "@/components/ui/image";
@@ -41,7 +42,8 @@ export default function MiniPlayer() {
       className="fixed inset-x-0 z-50 border-t border-exm-gold-line bg-exm-bg/95 backdrop-blur"
       style={{ bottom: "var(--exm-bottom-bar, 0px)", paddingBottom: "max(0px, calc(env(safe-area-inset-bottom) - var(--exm-bottom-bar, 0px)))" }}
     >
-      {full && <FullPlayer onClose={() => setFull(false)} />}
+      {/* Pełny ekran poza belką (portal): rozmycie tła belki zamykałoby go w jej obrębie. */}
+      {full && createPortal(<FullPlayer onClose={() => setFull(false)} />, document.body)}
       {open && <PlayerPanel onClose={() => setOpen(false)} />}
       <div ref={rowRef}>
         <SeekBar t={p.t} dur={p.dur} buffered={p.buffered} onSeek={p.seek} />
@@ -79,7 +81,8 @@ export default function MiniPlayer() {
           {music && ep.youtube_url && <a href={ep.youtube_url} target="_blank" rel="noreferrer" aria-label="Otwórz na YouTube" title="Otwórz na YouTube" className={side}><Youtube className="h-5 w-5" /></a>}
           <SleepMenu className="hidden lg:inline-flex" />
           <button type="button" onClick={() => setFull(true)} aria-label="Pełny ekran" title="Pełny ekran" className={`${icon} hidden md:grid`}><Maximize2 className="h-[18px] w-[18px]" /></button>
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "Zwiń odtwarzacz" : "Rozwiń odtwarzacz"} className={icon}>
+          {/* Telefon: rozwinięcie = pełny ekran (tekst, kolejka, timer); większe ekrany: panel nad belką. */}
+          <button type="button" onClick={() => (window.matchMedia?.("(max-width: 767px)").matches ? setFull(true) : setOpen((o) => !o))} aria-expanded={open} aria-label={open ? "Zwiń odtwarzacz" : "Rozwiń odtwarzacz"} className={icon}>
             {open ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
           </button>
           <button type="button" onClick={p.close} aria-label="Zamknij odtwarzacz" className={`${icon} text-exm-muted`}><X className="h-5 w-5" /></button>
