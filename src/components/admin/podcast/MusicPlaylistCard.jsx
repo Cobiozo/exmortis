@@ -54,6 +54,12 @@ export default function MusicPlaylistCard({ p, songs, open = true, onToggle, onS
           <input inputMode="numeric" value={rok} onChange={(e) => setRok(e.target.value.replace(/\D/g, "").slice(0, 4))} onBlur={saveRok} placeholder="np. 2026" className={inp} />
         </label>
       </div>
+      {rodzajOf(p) !== "tematyczna" && (
+        <label className="flex items-start gap-2 text-sm text-foreground/80">
+          <input type="checkbox" checked={!!p.wyrozniona} onChange={(e) => onSave({ wyrozniona: e.target.checked })} className="mt-1" />
+          <span>Premiera na stronie Głosu<span className="block text-xs text-foreground/50">Wyróżnione wydawnictwo w sekcji „Najnowsza premiera”. Może być tylko jedno — bez zaznaczenia pokazuje się najnowsze.</span></span>
+        </label>
+      )}
       <label className={lbl}><span>Opis (na stronie wydawnictwa i w podglądzie linku)</span>
         <textarea value={opis} onChange={(e) => setOpis(e.target.value)} onBlur={() => opis !== (p.opis || "") && onSave({ opis })} rows={3} placeholder="2–3 zdania o tym, czym jest to wydawnictwo" className={inp} />
       </label>
