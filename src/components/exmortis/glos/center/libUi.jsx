@@ -1,6 +1,6 @@
 import React from "react";
 import { Bookmark, BookmarkCheck, Heart, ListMusic, Plus, Star } from "lucide-react";
-import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { libNote, openNewPlaylist, useBiblioteka } from "./biblioteka";
 
 // Przyciski biblioteki (etap 5): serce (ulubione), zapis wydawnictwa/odcinka, prywatna ocena, dodanie do playlisty.
@@ -74,6 +74,29 @@ export function Stars({ id, className = "" }) {
         </button>
       ))}
     </div>
+  );
+}
+
+// Przycisk „Dodaj do playlisty” (pełny odtwarzacz, strona utworu).
+export function PlaylistMenu({ songId, className = "" }) {
+  const b = useBiblioteka();
+  const cls = `btn-ghost !min-h-[40px] !px-4 text-[13px] ${className}`;
+  if (!b.loggedIn) return <button type="button" onClick={() => openNewPlaylist(songId)} className={cls}><ListMusic className="h-4 w-4" aria-hidden="true" /> Do playlisty</button>;
+  const pls = b.list("playlista");
+  const add = async (ref, nazwa) => {
+    const r = await b.addToPlaylist(ref, songId);
+    if (r === "ok") libNote(`Dodano do „${nazwa}”`);
+    if (r === "jest") libNote(`Ten utwór jest już w „${nazwa}”`);
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={cls}><ListMusic className="h-4 w-4" aria-hidden="true" /> Do playlisty</DropdownMenuTrigger>
+      <DropdownMenuContent align="center" className="z-[80] max-h-[60vh] min-w-[220px] overflow-y-auto">
+        <DropdownMenuItem onSelect={() => openNewPlaylist(songId)}><Plus className="mr-2 h-4 w-4" />Nowa playlista…</DropdownMenuItem>
+        {pls.length > 0 && <DropdownMenuSeparator />}
+        {pls.map((p) => <DropdownMenuItem key={p.ref} onSelect={() => add(p.ref, p.dane.nazwa)}><span className="truncate">{p.dane.nazwa}</span></DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
