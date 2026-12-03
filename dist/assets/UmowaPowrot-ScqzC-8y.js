@@ -1,0 +1,1 @@
+import"./rolldown-runtime-XKyaHtl9.js";import{Er as e}from"./icons-4CkjPH42.js";import{t}from"./jsx-runtime-J6Q1o3WF.js";import{r as n}from"./legalRender-BnZDthRa.js";import{t as r}from"./LegalPage-BeiR51RE.js";e();var i=t();function a(){return(0,i.jsx)(r,{doc:n,docKey:`umowa_powrot`})}export{a as default};
