@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { THEMES, clock, plDateLong, remainingMs } from "./studioCore";
+import { MAX_KODY, MAX_OGLOSZENIA, THEMES, clock, plDateLong, remainingMs } from "./studioCore";
 
 // Scena 1920×1080 skalowana w całości (transform) — ten sam obraz w podglądzie panelu i na ekranie, bez przeskoków układu.
 const W = 1920, H = 1080;
@@ -79,13 +79,34 @@ function Countdown({ ms, label, done, th, k, sq = 1 }) {
   );
 }
 
+// Tekst utworu jako napisy końcowe: przesuwa się w górę w tempie utworu (pozycja z odtwarzacza ekranu),
+// zachowuje zwrotki i wersy, wygasza się u góry i u dołu.
+function Credits({ text, pos, dur, th, k, height }) {
+  const inner = useRef(null);
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => { setH(inner.current?.offsetHeight || 0); }, [text, k]);
+  const p = dur > 0 ? Math.max(0, Math.min(1, pos / dur)) : 0;
+  const start = height * 0.55, end = -h + height * 0.25;
+  const y = h ? start + p * (end - start) : start;
+  return (
+    <div style={{ position: "relative", flex: 1, minWidth: 0, height, overflow: "hidden",
+      WebkitMaskImage: "linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%)", maskImage: "linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%)" }}>
+      <div ref={inner} style={{ position: "absolute", left: 0, right: 0, top: 0, transform: `translateY(${y}px)`, transition: "transform 1s linear", textAlign: "center",
+        fontSize: 34 * k, lineHeight: 1.62, color: th.text, whiteSpace: "pre-line", fontStyle: "italic", textWrap: "balance" }}>
+        {text}
+      </div>
+    </div>
+  );
+}
+
 const Bar = ({ p, th }) => (
   <div style={{ width: 620, height: 2, background: "rgba(255,255,255,.08)", borderRadius: 2, overflow: "hidden" }}>
     <div style={{ width: `${Math.max(0, Math.min(1, p)) * 100}%`, height: "100%", background: th.accent, transition: "width 1s linear" }} />
   </div>
 );
 
-export default function StudioStage({ cfg, live, now = Date.now(), track, className = "" }) {
+// lyricsOf(track) — tekst utworu (z biblioteki Głosu); pos/dur — miejsce w utworze dla napisów końcowych.
+export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 0, dur = 0, lyricsOf = () => "", className = "" }) {
   const th = THEMES[cfg.wyglad.motyw] || THEMES.obsidian;
   const k = Number(cfg.wyglad.skala_tekstu) || 1;
   const w = cfg.wydarzenie;
@@ -142,57 +163,113 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, classN
   } else if (screen === "koniec") {
     const c = cfg.koniec, pk = c.pokaz;
     const cover = track?.okladka;
+    const lyrics = pk.tekst_utworu && track ? String(lyricsOf(track) || "").trim() : "";
+    const layout = c.uklad === "napisy" ? (lyrics ? "napisy" : "kinowy") : c.uklad;
+    const kody = pk.qr ? (c.kody || []).filter((x) => x?.url).slice(0, MAX_KODY) : [];
+    const social = pk.social ? (c.social || []).filter((x) => x?.url) : [];
+    const ogl = pk.ogloszenia ? (c.ogloszenia || []).filter((x) => x?.tytul || x?.tekst).slice(0, MAX_OGLOSZENIA) : [];
+    const strip = kody.length + social.length > 0 || pk.adres;
+    const stripH = kody.length || social.length ? 200 : 40;
     const coverBox = (size) => (
       <div style={{ width: size, height: size, flexShrink: 0, borderRadius: 14, overflow: "hidden", boxShadow: "0 40px 120px rgba(0,0,0,.6)", border: `1px solid ${th.line}`, background: "#111" }}>
         {cover ? <img src={cover} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
           : <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center" }}><img src="/exmortis-logo-500.png" alt="" style={{ width: "40%", opacity: 0.8 }} /></div>}
       </div>
     );
-    const songInfo = track ? (
+    const songInfo = (big = 54) => (track ? (
       <div>
         <div style={{ fontFamily: SANS, fontSize: 16, letterSpacing: "0.36em", color: th.accent, textTransform: "uppercase" }}>Teraz gra</div>
-        <div style={{ marginTop: 10, fontSize: titleSize(track.tytul, 54) * k, lineHeight: 1.1, ...clamp2 }}>{track.tytul}</div>
+        <div style={{ marginTop: 10, fontSize: titleSize(track.tytul, big) * k, lineHeight: 1.1, ...clamp2 }}>{track.tytul}</div>
         <div style={{ marginTop: 6, fontFamily: SANS, fontSize: 22 * k, letterSpacing: "0.2em", color: th.muted, textTransform: "uppercase" }}>{track.autor || "EXMORTIS"}</div>
-        {pk.opis_utworu && track.opis && <div style={{ marginTop: 14, fontSize: 24 * k, color: th.muted, maxWidth: 760, ...clamp2 }}>{track.opis}</div>}
+        {pk.opis_utworu && track.opis && layout !== "napisy" && <div style={{ marginTop: 14, fontSize: 24 * k, color: th.muted, maxWidth: 760, ...clamp2 }}>{track.opis}</div>}
       </div>
-    ) : null;
-    const qr = pk.qr && c.qr_url ? (
-      <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-        <Qr url={c.qr_url} size={118} color="#F5EFE1" />
-        <div style={{ fontFamily: SANS, fontSize: 18, color: th.muted, letterSpacing: "0.08em", maxWidth: 260 }}>{c.qr_opis}</div>
-      </div>
-    ) : null;
-    const thanks = (
+    ) : null);
+    const thanks = (scale = 1, lines = 3) => (
       <>
-        <div style={{ fontSize: titleSize(c.naglowek, 70) * k, lineHeight: 1.1, letterSpacing: "0.05em", textTransform: "uppercase", ...clamp2 }}>{c.naglowek}</div>
-        {pk.nazwa && <div style={{ marginTop: 16, fontFamily: SANS, fontSize: 22 * k, letterSpacing: "0.3em", color: th.accent, textTransform: "uppercase", ...clamp2 }}>{w.tytul}</div>}
-        {c.tekst && <div style={{ marginTop: 26, fontSize: 32 * k, fontStyle: "italic", color: th.muted, lineHeight: 1.45, whiteSpace: "pre-line", overflow: "hidden", maxHeight: 32 * k * 1.45 * 3 }}>{c.tekst}</div>}
+        <div style={{ fontSize: titleSize(c.naglowek, 70 * scale) * k, lineHeight: 1.1, letterSpacing: "0.05em", textTransform: "uppercase", ...clamp2 }}>{c.naglowek}</div>
+        {pk.nazwa && <div style={{ marginTop: 14, fontFamily: SANS, fontSize: 22 * k * Math.max(0.85, scale), letterSpacing: "0.3em", color: th.accent, textTransform: "uppercase", ...clamp2 }}>{w.tytul}</div>}
+        {c.tekst && lines > 0 && <div style={{ marginTop: 22, fontSize: 32 * k * scale, fontStyle: "italic", color: th.muted, lineHeight: 1.45, whiteSpace: "pre-line", overflow: "hidden", maxHeight: 32 * k * scale * 1.45 * lines }}>{c.tekst}</div>}
       </>
     );
-    body = c.uklad === "kinowy" ? (
-      <div style={{ position: "absolute", inset: "100px 140px 90px", display: "flex", alignItems: "center", gap: 110 }}>
-        {coverBox(620)}
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 44 }}>
-          <div>{thanks}</div>
-          <div style={{ height: 1, background: th.line, width: 160 }} />
-          {songInfo}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 30 }}>
-            {qr}
-            {pk.adres && <div style={{ fontFamily: SANS, fontSize: 20, letterSpacing: "0.42em", color: th.muted }}>{w.adres}</div>}
+    // Ogłoszenia: złota kreska, tytuł i dwa wiersze opisu — przy większej liczbie mniejszy krój.
+    const ann = ogl.length ? (
+      <div style={{ display: "flex", flexDirection: "column", gap: ogl.length > 2 ? 16 : 22 }}>
+        {ogl.map((o, i) => (
+          <div key={i} style={{ borderLeft: `3px solid ${th.accent}`, paddingLeft: 20 }}>
+            {o.tytul && <div style={{ fontSize: (ogl.length > 2 ? 28 : 32) * k, lineHeight: 1.15, color: th.text, ...clamp2 }}>{o.tytul}</div>}
+            {o.tekst && <div style={{ marginTop: 6, fontFamily: SANS, fontSize: (ogl.length > 2 ? 19 : 21) * k, lineHeight: 1.4, color: th.muted, ...clamp2 }}>{o.tekst}</div>}
+          </div>
+        ))}
+      </div>
+    ) : null;
+    // Pasek na dole: duże kody QR z podpisem, małe kody mediów społecznościowych, adres strony.
+    const many = kody.length + social.length > 5;
+    const bigQ = many ? 112 : 132, smallQ = social.length > 5 ? 70 : 84;
+    const stripEl = strip ? (
+      <div style={{ position: "absolute", left: 140, right: 140, bottom: 56, height: stripH, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 40 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 40, minWidth: 0 }}>
+          {kody.map((q, i) => (
+            <div key={`k${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, width: bigQ + 56 }}>
+              <Qr url={q.url} size={bigQ} color="#F5EFE1" />
+              <div style={{ fontFamily: SANS, fontSize: 17, color: th.text, letterSpacing: "0.06em", textAlign: "center", lineHeight: 1.25, ...clamp2 }}>{q.opis}</div>
+            </div>
+          ))}
+          {kody.length > 0 && social.length > 0 && <div style={{ alignSelf: "stretch", width: 1, background: th.line, margin: "10px 0 6px" }} />}
+          {social.map((q, i) => (
+            <div key={`s${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, width: smallQ + 30 }}>
+              <Qr url={q.url} size={smallQ} color="#F5EFE1" />
+              <div style={{ fontFamily: SANS, fontSize: 13, letterSpacing: "0.16em", color: th.muted, textTransform: "uppercase", textAlign: "center", whiteSpace: "nowrap" }}>{q.label}</div>
+            </div>
+          ))}
+        </div>
+        {pk.adres && <div style={{ fontFamily: SANS, fontSize: 20, letterSpacing: "0.42em", color: th.muted, whiteSpace: "nowrap", paddingBottom: 6 }}>{w.adres}</div>}
+      </div>
+    ) : null;
+    const top = 90, bottom = strip ? stripH + 56 + 44 : 90;
+    const mainH = H - top - bottom;
+
+    if (layout === "kinowy") {
+      const cov = Math.min(620, mainH);
+      const dense = !!ann;
+      body = (
+        <div style={{ position: "absolute", top, left: 140, right: 140, height: mainH, display: "flex", alignItems: "center", gap: 100 }}>
+          {coverBox(cov)}
+          <div style={{ flex: 1, minWidth: 0, maxHeight: mainH, display: "flex", flexDirection: "column", gap: dense ? 28 : 40 }}>
+            <div>{thanks(dense ? 0.82 : 1, dense ? 2 : 3)}</div>
+            <div style={{ height: 1, background: th.line, width: 160, flexShrink: 0 }} />
+            {songInfo(dense ? 46 : 54)}
+            {ann}
           </div>
         </div>
-      </div>
-    ) : (
-      <div style={{ position: "absolute", inset: "70px 160px 60px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-        <img src={cfg.wyglad.logo || "/exmortis-logo-500.png"} alt="" style={{ width: 64 * cfg.wyglad.skala_logo, height: 64 * cfg.wyglad.skala_logo, objectFit: "contain" }} />
-        <div style={{ marginTop: 26, maxWidth: 1400 }}>{thanks}</div>
-        <div style={{ marginTop: 38, display: "flex", alignItems: "center", gap: 46, textAlign: "left", minHeight: 0 }}>
-          {coverBox(360)}
-          <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 26 }}>{songInfo}{qr}</div>
+      );
+    } else if (layout === "napisy") {
+      body = (
+        <div style={{ position: "absolute", top, left: 140, right: 140, height: mainH, display: "flex", gap: 90 }}>
+          <div style={{ width: 600, flexShrink: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 26 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+              {coverBox(Math.min(240, mainH * 0.42))}
+              <div style={{ minWidth: 0 }}>{songInfo(44)}</div>
+            </div>
+            <div style={{ height: 1, background: th.line, width: 140 }} />
+            <div>{thanks(0.7, ann ? 0 : 2)}</div>
+            {ann}
+          </div>
+          <Credits text={lyrics} pos={pos} dur={dur} th={th} k={k} height={mainH} />
         </div>
-        {pk.adres && <div style={{ marginTop: "auto", fontFamily: SANS, fontSize: 20, letterSpacing: "0.42em", color: th.muted }}>{w.adres}</div>}
-      </div>
-    );
+      );
+    } else {
+      body = (
+        <div style={{ position: "absolute", top: 70, left: 160, right: 160, height: H - 70 - bottom, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+          <img src={cfg.wyglad.logo || "/exmortis-logo-500.png"} alt="" style={{ width: 64 * cfg.wyglad.skala_logo, height: 64 * cfg.wyglad.skala_logo, objectFit: "contain" }} />
+          <div style={{ marginTop: 22, maxWidth: 1400 }}>{thanks(ann ? 0.85 : 1, ann ? 2 : 3)}</div>
+          <div style={{ marginTop: 32, display: "flex", alignItems: "center", gap: 46, textAlign: "left", minHeight: 0 }}>
+            {coverBox(ann ? 240 : 320)}
+            <div style={{ maxWidth: 760, display: "flex", flexDirection: "column", gap: 24 }}>{songInfo(ann ? 44 : 54)}{ann}</div>
+          </div>
+        </div>
+      );
+    }
+    body = <>{body}{stripEl}</>;
   }
 
   const showNp = (screen === "przed" && cfg.przed.pokaz.muzyka) || (screen === "przerwa" && cfg.przerwa.pokaz.muzyka);
