@@ -102,9 +102,10 @@ export default function StudioPanel() {
       cmd: (name, extra = {}) => setLive((l) => ({ ...l, cmd: { name, id: Date.now() + Math.random(), ...extra } })),
       // Rozpoczęcie nadawania: ekran „Przed spotkaniem” z odliczaniem według ustawień.
       start: () => setLive((l) => {
-        const n = clockNow(l);
-        const keep = l.timers?.przed?.target != null && l.timers.przed.target > n;
-        return { ...l, on: true, blank: false, screen: "przed", seq: (l.seq || 0) + 1, timers: { przed: keep ? l.timers.przed : przedTimer(C(), n), przerwa: idleBreak() } };
+        if (l.on) return l;
+        const { proba: _p, ...rest } = l;
+        const n = Date.now();
+        return { ...rest, on: true, blank: false, screen: "przed", seq: (l.seq || 0) + 1, timers: { przed: przedTimer(C(), n), przerwa: idleBreak() } };
       }),
       stop: () => setLive((l) => { const { proba: _p, ...rest } = l; return { ...rest, on: false }; }),
       go: (screen) => setLive((l) => {
