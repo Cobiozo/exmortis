@@ -27,11 +27,14 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
     const esc = (e) => { if (e.key === "Escape") close(); };
     document.addEventListener("pointerdown", off);
     document.addEventListener("keydown", esc);
-    window.addEventListener("scroll", close, true);
+    // Zamykamy dopiero przy wyraźnym przewinięciu strony (drobne przesunięcia, np. przy fokusie pola, nie zamykają menu).
+    const y0 = window.scrollY;
+    const onScroll = (e) => { if (menu.current?.contains(e.target)) return; if (Math.abs(window.scrollY - y0) > 48) close(); };
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc);
-      window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", onScroll, true); window.removeEventListener("resize", close);
     };
   }, [open]);
 
@@ -90,7 +93,7 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
           </button>
           {manual && (
             <label className="block px-3 pb-2 text-[12px] text-exm-muted">Skopiuj adres ręcznie:
-              <input readOnly value={u("link")} onFocus={(e) => e.target.select()} autoFocus
+              <input readOnly value={u("link")} onFocus={(e) => e.target.select()} ref={(el) => el?.focus({ preventScroll: true })}
                 className="mt-1 w-full rounded-[var(--exm-r-field)] border border-exm-line-strong bg-exm-surface px-2 py-1.5 text-[13px] text-exm-ivory" />
             </label>
           )}
