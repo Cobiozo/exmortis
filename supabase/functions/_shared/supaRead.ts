@@ -50,7 +50,8 @@ function ruleWhere(user, entity) {
     case "email": if (isStaff) return ""; return `${col("user_email")}=eq.${q(user.email)}`;
     case "aktywne": if (isStaff) return ""; return `${col("aktywne")}=eq.true`;
     case "aktywny": if (isStaff) return ""; return `${col("aktywny")}=eq.true`;
-    case "opublikowany": if (user.role === "admin") return ""; return `${col("status")}=in.(${inVal("opublikowany")},${inVal("zaplanowany")})`;
+    // Audyt 3.12.2026 (S5): odcinek zaplanowany widoczny dopiero od daty publikacji (jak w polityce RLS).
+    case "opublikowany": if (user.role === "admin") return ""; return `${col("status")}=in.(${inVal("opublikowany")},${inVal("zaplanowany")})&${col("publikacja")}=lte.${q(new Date().toISOString())}`;
     case "widoczna": if (user.role === "admin") return ""; return `${col("widoczna")}=eq.true`;
   }
   forbidden();
