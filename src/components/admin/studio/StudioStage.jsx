@@ -91,7 +91,7 @@ function Credits({ text, pos, dur, th, k, height }) {
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, height, overflow: "hidden",
       WebkitMaskImage: "linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%)", maskImage: "linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%)" }}>
-      <div ref={inner} style={{ position: "absolute", left: 0, right: 0, top: 0, transform: `translateY(${y}px)`, transition: "transform 1s linear", textAlign: "center",
+      <div ref={inner} style={{ position: "absolute", left: 0, right: 0, top: 0, transform: `translateY(${y}px)`, transition: "transform .25s linear", textAlign: "center",
         fontSize: 34 * k, lineHeight: 1.62, color: th.text, whiteSpace: "pre-line", fontStyle: "italic", textWrap: "balance" }}>
         {text}
       </div>
@@ -207,7 +207,8 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
     ) : null;
     // Pasek na dole: duże kody QR z podpisem, małe kody mediów społecznościowych, adres strony.
     const many = kody.length + social.length > 5;
-    const bigQ = many ? 112 : 132, smallQ = social.length > 5 ? 70 : 84;
+    // Rozmiary dobrane do udostępniania w Zoomie (obraz często 720p): małe kody nie mniejsze niż ok. 90 px sceny.
+    const bigQ = many ? 124 : 140, smallQ = social.length > 4 ? 90 : 104;
     const stripEl = strip ? (
       <div style={{ position: "absolute", left: 140, right: 140, bottom: 56, height: stripH, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 40 }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 34, minWidth: 0 }}>
