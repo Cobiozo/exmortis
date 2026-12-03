@@ -57,7 +57,7 @@ async function share(path, title, onDone) {
   } catch { /* anulowane */ }
 }
 
-// Lista utworów (3.12.2026 — model jak w serwisach audio): tytuł i okładka otwierają stronę utworu (tekst,
+// Lista utworów (3.12.2026 — model jak w serwisach audio; ▶ zawsze widoczny poniżej 1024 px — dotyk nie ma „najechania”): tytuł i okładka otwierają stronę utworu (tekst,
 // udostępnianie), osobny przycisk ▶ odtwarza w miejscu — w kolejności listy. Utwory tylko z YouTube: przycisk
 // prowadzi do strony utworu, gdzie grają w odtwarzaczu YouTube (podpisane „przez YouTube”).
 // extraItems(s) — dodatkowe pozycje menu (np. „Usuń z tej playlisty” na stronie własnej playlisty).
@@ -93,12 +93,12 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
           <li key={s.id} aria-current={on ? "true" : undefined} className={`group flex min-h-[64px] items-center gap-1.5 pr-1 sm:gap-2 sm:pr-2 ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}>
             {numbered && (
               <button type="button" onClick={() => play(s)} aria-label={playLabel} title={playLabel}
-                className={`ml-2 hidden h-11 w-9 shrink-0 place-items-center rounded-md technical text-[11px] sm:grid ${on ? "text-exm-gold" : "text-exm-muted hover:text-exm-ivory"} ${ring}`}>
+                className={`ml-2 hidden h-11 w-9 shrink-0 place-items-center rounded-md technical text-[11px] lg:grid ${on ? "text-exm-gold" : "text-exm-muted hover:text-exm-ivory"} ${ring}`}>
                 {live ? <><Volume2 className="h-4 w-4 group-hover:hidden group-focus-within:hidden" aria-hidden="true" /><Pause className="hidden h-4 w-4 group-hover:block group-focus-within:block" aria-hidden="true" /></>
                   : <><span className="group-hover:hidden group-focus-within:hidden">{String(i + 1).padStart(2, "0")}</span><PlayIcon className="hidden h-4 w-4 group-hover:block group-focus-within:block" aria-hidden="true" /></>}
               </button>
             )}
-            <Link to={songPath(s)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 pl-3 ${numbered ? "sm:pl-1" : "sm:pl-4"} ${ring}`}>
+            <Link to={songPath(s)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 pl-3 ${numbered ? "sm:pl-4 lg:pl-1" : "sm:pl-4"} ${ring}`}>
               <Cover src={s.okladka} className="h-11 w-11 shrink-0 rounded-md" />
               <span className="min-w-0 flex-1">
                 <span className={`line-clamp-2 break-words font-exm-serif text-[17px] leading-snug sm:block sm:truncate ${on ? "text-exm-gold" : "text-exm-ivory group-hover:text-exm-gold"}`}>{s.tytul}</span>
@@ -119,7 +119,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
               <FileText className="h-4 w-4" aria-hidden="true" />Tekst
             </Link>
             <button type="button" onClick={() => play(s)} aria-label={playLabel} title={playLabel}
-              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border ${on ? "border-exm-gold bg-exm-gold text-exm-bg" : "border-exm-line-strong text-exm-ivory hover:border-exm-gold-line"} ${numbered ? "sm:hidden" : ""} ${ring}`}>
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border ${on ? "border-exm-gold bg-exm-gold text-exm-bg" : "border-exm-line-strong text-exm-ivory hover:border-exm-gold-line"} ${numbered ? "lg:hidden" : ""} ${ring}`}>
               <PlayIcon className={`h-4 w-4 ${!live && audio ? "ml-0.5" : ""}`} fill={audio ? "currentColor" : "none"} aria-hidden="true" />
             </button>
             <ShareButton path={songPath(s)} title={`${s.tytul} — ${s.autor || "EXMORTIS"}`} what="utwór" iconOnly up
