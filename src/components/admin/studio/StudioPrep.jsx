@@ -470,4 +470,3 @@ function WygladCards() {
   </>);
 }
 
-export { hhmmWarsaw };

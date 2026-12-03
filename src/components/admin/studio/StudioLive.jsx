@@ -234,4 +234,3 @@ function AlertBox({ onClose }) {
   );
 }
 
-export { SCREENS, QUICK_MIN };
