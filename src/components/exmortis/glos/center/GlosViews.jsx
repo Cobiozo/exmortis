@@ -50,15 +50,16 @@ export function GlosStart() {
   const premLive = prem && p?.playing && prem.songs.some((s) => s.id === p.ep?.id);
 
   return (
-    <div className="space-y-12">
-      <section aria-label="Głos" className="relative isolate overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line px-6 py-8 sm:px-10 sm:py-10">
+    <div className="space-y-8 lg:space-y-12">
+      {/* Wstęp (3.12.2026): zwarty — na telefonie katalog zaczyna się w pierwszym ekranie. */}
+      <section aria-label="Głos" className="relative isolate overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line px-5 py-5 sm:px-10 sm:py-9">
         {prem?.cover && <img src={prem.cover} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-exm-bg via-exm-bg/85 to-exm-bg/30" aria-hidden="true" />
-        <h1 className="font-exm-serif text-[44px] leading-none tracking-[0.06em] text-exm-ivory sm:text-[56px]">GŁOS</h1>
-        <p className="mt-2 font-exm-serif text-[19px] italic text-[#eadfc6] sm:text-[21px]">Muzyka i rozmowy o powrocie do siebie.</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/glos/muzyka" className="btn-relic"><Music className="h-4 w-4" aria-hidden="true" /> Odkrywaj muzykę</Link>
-          <Link to="/glos/podcast" className="btn-ghost"><Mic className="h-4 w-4" aria-hidden="true" /> Słuchaj podcastów</Link>
+        <h1 className="font-exm-serif text-[34px] leading-none tracking-[0.06em] text-exm-ivory sm:text-[56px]">GŁOS</h1>
+        <p className="mt-2 font-exm-serif text-[17px] italic text-[#eadfc6] sm:text-[21px]">Muzyka i podcasty EXMORTIS</p>
+        <div className="mt-4 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
+          <Link to="/glos/muzyka" className="btn-relic !min-h-11 !px-4 !py-2 text-[14px] sm:!px-5"><Music className="h-4 w-4" aria-hidden="true" /> Muzyka</Link>
+          <Link to="/glos/podcast" className="btn-ghost !min-h-11 !px-4 !py-2 text-[14px] sm:!px-5"><Mic className="h-4 w-4" aria-hidden="true" /> Podcast</Link>
         </div>
       </section>
 
@@ -159,7 +160,12 @@ export function GlosMuzyka() {
   const p = usePodcastPlayer();
   const [sp, setSp] = useSearchParams();
   const view = VIEWS.some(([k]) => k === sp.get("widok")) ? sp.get("widok") : "utwory";
-  const [q, setQ] = useState("");
+  // Szukana fraza w adresie (3.12.2026) — po powrocie ze strony utworu lista jest taka sama jak przed wyjściem.
+  const [q, setQ] = useState(() => sp.get("fraza") || "");
+  useEffect(() => {
+    const t = setTimeout(() => { const n = new URLSearchParams(window.location.search); if ((n.get("fraza") || "") === q.trim()) return; if (q.trim()) n.set("fraza", q.trim()); else n.delete("fraza"); setSp(n, { replace: true }); }, 400);
+    return () => clearTimeout(t);
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sort, setSort] = useState(() => {
     const u = sp.get("sort");
     if (SORTS.some(([k]) => k === u)) return u;

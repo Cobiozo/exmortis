@@ -1,77 +1,107 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Music, Pause, Play } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowDown, ArrowLeft, Music, Pause, Play, Youtube } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import ShareButton from "@/components/exmortis/podcast/ShareButton";
 import GlosPlayer from "@/components/exmortis/glos/GlosPlayer";
 import { usePageMeta } from "@/lib/usePageMeta";
-import { RODZAJ, albumPath, hasAudio, isPublic, rodzajOf, songItem, songPath, songSlug, ytId } from "@/components/exmortis/glos/musicUtils";
+import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath, songSlug, ytId } from "@/components/exmortis/glos/musicUtils";
 import NotFoundUtwor from "@/components/exmortis/glos/NotFoundUtwor";
 import { FavButton, PlaylistMenu, Stars } from "@/components/exmortis/glos/center/libUi";
+import { loadGlos } from "@/components/exmortis/glos/center/glosData";
+import { YtPlay } from "@/components/exmortis/glos/center/ui";
 
-// Strona jednego utworu (30.11.2026): /glos/muzyka/<slug> — adres do udostępniania. Bez autostartu.
+// Strona jednego utworu (30.11.2026): /glos/muzyka/<slug> — adres do udostępniania. Bez autostartu dźwięku.
 // Podgląd linku (okładka, tytuł, opis) podaje serwer strony; tu tytuł karty i adres kanoniczny.
+// 3.12.2026: dane ze wspólnej pamięci Głosu (bez ponownego pobierania), „Wróć do muzyki” wraca w to samo miejsce
+// (historia przeglądarki), skrót „Przejdź do tekstu”, „Otwórz w YouTube”, ?odtworz=1 — od razu odtwarzacz YouTube
+// dla utworów bez własnego pliku (wejście z przycisku ▶ na liście).
 export default function GlosUtwor() {
   const { slug } = useParams();
+  const [sp] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const p = usePodcastPlayer();
-  const [song, setSong] = useState(undefined);
-  const [album, setAlbum] = useState(null);
-  const [started, setStarted] = useState(false);
+  const [state, setState] = useState({ song: undefined, album: null });
+  const [started, setStarted] = useState(sp.get("odtworz") === "1");
 
   useEffect(() => {
-    setSong(undefined);
-    base44.entities.Utwor.filter({ widoczny: true }, { sort: "kolejnosc", limit: 200 })
-      .then((r) => setSong((r.items || []).find((s) => isPublic(s) && (hasAudio(s) || ytId(s)) && songSlug(s) === slug) || null))
-      .catch(() => setSong(null));
+    let off = false;
+    setState({ song: undefined, album: null });
+    loadGlos().then((d) => {
+      if (off) return;
+      const song = d.songs.find((s) => songSlug(s) === slug) || null;
+      const own = song ? [...d.albums, ...d.collections].filter((a) => a.songs.some((x) => x.id === song.id)) : [];
+      setState({ song, album: (song && d.albumOf.get(song.id)) || own[0] || null });
+    }).catch(() => !off && setState({ song: null, album: null }));
+    return () => { off = true; };
   }, [slug]);
-  useEffect(() => {
-    if (!song) return;
-    document.title = `${song.tytul} — Muzyka | exmortis`;
-    base44.entities.PodcastPlaylist.filter({ widoczna: true }, { sort: "kolejnosc", limit: 50 })
-      .then((r) => { const own = (r.items || []).filter((x) => x.typ === "muzyka" && x.utwory?.includes(song.id)); setAlbum(own.find((x) => rodzajOf(x) !== "tematyczna") || own[0] || null); })
-      .catch(() => {});
-  }, [song]);
+  const { song, album } = state;
+  useEffect(() => { if (song) document.title = `${song.tytul} — Muzyka | exmortis`; }, [song]);
   usePageMeta({ canonical: song ? songPath(song) : undefined, ogImage: song?.okladka || undefined });
 
   if (song === undefined) return <div className="min-h-[60vh]" aria-hidden="true" />;
   if (!song) return <NotFoundUtwor />;
 
   const audio = hasAudio(song);
-  const live = p?.ep?.id === song.id && p.playing;
-  const listen = () => { if (p?.ep?.id === song.id) p.toggle(); else { p.setQueue([songItem(song)]); p.play(songItem(song), 0); } };
+  const on = p?.ep?.id === song.id;
+  const live = on && p.playing;
+  const listen = () => { if (on) p.toggle(); else { p.setQueue([songItem(song)]); p.play(songItem(song), 0); } };
+  const lyrics = song.tekst?.trim() || "";
+  // Wejście z listy (historia w obrębie strony) — cofnięcie przywraca katalog, zakładkę i miejsce na liście.
+  const inApp = location.key && location.key !== "default";
+  const back = "inline-flex min-h-11 items-center gap-2 text-[14px] text-exm-muted hover:text-exm-ivory";
 
   return (
-    <main className="container-exm pb-[var(--exm-section-y)] pt-[calc(var(--exm-header-h)+24px)] md:pt-[calc(var(--exm-header-h)+40px)]">
-      <Link to="/glos/muzyka" className="btn-link mb-6"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Cała biblioteka muzyczna EXMORTIS</Link>
-      <article className="grid items-start gap-8 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+    <main className="container-exm pb-[var(--exm-section-y)] pt-[calc(var(--exm-header-h)+16px)] md:pt-[calc(var(--exm-header-h)+32px)]">
+      {inApp
+        ? <button type="button" onClick={() => navigate(-1)} className={`${back} mb-4`}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Wróć do muzyki</button>
+        : <Link to="/glos" className={`${back} mb-4`}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Wróć do muzyki</Link>}
+      <article className="grid items-start gap-6 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:gap-10">
         {audio || !started ? (
-          song.okladka ? <Image src={song.okladka} alt={song.tytul} className="aspect-square w-full max-w-[320px] rounded-[var(--exm-r-card)] bg-exm-surface-2" />
-            : <span className="grid aspect-square w-full max-w-[320px] place-items-center rounded-[var(--exm-r-card)] bg-exm-surface-2"><Music className="h-10 w-10 text-exm-gold" aria-hidden="true" /></span>
+          song.okladka ? <Image src={song.okladka} alt={`Okładka: ${song.tytul}`} className="aspect-square w-full max-w-[220px] rounded-[var(--exm-r-card)] bg-exm-surface-2 sm:max-w-[320px]" />
+            : <span className="grid aspect-square w-full max-w-[220px] place-items-center rounded-[var(--exm-r-card)] bg-exm-surface-2 sm:max-w-[320px]"><Music className="h-10 w-10 text-exm-gold" aria-hidden="true" /></span>
         ) : <div className="md:col-span-2"><GlosPlayer videoId={ytId(song)} started onStart={() => {}} onEnded={() => {}} /></div>}
         <div className="min-w-0">
           <p className="exm-eyebrow">Utwór{album && <> · <Link to={albumPath(album)} className="hover:text-exm-ivory" title={`${RODZAJ[rodzajOf(album)]}: ${album.nazwa}`}>{album.nazwa}</Link></>}</p>
-          <h1 className="exm-h2 mt-3">{song.tytul}</h1>
-          <p className="mt-2 text-[15px] text-exm-muted">{song.autor || "EXMORTIS"}</p>
+          <h1 className="exm-h2 mt-3 break-words">{song.tytul}</h1>
+          <p className="mt-2 text-[15px] text-exm-muted">{song.autor || "EXMORTIS"}{!audio && <span className="text-[#FF6B6B]"> · odtwarzanie w YouTube</span>}</p>
           {song.opis && <p className="mt-5 max-w-[62ch] whitespace-pre-line text-[16px] leading-relaxed text-exm-text">{song.opis}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button type="button" className="btn-relic" onClick={audio ? listen : () => setStarted(true)}>
-              {live ? <><Pause className="h-4 w-4" aria-hidden="true" /> Wstrzymaj</> : <><Play className="h-4 w-4" aria-hidden="true" /> Odtwórz</>}
-            </button>
+            {audio && (
+              <button type="button" className="btn-relic" onClick={listen} aria-pressed={live}>
+                {live ? <><Pause className="h-4 w-4" aria-hidden="true" /> Wstrzymaj</> : <><Play className="h-4 w-4" aria-hidden="true" /> {on ? "Wznów" : "Odtwórz"}</>}
+              </button>
+            )}
+            {!audio && !started && (
+              // Tylko YouTube (3.12.2026): czerwony przycisk ze znakiem odtwarzania — gra w odtwarzaczu YouTube na tej stronie.
+              <button type="button" onClick={() => setStarted(true)} aria-label={`Odtwórz w YouTube: ${song.tytul}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--exm-r-field)] bg-[#E00000] px-5 text-[15px] font-semibold text-white hover:bg-[#C00000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exm-gold">
+                <YtPlay className="h-4 w-4" /> YouTube
+              </button>
+            )}
+            <ShareButton path={songPath(song)} title={`${song.tytul} — ${song.autor || "EXMORTIS"}`} what="utwór" up={false} />
+            {ytId(song) && (
+              <a href={song.youtube_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--exm-r-field)] border border-exm-line px-4 text-[14px] text-exm-ivory hover:border-exm-gold-line">
+                <Youtube className="h-4 w-4" aria-hidden="true" /> Otwórz w YouTube<span className="sr-only"> (nowa karta)</span>
+              </a>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <FavButton id={song.id} title={song.tytul} className="border border-exm-line-strong" />
             <PlaylistMenu songId={song.id} />
-            <ShareButton path={songPath(song)} title={`${song.tytul} — ${song.autor || "EXMORTIS"}`} what="utwór" up={false} />
+            <span className="flex items-center gap-1 text-[13px] text-exm-muted"><Stars id={song.id} /><span className="hidden sm:inline">Twoja ocena — widzisz ją tylko Ty</span></span>
           </div>
-          <div className="mt-4 flex items-center gap-2 text-[13px] text-exm-muted">
-            <Stars id={song.id} className="-ml-2" /><span>Twoja ocena — widzisz ją tylko Ty</span>
-          </div>
-          <section aria-labelledby="tekst-utworu" className="mt-10 max-w-[62ch] border-t border-exm-line pt-8">
-            <h2 id="tekst-utworu" className="exm-h3">Tekst</h2>
-            {song.tekst?.trim()
-              ? <p className="mt-4 whitespace-pre-line font-exm-serif text-[19px] leading-[1.65] text-[#efe7d6]">{song.tekst.trim()}</p>
-              : <p className="mt-3 text-[15px] text-exm-muted">Tekst tego utworu nie został jeszcze dodany.</p>}
-          </section>
+          {lyrics.length > 300 && (
+            <a href="#tekst-utworu" onClick={(e) => { e.preventDefault(); const h = document.getElementById("tekst-utworu"); h?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); h?.focus({ preventScroll: true }); }} className="mt-5 inline-flex min-h-11 items-center gap-2 text-[14px] text-exm-gold hover:underline"><ArrowDown className="h-4 w-4" aria-hidden="true" /> Przejdź do tekstu</a>
+          )}
+          {lyrics && (
+            <section aria-labelledby="tekst-utworu" className="mt-8 max-w-[62ch] scroll-mt-[calc(var(--exm-header-h)+16px)] border-t border-exm-line pt-6">
+              <h2 id="tekst-utworu" tabIndex={-1} className="exm-h3 outline-none scroll-mt-[calc(var(--exm-header-h)+16px)]">Tekst</h2>
+              <p className="mt-4 whitespace-pre-line font-exm-serif text-[18px] leading-[1.7] text-[#efe7d6] sm:text-[19px]">{lyrics}</p>
+            </section>
+          )}
         </div>
       </article>
     </main>

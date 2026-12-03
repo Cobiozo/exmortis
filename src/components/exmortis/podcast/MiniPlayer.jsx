@@ -54,7 +54,9 @@ export default function MiniPlayer() {
             </button>
           )}
           <div className="min-w-0 flex-1">
-            <Link to={href} className="block truncate text-[14px] font-medium text-exm-ivory hover:text-exm-gold">{ep.tytul}</Link>
+            {/* Telefon (3.12.2026): dotknięcie tytułu rozwija pełny odtwarzacz (tam link do strony utworu); komputer — link. */}
+            <button type="button" onClick={() => setFull(true)} aria-label={`${ep.tytul} — otwórz pełny odtwarzacz`} className="block w-full truncate text-left text-[14px] font-medium text-exm-ivory md:hidden">{ep.tytul}</button>
+            <Link to={href} className="hidden truncate text-[14px] font-medium text-exm-ivory hover:text-exm-gold md:block">{ep.tytul}</Link>
             <p className="truncate text-[12px] text-exm-muted" aria-live="polite">
               {p.error ? <span className="text-exm-error">Nie udało się wczytać nagrania</span>
                 : p.restored ? "Wstrzymane · możesz wznowić"

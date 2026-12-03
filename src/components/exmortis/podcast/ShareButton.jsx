@@ -7,16 +7,19 @@ import { SITE_URL } from "@/config/site";
 // na komputerze lista serwisów i kopiowanie linku. Odcinek: ep → /glos/<slug>; utwór: path="/glos/muzyka/<slug>".
 // Serwer podaje pod tymi adresami tytuł, opis i okładkę dla podglądu linku.
 // Menu w portalu (30.11.2026) — nie ucina go przewijana lista ani karta z overflow-hidden.
-export default function ShareButton({ ep, path, title, what = "odcinek", iconOnly = false, className = "", up = true }) {
+// btnClass (3.12.2026) — własny wygląd przycisku (np. okrągły w wierszu utworu); manual — adres do ręcznego
+// skopiowania, gdy przeglądarka nie daje dostępu do schowka (np. przeglądarki wewnątrz aplikacji).
+export default function ShareButton({ ep, path, title, what = "odcinek", iconOnly = false, className = "", btnClass = "", up = true }) {
   const [pos, setPos] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState(false);
   const btn = useRef(null);
   const menu = useRef(null);
   const base = `${SITE_URL}${path || `/glos/${ep.slug}`}`;
   const u = (src) => `${base}?src=${src}`;
   const text = title || `${ep.tytul} — Podcast exmortis`;
   const open = !!pos;
-  const close = () => setPos(null);
+  const close = () => { setPos(null); setManual(false); };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -24,11 +27,14 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
     const esc = (e) => { if (e.key === "Escape") close(); };
     document.addEventListener("pointerdown", off);
     document.addEventListener("keydown", esc);
-    window.addEventListener("scroll", close, true);
+    // Zamykamy dopiero przy wyraźnym przewinięciu strony (drobne przesunięcia, np. przy fokusie pola, nie zamykają menu).
+    const y0 = window.scrollY;
+    const onScroll = (e) => { if (menu.current?.contains(e.target)) return; if (Math.abs(window.scrollY - y0) > 48) close(); };
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc);
-      window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", onScroll, true); window.removeEventListener("resize", close);
     };
   }, [open]);
 
@@ -44,8 +50,8 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
   };
   const copy = () => {
     const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(u("link")).then(done).catch(() => window.prompt("Skopiuj link:", u("link")));
-    else window.prompt("Skopiuj link:", u("link"));
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(u("link")).then(done).catch(() => setManual(true));
+    else setManual(true);
   };
 
   const touch = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
@@ -69,9 +75,9 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
   return (
     <div className={`inline-block ${className}`}>
       <button ref={btn} type="button" onClick={click} aria-haspopup="menu" aria-expanded={open} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}
-        className={iconOnly
+        className={btnClass || (iconOnly
           ? "grid h-10 w-10 shrink-0 place-items-center rounded-[var(--exm-r-field)] text-exm-muted transition-colors hover:text-exm-gold"
-          : "inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--exm-r-field)] border border-exm-line px-4 text-[14px] text-exm-ivory transition-colors hover:border-exm-gold-line"}>
+          : "inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--exm-r-field)] border border-exm-line px-4 text-[14px] text-exm-ivory transition-colors hover:border-exm-gold-line")}>
         <Share2 className="h-4 w-4" aria-hidden="true" />{!iconOnly && " Udostępnij"}
       </button>
       {open && createPortal(
@@ -83,8 +89,14 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
           </div>
           <button type="button" role="menuitem" onClick={copy} className={item}>
             {copied ? <Check className="h-4 w-4 text-exm-gold" /> : <Link2 className="h-4 w-4 text-exm-muted" />}
-            {copied ? "Link skopiowany" : "Kopiuj link"}
+            <span role="status" aria-live="polite">{copied ? "Link skopiowany" : "Kopiuj link"}</span>
           </button>
+          {manual && (
+            <label className="block px-3 pb-2 text-[12px] text-exm-muted">Skopiuj adres ręcznie:
+              <input readOnly value={u("link")} onFocus={(e) => e.target.select()} ref={(el) => el?.focus({ preventScroll: true })}
+                className="mt-1 w-full rounded-[var(--exm-r-field)] border border-exm-line-strong bg-exm-surface px-2 py-1.5 text-[13px] text-exm-ivory" />
+            </label>
+          )}
           {links.map(([l, href]) => (
             <a key={l} role="menuitem" href={href} target="_blank" rel="noopener noreferrer" className={item} onClick={close}>
               <span className="inline-block h-4 w-4" aria-hidden="true" />{l}

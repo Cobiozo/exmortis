@@ -156,6 +156,16 @@ export default function GlosPodcast() {
           )}
         </section>
       )}
+
+      {/* Zaproszenie dla gości (3.12.2026) — prowadzi do karty zgłoszenia na stronie Głosu (otwiera formularz). */}
+      <aside aria-label="Zostań gościem podcastu" className="flex flex-wrap items-center gap-4 rounded-[var(--exm-r-card)] border border-exm-gold-line bg-gradient-to-r from-[#5C1A1B]/30 to-exm-surface px-5 py-4">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-exm-gold-line text-exm-gold" aria-hidden="true"><Mic className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-exm-serif text-[19px] text-exm-ivory">Masz za sobą swój powrót?</p>
+          <p className="text-[14px] text-exm-muted">Opowiedz o nim w podcaście — pod imieniem, pseudonimem albo anonimowo.</p>
+        </div>
+        <Link to="/glos#gosc-podcastu" className="btn-relic !px-5 !py-2 text-[14px]">Zgłoś się do podcastu</Link>
+      </aside>
     </div>
   );
 }

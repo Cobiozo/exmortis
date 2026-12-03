@@ -11,9 +11,37 @@ const getHashId = (hash) => {
   }
 };
 
+// Pamięć miejsca na stronie (3.12.2026): przy „Wstecz” wracamy dokładnie tam, gdzie lista była przewinięta —
+// także gdy treść (katalog Głosu, listy) dorysowuje się chwilę po przejściu. Pozycje tylko w tej karcie przeglądarki.
+const KEY = "exm_scroll_pos";
+const readAll = () => { try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+const save = (k, y) => {
+  if (!k) return;
+  try {
+    const all = readAll();
+    all[k] = Math.round(y);
+    const keys = Object.keys(all);
+    if (keys.length > 60) delete all[keys[0]];
+    sessionStorage.setItem(KEY, JSON.stringify(all));
+  } catch { /* bez pamięci */ }
+};
+
 export default function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const navigationType = useNavigationType();
+
+  // Przywracanie robi strona (przeglądarka przewijałaby za wcześnie, zanim treść się wczyta).
+  useEffect(() => { try { if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual"; } catch { /* */ } }, []);
+
+  // Bieżąca pozycja zapisywana przy przewijaniu (z opóźnieniem) — pod kluczem tego wpisu historii.
+  useEffect(() => {
+    let t = null;
+    let last = window.scrollY;
+    const onScroll = () => { last = window.scrollY; clearTimeout(t); t = setTimeout(() => save(key, last), 120); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // Przy wyjściu — ostatnia pozycja sprzed zmiany strony (nowa strona mogła już skrócić dokument).
+    return () => { clearTimeout(t); save(key, last); window.removeEventListener("scroll", onScroll); };
+  }, [key]);
 
   useEffect(() => {
     // Kotwica (#…): sekcje strony głównej wczytują się chwilę po wejściu — szukamy elementu do 3 s,
@@ -31,10 +59,24 @@ export default function ScrollToTop() {
       return () => window.clearTimeout(timer);
     }
 
-    if (navigationType === "POP") return;
+    if (navigationType === "POP") {
+      const y = readAll()[key];
+      if (!y) return undefined;
+      // Czekamy, aż strona będzie dość wysoka (dane wczytują się po przejściu), najdłużej ok. 2,5 s.
+      let tries = 0;
+      let timer;
+      const tick = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (max >= y - 2 || ++tries > 25) { window.scrollTo({ top: Math.min(y, Math.max(0, max)), left: 0, behavior: "instant" }); return; }
+        timer = window.setTimeout(tick, 100);
+      };
+      tick();
+      return () => window.clearTimeout(timer);
+    }
 
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [pathname, hash, navigationType]);
+    return undefined;
+  }, [pathname, hash, navigationType, key]);
 
   return null;
 }
