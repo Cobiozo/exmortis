@@ -2,6 +2,8 @@
 // Panel = pilot (nic nie odtwarza). Ekran = jedyne miejsce dźwięku. Synchronizacja: BroadcastChannel (to samo urządzenie)
 // + kopia ostatniego stanu w localStorage (ekran po odświeżeniu wraca do tego samego obrazu).
 
+import { SPOTIFY_ARTIST } from "@/lib/spotify";
+
 export const CHANNEL = "exm-studio-v1";
 export const LIVE_KEY = "exm_studio_live_v1";
 export const DRAFT_KEY = "exm_studio_draft_v1";
@@ -18,7 +20,7 @@ export const SOCIAL = [
   { siec: "instagram", label: "Instagram", url: "https://www.instagram.com/e.x.m.o.r.t.i.s/" },
   { siec: "facebook", label: "Facebook", url: "https://www.facebook.com/dawidkowalczyk.exmortis" },
   { siec: "youtube", label: "YouTube", url: "https://www.youtube.com/@e.x.m.o.r.t.i.s" },
-  { siec: "spotify", label: "Spotify", url: "" },
+  { siec: "spotify", label: "Spotify", url: SPOTIFY_ARTIST || "" },
   { siec: "whatsapp", label: "Kanał WhatsApp", url: "https://whatsapp.com/channel/0029VbDYXi1Lo4hfFPvT3O3G" },
   { siec: "tiktok", label: "TikTok", url: "" },
 ];
