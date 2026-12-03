@@ -71,7 +71,8 @@ function surveyBoxOwn(site, a) {
 
 // Wieczór powrotu 3.12.2026 — dodatki wyłącznie dla tego spotkania (prośba Dawida z 3.12, 21:50):
 // w liście „obecny” na początku prośba o ankietę, informacja o nagraniu w Głosie i kod INNY50 ze Skarbcem;
-// w liście „nieobecny” bez zdania „Spotkań nie nagrywam” (to spotkanie będzie miało nagranie).
+// Nagrania (3.12.2026, 21:58): Wieczory powrotu są nagrywane — nagranie pojawia się w Głosie po zalogowaniu.
+// Dotyczy obu listów (obecny i nieobecny) po każdym Wieczorze powrotu; inne spotkania bez zmian.
 export const EXTRA_EVENT = "a8bf4a80-ac95-4b61-b2b6-a318dd0633f8";
 export const EXTRA_CODE = "INNY50";
 // Data ważności kodu czytana przy wysyłce — nieaktywny albo wygasły kod nie trafia do listu.
@@ -92,10 +93,13 @@ function surveyAskBox(site, a) {
     `</div>`,
   ].join("");
 }
-function recordingBox(site) {
+const isWieczor = (ctx) => ctx.eventType === "Wieczór powrotu" || /wiecz[oó]r powrotu/i.test(String(ctx.title || ""));
+function recordingBox(site, absent = false) {
   return [
     LABEL("NAGRANIE"),
-    P(`Nagranie z wczorajszego Wieczoru pojawi się na exmortis.pl — po zalogowaniu znajdziesz je w zakładce Głos.`),
+    P(absent
+      ? `Z Wieczorów powrotu powstają nagrania. Nagranie z wczorajszego wieczoru pojawi się na exmortis.pl — po zalogowaniu znajdziesz je w zakładce Głos.`
+      : `Nagranie z wczorajszego Wieczoru pojawi się na exmortis.pl — po zalogowaniu znajdziesz je w zakładce Głos.`),
     emailButton("PRZEJDŹ DO GŁOSU", `${site}/glos`),
   ].join("");
 }
@@ -127,6 +131,7 @@ export function followupMail(variant, ctx) {
   const title = `«${esc(ctx.title)}»`;
   const webinar = ctx.slug === WEBINAR_SLUG;
   const extra = ctx.eventId === EXTRA_EVENT;
+  const rec = isWieczor(ctx);
   if (variant === "obecny") {
     return {
       subject: "Dziękuję za wczorajszy wieczór",
@@ -134,7 +139,7 @@ export function followupMail(variant, ctx) {
         `<h1>Dziękuję za wczoraj</h1>`,
         P(`${hi}dziękuję za wspólny wieczór ${title}. Za czas, uwagę i pytania — także te, które zostały niezadane.`),
         extra && ctx.ankieta ? surveyAskBox(ctx.site, ctx.ankieta) : ctx.ankieta ? surveyBoxOwn(ctx.site, ctx.ankieta) : webinar ? surveyBox() : "",
-        extra ? recordingBox(ctx.site) : "",
+        rec ? recordingBox(ctx.site) : "",
         extra && ctx.gift ? innyBox(ctx.site, ctx.gift) : "",
         webinar ? giftBox(ctx.site) : "",
         P(`Po takim spotkaniu łatwo wrócić do codzienności i zostawić wszystko tak, jak było. Dlatego ${extra ? "jeszcze jedno" : "jedna prośba"}: zanim minie ten tydzień, zrób jeden mały krok. Nie wielki — jeden.`),
@@ -152,7 +157,7 @@ export function followupMail(variant, ctx) {
     html: [
       `<h1>Może następnym razem</h1>`,
       P(`${hi}wczoraj był wieczór ${title}. Nie udało Ci się dołączyć — i to w porządku. Życie rzadko pyta o nasze plany.`),
-      extra ? "" : P(`Spotkań nie nagrywam. To, co dzieje się na żywo, zostaje między tymi, którzy byli obecni — i właśnie dlatego może być prawdziwe.`),
+      rec ? recordingBox(ctx.site, true) : P(`Spotkań nie nagrywam. To, co dzieje się na żywo, zostaje między tymi, którzy byli obecni — i właśnie dlatego może być prawdziwe.`),
       webinar ? giftBox(ctx.site) : "",
       ctx.next
         ? nextBox(ctx.next, ctx.site)
@@ -178,7 +183,7 @@ export async function claimFollowups(base44, limit = 150) {
   // Bramka exm_exec_sql nie zwraca wyników z WITH…UPDATE…RETURNING (modyfikująca CTE nie może być
   // zagnieżdżona w zapytaniu opakowującym), więc najpierw wybieramy kandydatów, a potem oznaczamy ich osobno.
   const rows = await runSql(base44, `
-    SELECT r.id AS reg_id, r.first_name, r.email, r.status, r.joined_at, e.id AS event_id, e.title, e.slug, e.start_datetime
+    SELECT r.id AS reg_id, r.first_name, r.email, r.status, r.joined_at, e.id AS event_id, e.title, e.slug, e.start_datetime, e.event_type
       FROM public.registrations r JOIN public.events e ON e.id = r.event_id
      WHERE r.status IN ('Zapisany','Obecny') AND e.status = 'Opublikowane' AND e.format = 'Online'
        AND e.start_datetime IS NOT NULL AND COALESCE(r.follow_up_sent, FALSE) = FALSE
@@ -283,5 +288,5 @@ export function followupLaterMail(step: 3 | 7, ctx: any) {
   };
 }
 
-export const followupCtx = (row, site, next) => ({ name: firstName(row.first_name), title: row.title, slug: row.slug, eventId: String(row.event_id || ""), site, next });
+export const followupCtx = (row, site, next) => ({ name: firstName(row.first_name), title: row.title, slug: row.slug, eventId: String(row.event_id || ""), eventType: row.event_type || "", site, next });
 export const attended = (row) => !!row.joined_at || row.status === "Obecny";
