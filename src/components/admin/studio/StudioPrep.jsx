@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { Check, Copy, FilePlus2, Maximize2, MonitorPlay, Pause, Play, Radio, Save, SkipForward, Trash2 } from "lucide-react";
+import { Check, Copy, Download, FilePlus2, Maximize2, MonitorPlay, Pause, Play, Radio, Save, SkipForward, Trash2, Upload } from "lucide-react";
+import { confirmDialog } from "@/components/admin/ui/confirmDialog";
+import { readHistory, clearHistory, evLabel, historyCsv } from "./useStudioJournal";
 import StudioStage from "./StudioStage";
 import StudioMusicPicker from "./StudioMusicPicker";
 import { useStudio } from "./studioCtx";
@@ -149,6 +151,10 @@ function TopBar() {
         <button type="button" onClick={tpl.dup} disabled={!cfgId} className={btn} title="Powiel szablon"><Copy className="h-4 w-4" /></button>
         <button type="button" onClick={tpl.fresh} className={btn} title="Nowy szablon (domyślne ustawienia)"><FilePlus2 className="h-4 w-4" /></button>
         <button type="button" onClick={tpl.del} disabled={!cfgId} className={`${btn} hover:!border-red-500/70`} title="Usuń szablon"><Trash2 className="h-4 w-4" /></button>
+        <button type="button" onClick={tpl.exportJson} className={btn} title="Pobierz ustawienia jako plik (kopia zapasowa)"><Download className="h-4 w-4" /></button>
+        <label className={`${btn} cursor-pointer`} title="Wczytaj ustawienia z pliku"><Upload className="h-4 w-4" />
+          <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) tpl.importJson(f); }} />
+        </label>
         <span className={`self-center text-[11px] ${!cfgId ? "text-foreground/45" : dirty ? "text-amber-300" : "text-emerald-300"}`}>
           {!cfgId ? "Szablon niezapisany" : dirty ? "Niezapisane zmiany" : "Zapisano"}
         </span>
@@ -471,6 +477,48 @@ function KoniecCards() {
   </>);
 }
 
+// Historia spotkań (zapis w tej przeglądarce): przebieg nadawania — ekrany, przerwy, utwory, komunikaty.
+function HistoryCard() {
+  const [list, setList] = useState(() => readHistory());
+  const [open, setOpen] = useState("");
+  const t = (ms) => new Date(ms).toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" });
+  const csv = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([historyCsv(list)], { type: "text/csv;charset=utf-8" }));
+    a.download = "studio-historia-spotkan.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  const clear = async () => { if (await confirmDialog("Usunąć historię spotkań z tej przeglądarki? Tej operacji nie można cofnąć.", "Usuń historię")) { clearHistory(); setList([]); } };
+  return (
+    <More label={`Historia spotkań (${list.length})`}>
+      {!list.length && <p className="text-[11px] text-foreground/45">Po pierwszym nadawaniu zobaczysz tu jego przebieg: ekrany, przerwy, utwory i komunikaty (próby się nie zapisują).</p>}
+      {list.map((s) => {
+        const mins = s.end ? Math.round((s.end - s.start) / 60000) : null;
+        const breaks = s.events.filter((e) => e.ev === "przerwa");
+        return (
+          <div key={s.id} className="border hairline">
+            <button type="button" onClick={() => setOpen(open === s.id ? "" : s.id)} className="flex w-full items-center gap-3 px-3 py-2 text-left text-xs hover:text-[#C9A24A]">
+              <span className="min-w-0 flex-1 truncate">{s.tytul} <span className="text-foreground/45">· {new Date(s.start).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "short" })} {t(s.start)}{s.end ? `–${t(s.end)}` : " (trwa)"}</span></span>
+              <span className="shrink-0 text-foreground/45">{mins != null ? `${mins} min` : ""}{breaks.length ? ` · przerwy: ${breaks.map((b) => `${b.v} min`).join(", ")}` : ""}</span>
+            </button>
+            {open === s.id && (
+              <ol className="max-h-56 overflow-y-auto border-t hairline px-3 py-2 text-[11px] text-foreground/65 space-y-0.5">
+                {s.events.map((e, i) => <li key={i}><span className="tabular-nums text-foreground/40">{t(e.at)}</span> · {evLabel(e)}</li>)}
+              </ol>
+            )}
+          </div>
+        );
+      })}
+      {list.length > 0 && (
+        <div className="flex gap-2">
+          <button type="button" onClick={csv} className={btn}><Download className="h-4 w-4" /> Pobierz CSV</button>
+          <button type="button" onClick={clear} className={`${btn} hover:!border-red-500/70`}>Wyczyść historię</button>
+        </div>
+      )}
+    </More>
+  );
+}
+
 // ——— ④ Wygląd i dźwięk ———
 function WygladCards() {
   const { cfg, setCfg, setMsg } = useStudio();
@@ -522,6 +570,7 @@ function WygladCards() {
       {cfg.wyglad.logo && <button type="button" className="text-xs text-foreground/50 hover:text-red-400" onClick={() => setLook({ logo: "" })}>Przywróć logo EXMORTIS</button>}
       {busy && <p className="text-xs text-foreground/50">Wgrywam…</p>}
     </Card>
+    <HistoryCard />
     <Card n={3} title="DŹWIĘK (WSPÓLNY DLA ETAPÓW)">
       <div className="grid grid-cols-3 gap-3">
         <Field label="Wejście muzyki (s)" hint="płynne narastanie"><input type="number" min={0} max={15} className={inp} value={cfg.muzyka.wejscie_s} onChange={(e) => setMu({ wejscie_s: num(e.target.value, 15) })} /></Field>
