@@ -1,4 +1,5 @@
 import { extractVideoId } from "./youtube";
+import { safeCover } from "./ownCover";
 
 // Wspólne reguły utworów (strona /glos i panel). Stare wpisy bez statusu: widoczny → opublikowany, ukryty → ukryty.
 export const statusOf = (s) => s?.status || (s?.widoczny === false ? "ukryty" : "opublikowany");
@@ -28,5 +29,5 @@ export const albumPath = (p) => `/glos/${rodzajOf(p) === "tematyczna" ? "kolekcj
 // Utwór jako pozycja wspólnego odtwarzacza.
 export const songItem = (s) => ({
   id: s.id, kind: "utwor", tytul: s.tytul, autor: s.autor || "EXMORTIS", audio: s.audio_url,
-  okladka: s.okladka || "", href: songPath(s), dlugosc_s: s.dlugosc_s || 0, youtube_url: s.youtube_url || "",
+  okladka: safeCover(s.okladka), href: songPath(s), dlugosc_s: s.dlugosc_s || 0, youtube_url: s.youtube_url || "",
 });

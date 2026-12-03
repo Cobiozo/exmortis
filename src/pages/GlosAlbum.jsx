@@ -10,6 +10,7 @@ import { Cover, SongList, mosaicOf } from "@/components/exmortis/glos/center/ui"
 import { useGlosNote } from "@/components/exmortis/glos/center/GlosShell";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { RODZAJ, albumPath, albumSlug, hasAudio, isPublic, rodzajOf, songItem, ytId } from "@/components/exmortis/glos/musicUtils";
+import { safeCover, safeSong } from "@/components/exmortis/glos/ownCover";
 
 // Strona wydawnictwa (2.12.2026, Głos — etap 1): /glos/album/<adres> i /glos/kolekcja/<adres>.
 // Dane z panelu: Głos → Playlisty muzyczne (rodzaj, rok, opis, okładka, adres). Bez autostartu.
@@ -50,9 +51,10 @@ export default function GlosAlbum() {
     ]).then(([pl, ut]) => {
       if (off) return;
       const all = (pl.items || []).filter((x) => x.typ === "muzyka");
-      const album = all.find((x) => albumSlug(x) === slug);
+      const found = all.find((x) => albumSlug(x) === slug);
+      const album = found ? { ...found, okladka: safeCover(found.okladka) } : null;
       if (!album) { setData(null); return; }
-      const byId = new Map((ut.items || []).filter((s) => isPublic(s) && (hasAudio(s) || ytId(s))).map((s) => [s.id, s]));
+      const byId = new Map((ut.items || []).filter((s) => isPublic(s) && (hasAudio(s) || ytId(s))).map((s) => [s.id, safeSong(s)]));
       const songs = (album.utwory || []).map((id) => byId.get(id)).filter(Boolean);
       setData({ album, songs, others: all.filter((x) => x.id !== album.id && rodzajOf(x) !== "tematyczna") });
     }).catch(() => !off && setData(null));
