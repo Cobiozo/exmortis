@@ -210,18 +210,18 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
     const bigQ = many ? 112 : 132, smallQ = social.length > 5 ? 70 : 84;
     const stripEl = strip ? (
       <div style={{ position: "absolute", left: 140, right: 140, bottom: 56, height: stripH, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 40 }}>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 40, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 34, minWidth: 0 }}>
           {kody.map((q, i) => (
-            <div key={`k${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, width: bigQ + 56 }}>
+            <div key={`k${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, width: bigQ + 100 }}>
               <Qr url={q.url} size={bigQ} color="#F5EFE1" />
-              <div style={{ fontFamily: SANS, fontSize: 17, color: th.text, letterSpacing: "0.06em", textAlign: "center", lineHeight: 1.25, ...clamp2 }}>{q.opis}</div>
+              <div style={{ fontFamily: SANS, fontSize: 18, color: th.text, letterSpacing: "0.04em", textAlign: "center", lineHeight: 1.25, ...clamp2 }}>{q.opis}</div>
             </div>
           ))}
-          {kody.length > 0 && social.length > 0 && <div style={{ alignSelf: "stretch", width: 1, background: th.line, margin: "10px 0 6px" }} />}
+          {kody.length > 0 && social.length > 0 && <div style={{ alignSelf: "stretch", width: 1, background: th.line, margin: "4px 0 18px" }} />}
           {social.map((q, i) => (
             <div key={`s${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, width: smallQ + 30 }}>
               <Qr url={q.url} size={smallQ} color="#F5EFE1" />
-              <div style={{ fontFamily: SANS, fontSize: 13, letterSpacing: "0.16em", color: th.muted, textTransform: "uppercase", textAlign: "center", whiteSpace: "nowrap" }}>{q.label}</div>
+              <div style={{ fontFamily: SANS, fontSize: 14, letterSpacing: "0.14em", color: th.muted, textTransform: "uppercase", textAlign: "center", whiteSpace: "nowrap" }}>{q.label}</div>
             </div>
           ))}
         </div>
