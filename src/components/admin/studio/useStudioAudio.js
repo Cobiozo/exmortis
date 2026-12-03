@@ -115,7 +115,7 @@ export default function useStudioAudio({ cfg, live, lib, enabled, resume }) {
     s.lastSeq = live.seq;
     const res = fresh ? ref.current.resume?.() : null;
     startStage(live.screen, res && Date.now() - (res.at || 0) < 6000 ? res : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [live?.screen, live?.seq, lib, on]);
 
   // Zmiana muzyki etapu w trakcie nadawania (np. inna playlista) → nowa kolejka bez przerywania, jeśli utwór jest na niej.
@@ -130,7 +130,7 @@ export default function useStudioAudio({ cfg, live, lib, enabled, resume }) {
     if (idx >= 0) s.i = idx;
     else if (q.length && !A()?.paused) load(0, { fade: true });
     else if (!q.length) { els.current?.forEach((a) => a.pause()); s.want = false; }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [musicKey]);
 
   // Polecenia z panelu.
@@ -156,7 +156,7 @@ export default function useStudioAudio({ cfg, live, lib, enabled, resume }) {
       const idx = s.queue.findIndex((x) => x.id === c.song.id);
       if (idx >= 0) load(idx, { fade: true }); else { s.queue = [...s.queue.slice(0, s.i + 1), c.song, ...s.queue.slice(s.i + 1)]; load(a.src ? s.i + 1 : 0, { fade: true }); }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [live?.cmd?.id]);
 
   // Koniec utworu (gdy przenikanie wyłączone albo nie zdążyło) → następny / zapętlenie / stop.
@@ -175,7 +175,7 @@ export default function useStudioAudio({ cfg, live, lib, enabled, resume }) {
       return ended;
     });
     return () => els.current?.forEach((a, n) => a.removeEventListener("ended", handlers[n]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // Pierwsze kliknięcie lub klawisz na stronie odblokowuje dźwięk, jeśli przeglądarka go wstrzymała.
@@ -187,7 +187,7 @@ export default function useStudioAudio({ cfg, live, lib, enabled, resume }) {
     window.addEventListener("pointerdown", unlock, true);
     window.addEventListener("keydown", unlock, true);
     return () => { window.removeEventListener("pointerdown", unlock, true); window.removeEventListener("keydown", unlock, true); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // Głośność co 200 ms: główna × wejście × przenikanie × wyciszanie przed końcem licznika; zero licznika zatrzymuje muzykę.
@@ -249,7 +249,7 @@ export default function useStudioAudio({ cfg, live, lib, enabled, resume }) {
       setStatus({ track: pickTrack(tr), next: pickTrack(nx), playing: !cur.paused, pos: cur.currentTime || 0, dur: cur.duration || 0, index: s.i, count: s.queue.length, blocked: blocked.current && s.want && cur.paused, stage: s.stage });
     }, 200);
     return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   useEffect(() => () => { try { els.current?.forEach((a) => a.pause()); } catch { /* */ } }, []);

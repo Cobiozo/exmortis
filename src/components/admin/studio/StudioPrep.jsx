@@ -5,7 +5,7 @@ import StudioStage from "./StudioStage";
 import StudioMusicPicker from "./StudioMusicPicker";
 import { useStudio } from "./studioCtx";
 import { playGong } from "./useStudioAudio";
-import { SCREENS, QUICK_MIN, THEMES, SOCIAL, MAX_KODY, MAX_OGLOSZENIA, queueFor, przedTimer, clockNow, hhmmWarsaw, lyricsFor } from "./studioCore";
+import { SCREENS, QUICK_MIN, THEMES, SOCIAL, MAX_KODY, MAX_OGLOSZENIA, queueFor, przedTimer, clockNow, lyricsFor } from "./studioCore";
 import { inp, sel, btn, btnOn, chip, Field, Toggle, Card, More, ListEditor, httpsOk, mmss } from "./studioUi";
 
 const STEPS = [...SCREENS, { key: "wyglad", label: "Wygląd i dźwięk" }];
@@ -19,7 +19,7 @@ const toWarsaw = (iso) => {
 // podgląd 1:1 po lewej (przyklejony), ustawienia etapu po prawej w kolejności pracy, szablony na górnym pasku.
 export default function StudioPrep() {
   const S = useStudio();
-  const { cfg, setCfg, live, lib, act } = S;
+  const { cfg, live, lib, act } = S;
   const [tab, setTab] = useState(() => (STEPS.some((s) => s.key === sessionStorage.getItem("exm_studio_tab")) ? sessionStorage.getItem("exm_studio_tab") : "przed"));
   const pick = (k) => { setTab(k); try { sessionStorage.setItem("exm_studio_tab", k); } catch { /* */ } };
   const previewRef = useRef(null);
@@ -184,7 +184,7 @@ function ListenBar({ stage, onState, disabled }) {
   const [st, setSt] = useState({ i: 0, playing: false, pos: 0, dur: 0 });
   if (!a.current && typeof Audio !== "undefined") a.current = new Audio();
   useEffect(() => () => a.current?.pause(), []);
-  useEffect(() => { a.current?.pause(); setSt({ i: 0, playing: false, pos: 0, dur: 0 }); onState?.(null); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [stage, disabled]);
+  useEffect(() => { a.current?.pause(); setSt({ i: 0, playing: false, pos: 0, dur: 0 }); onState?.(null);   }, [stage, disabled]);
   useEffect(() => {
     const el = a.current;
     if (!el) return undefined;
@@ -193,7 +193,7 @@ function ListenBar({ stage, onState, disabled }) {
     el.addEventListener("timeupdate", tick); el.addEventListener("pause", tick); el.addEventListener("play", tick); el.addEventListener("ended", end);
     return () => { el.removeEventListener("timeupdate", tick); el.removeEventListener("pause", tick); el.removeEventListener("play", tick); el.removeEventListener("ended", end); };
   }, [q]);
-  useEffect(() => { onState?.(st.playing || st.pos ? { track: q[st.i], pos: st.pos, dur: st.dur } : null); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [st]);
+  useEffect(() => { onState?.(st.playing || st.pos ? { track: q[st.i], pos: st.pos, dur: st.dur } : null);   }, [st]);
   const play = (i = st.i) => {
     const el = a.current;
     if (!q[i]) return;

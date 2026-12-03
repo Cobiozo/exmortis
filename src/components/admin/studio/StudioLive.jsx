@@ -4,7 +4,7 @@ import { AlertTriangle, Eye, EyeOff, Keyboard, MonitorPlay, Pause, Play, Power, 
 import StudioStage from "./StudioStage";
 import { useStudio } from "./studioCtx";
 import { ModeSwitch, startLabel } from "./StudioPrep";
-import { SCREENS, QUICK_MIN, PROBA_X, clock, remainingMs, queueFor, hhmmWarsaw, lyricsFor } from "./studioCore";
+import { PROBA_X, clock, remainingMs, queueFor, hhmmWarsaw, lyricsFor } from "./studioCore";
 import { inp, sel, btn, btnOn, mmss } from "./studioUi";
 
 const ALERT_PRESETS = ["Za chwilę wracamy — sprawdzamy dźwięk", "Problem techniczny — zostań z nami", "Za chwilę zaczynamy"];
@@ -98,7 +98,7 @@ function StatusChips() {
 function Tiles() {
   const { cfg, live, act, clk, lib } = useStudio();
   const firstOf = (k) => queueFor(cfg.muzyka[k], lib, false)[0]?.tytul;
-  const tile = (k, n) => `relative flex min-h-[118px] flex-col gap-1.5 border p-3 text-left transition-colors ${live.screen === k && !live.blank ? "border-[#C9A24A] bg-[#C9A24A]/10" : "hairline hover:border-[#C9A24A]/60"}`;
+  const tile = (k) => `relative flex min-h-[118px] flex-col gap-1.5 border p-3 text-left transition-colors ${live.screen === k && !live.blank ? "border-[#C9A24A] bg-[#C9A24A]/10" : "hairline hover:border-[#C9A24A]/60"}`;
   const badge = (k) => (live.screen === k ? <span className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[9px] tracking-widest ${live.blank ? "bg-white/10 text-foreground/60" : "bg-[#C9A24A] text-black"}`}>{live.blank ? "WYGASZONY" : "NA EKRANIE"}</span> : null);
   const tp = live.timers?.przed, tb = live.timers?.przerwa;
   const msP = remainingMs(tp, clk), msB = remainingMs(tb, clk);
