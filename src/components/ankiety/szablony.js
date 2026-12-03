@@ -21,7 +21,7 @@ const Q_TEMAT = { k: "temat", typ: "tekst", tresc: "Jaki temat warto podjąć na
 export const SZABLONY = [
   {
     id: "wieczor_krotka", nazwa: "Po Wieczorze powrotu — krótka", opis: "5 pytań, około 2 minut. Pod QR na koniec spotkania.",
-    rodzaj: "wydarzenie", tryb: "anonimowa", kod: true,
+    rodzaj: "wydarzenie", tryb: "anonimowa", kod: false,
     tytul: "Co zostało z Tobą po Wieczorze powrotu?",
     wstep: "Dziękuję za udział. Chcę wiedzieć, co było dla Ciebie wartościowe i co mogę zrobić lepiej. Ankieta jest dobrowolna i zajmuje około 2 minut.",
     podziekowanie: "Dziękuję. Twoja opinia pomoże mi lepiej przygotować kolejne spotkanie.",
@@ -29,7 +29,7 @@ export const SZABLONY = [
   },
   {
     id: "wydarzenie_poglebiona", nazwa: "Po wydarzeniu — pogłębiona", opis: "Krótka + skąd, udział, proporcje i format. Około 4 minut.",
-    rodzaj: "wydarzenie", tryb: "anonimowa", kod: true,
+    rodzaj: "wydarzenie", tryb: "anonimowa", kod: false,
     tytul: "Co zostało z Tobą po spotkaniu?",
     wstep: "Dziękuję za udział. Ta ankieta jest trochę dłuższa — pomoże mi zaplanować kolejne spotkania. Wszystkie pytania są dobrowolne.",
     podziekowanie: "Dziękuję. Twoja opinia pomoże mi lepiej przygotować kolejne spotkanie.",

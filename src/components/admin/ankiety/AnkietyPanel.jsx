@@ -217,7 +217,7 @@ function Editor({ initial, onClose, onSaved }) {
             </Field>
             <label className={`flex items-start gap-2 text-xs ${d.rodzaj === "konsultacja" ? "opacity-50" : "text-foreground/80"}`}>
               <input type="checkbox" className="mt-0.5 accent-[#C9A24A]" disabled={d.rodzaj === "konsultacja"} checked={!!d.kod && d.rodzaj !== "konsultacja"} onChange={(e) => set({ kod: e.target.checked })} />
-              <span>Kod 15 zł do Skarbca po wysłaniu<span className="block text-[11px] text-foreground/45">Jak kod za opinię: jednorazowy, 90 dni, od 49 zł, bez POWRÓT i Rozmowy na progu. Niezależny od oceny.</span></span>
+              <span>Kod 15 zł do Skarbca po wysłaniu (opcjonalnie)<span className="block text-[11px] text-foreground/45">Domyślnie wyłączony — włącz, gdy na spotkaniu nie rozdajesz kodu. Jak kod za opinię: jednorazowy, 90 dni, od 49 zł, bez POWRÓT i Rozmowy na progu. Niezależny od oceny.</span></span>
             </label>
             {d.kod && d.rodzaj !== "konsultacja" && (
               <Field label="Limit kodów" hint="Puste = liczba zapisanych × 1,2 (min. 10). Chroni przed wielokrotnym pobieraniem z otwartego QR.">
@@ -398,7 +398,7 @@ export default function AnkietyPanel() {
       {!items && <p className="text-sm text-foreground/50 flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Wczytuję…</p>}
       {items && !groups.length && (
         <div className={`${card} text-sm text-foreground/70`}>
-          <p>Nie ma jeszcze ankiet. Zacznij od szablonu „Po Wieczorze powrotu — krótka” — 5 pytań, około 2 minut, kod 15 zł w podziękowaniu.</p>
+          <p>Nie ma jeszcze ankiet. Zacznij od szablonu „Po Wieczorze powrotu — krótka” — 5 pytań, około 2 minut.</p>
           <button type="button" className={btn} onClick={() => setView({ v: "new" })}><QrCode className="h-4 w-4" /> Użyj szablonu</button>
         </div>
       )}
