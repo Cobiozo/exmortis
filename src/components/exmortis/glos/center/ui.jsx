@@ -110,7 +110,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
                 <span className="block truncate text-[12.5px] text-exm-muted">
                   {live && <span className="text-exm-gold">Teraz gra · </span>}{s.autor || "EXMORTIS"}
                   {showAlbum && alb && <span className="lg:hidden"> · {alb.nazwa}</span>}
-                  {!audio && <span className="text-[#FF6B6B]"> · YouTube</span>}
+                  {!audio && <span className="text-[#FF6B6B] lg:hidden"> · YouTube</span>}
                 </span>
               </span>
             </Link>
@@ -123,6 +123,8 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
               className={`hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-exm-line-strong px-3 text-[12.5px] text-exm-muted hover:border-exm-gold-line hover:text-exm-ivory lg:inline-flex ${ring}`}>
               <FileText className="h-4 w-4" aria-hidden="true" />Tekst
             </Link>
+            {/* ≥ 1024 px: puste miejsce w szerokości przycisku YouTube — kolumny wierszy pozostają w jednej linii. */}
+            {audio && numbered && <span className="hidden w-[100px] shrink-0 lg:block" aria-hidden="true" />}
             {audio ? (
               <button type="button" onClick={() => play(s)} aria-label={playLabel} title={playLabel}
                 className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border ${on ? "border-exm-gold bg-exm-gold text-exm-bg" : "border-exm-line-strong text-exm-ivory hover:border-exm-gold-line"} ${numbered ? "lg:hidden" : ""} ${ring}`}>
@@ -131,7 +133,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
             ) : (
               // Tylko YouTube (3.12.2026): czerwony przycisk z białym znakiem odtwarzania — od razu wiadomo, gdzie zagra.
               <button type="button" onClick={() => play(s)} aria-label={playLabel} title={playLabel}
-                className={`inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#E00000] px-3 text-[13px] font-semibold text-white hover:bg-[#C00000] lg:px-4 ${ring}`}>
+                className={`inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#E00000] px-3 text-[13px] font-semibold text-white hover:bg-[#C00000] lg:w-[100px] lg:px-4 ${ring}`}>
                 <YtPlay className="h-3.5 w-3.5" /><span className="hidden lg:inline">YouTube</span>
               </button>
             )}
