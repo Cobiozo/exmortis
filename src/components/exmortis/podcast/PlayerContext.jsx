@@ -34,6 +34,18 @@ const shuffled = (arr, firstId) => {
 export const subtitleOf = (x) => x?.autor || (isMusic(x) ? "EXMORTIS" : kindOf(x) === "obok" ? "Obok" : "Podcast Głos EXMORTIS");
 const HIDE_ON = /^\/(admin|skaner)(\/|$)/;
 
+// Źródło odtwarzania (3.12.2026): strona listy, z której włączono muzykę (album, Muzyka, playlista, podcast).
+// Belka i pełny odtwarzacz prowadzą tam z powrotem — z przewinięciem do granego utworu.
+const SRC_KEY = "exm_player_src";
+const readSrc = () => { try { const s = JSON.parse(localStorage.getItem(SRC_KEY) || "null"); return s?.path ? s : null; } catch { return null; } };
+const srcLabel = () => {
+  const t = String(document.title || "").split(/\s+[—|]\s+/)[0].trim();
+  return t && !/^exmortis$/i.test(t) ? t.slice(0, 48) : "";
+};
+// Gdzie wrócić, gdy brak zapisanego źródła albo muzyka ruszyła spoza Głosu.
+export const fallbackSource = (item) => (isMusic(item) ? { path: "/glos/muzyka", label: "Muzyka" }
+  : kindOf(item) === "podcast" ? { path: "/glos/podcast", label: "Podcast" } : { path: item?.href || "/glos", label: "Głos" });
+
 export function PodcastPlayerProvider({ children }) {
   const a = useRef(null);
   if (!a.current && typeof Audio !== "undefined") { a.current = new Audio(); a.current.preload = "metadata"; }
@@ -57,7 +69,33 @@ export function PodcastPlayerProvider({ children }) {
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const shufRef = useRef({ key: "", list: [] }); // kolejność losowa dla bieżącej kolejki
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const [source, setSourceS] = useState(readSrc);
+  const markSource = () => {
+    const path = `${window.location.pathname}${window.location.search}`;
+    if (HIDE_ON.test(path)) return;
+    const s = /^\/glos(\/|$)/.test(path) ? { path, label: srcLabel() || "Głos" } : null;
+    setSourceS(s);
+    try { if (s) localStorage.setItem(SRC_KEY, JSON.stringify(s)); else localStorage.removeItem(SRC_KEY); } catch { /* bez pamięci */ }
+  };
+
+  // Powrót do listy z belki: po przejściu (state.focusPlay) przewijamy do wiersza granego utworu i krótko go podświetlamy.
+  useEffect(() => {
+    const id = location.state?.focusPlay;
+    if (!id) return undefined;
+    let n = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(`gra-${id}`);
+      if (el) {
+        clearInterval(timer);
+        el.scrollIntoView({ block: "center", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        el.classList.add("exm-focus-row");
+        setTimeout(() => el.classList.remove("exm-focus-row"), 2600);
+      } else if (++n > 40) clearInterval(timer);
+    }, 120);
+    return () => clearInterval(timer);
+  }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const R = useRef({});
   const queueRef = useRef([]);
   const pending = useRef(null);
@@ -196,11 +234,13 @@ export function PodcastPlayerProvider({ children }) {
     setShuffle: (on) => { shufRef.current = { key: "", list: [] }; saveMode({ ...modeRef.current, shuffle: !!on }); },
     // Powtarzanie: wył. → wszystkich → utworu → wył.
     cycleRepeat: () => saveMode({ ...modeRef.current, repeat: REPEATS[(REPEATS.indexOf(modeRef.current.repeat) + 1) % REPEATS.length] }),
-    setQueue: (list) => { queueRef.current = Array.isArray(list) ? list : []; setQueueS(queueRef.current); },
+    setQueue: (list) => { queueRef.current = Array.isArray(list) ? list : []; setQueueS(queueRef.current); markSource(); },
+    // Lista, z której gra muzyka (albo zastępcza: Muzyka / Podcast).
+    source: source || fallbackSource(ep),
     // Kolejka (etap 3): „Odtwórz jako następny”, „Dodaj do kolejki”, usunięcie pozycji.
     enqueue: (item, next = false) => {
       if (!item?.audio) return;
-      if (!R.current.ep) { queueRef.current = [item]; setQueueS([item]); play(item, 0); return; }
+      if (!R.current.ep) { queueRef.current = [item]; setQueueS([item]); markSource(); play(item, 0); return; }
       const q = queueRef.current.filter((x) => String(x.id) !== String(item.id));
       const at = q.findIndex((x) => String(x.id) === String(R.current.ep?.id));
       if (next && at >= 0) q.splice(at + 1, 0, item); else q.push(item);
