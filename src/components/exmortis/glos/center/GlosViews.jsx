@@ -162,7 +162,7 @@ export function GlosMuzyka() {
   // Szukana fraza w adresie (3.12.2026) — po powrocie ze strony utworu lista jest taka sama jak przed wyjściem.
   const [q, setQ] = useState(() => sp.get("fraza") || "");
   useEffect(() => {
-    const t = setTimeout(() => { const n = new URLSearchParams(window.location.search); if (q.trim()) n.set("fraza", q.trim()); else n.delete("fraza"); setSp(n, { replace: true }); }, 400);
+    const t = setTimeout(() => { const n = new URLSearchParams(window.location.search); if ((n.get("fraza") || "") === q.trim()) return; if (q.trim()) n.set("fraza", q.trim()); else n.delete("fraza"); setSp(n, { replace: true }); }, 400);
     return () => clearTimeout(t);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sort, setSort] = useState(() => {
