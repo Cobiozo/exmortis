@@ -72,7 +72,8 @@ export default function StudioEkran() {
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000", cursor: cursor ? "default" : "none" }}>
-      <StudioStage cfg={cfg} live={live} now={now} track={status.track || null} />
+      <StudioStage cfg={cfg} live={live} now={now} track={status.track || null} pos={status.pos} dur={status.dur}
+        lyricsOf={(t) => lib?.songs?.find((x) => x.id === t?.id)?.tekst || ""} />
       {!unlocked && (
         <button type="button" onClick={() => { setUnlocked(true); document.documentElement.requestFullscreen?.().catch(() => {}); }}
           style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.72)", color: "#F5EFE1", border: 0, cursor: "pointer", fontFamily: "Inter, system-ui, sans-serif", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>

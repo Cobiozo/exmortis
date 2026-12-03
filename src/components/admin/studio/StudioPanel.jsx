@@ -206,7 +206,9 @@ export default function StudioPanel() {
         {/* Podgląd 16:9 */}
         <div className="min-w-0 space-y-2">
           <div ref={previewRef} className="aspect-video w-full bg-black border hairline">
-            <StudioStage cfg={cfg} live={previewLive} now={now} track={previewTrack} />
+            <StudioStage cfg={cfg} live={previewLive} now={now} track={previewTrack}
+              pos={connected && live.screen === tab ? st?.pos || 0 : 0} dur={connected && live.screen === tab ? st?.dur || 0 : 0}
+              lyricsOf={(t) => lib?.songs?.find((x) => x.id === t?.id)?.tekst || ""} />
           </div>
           <p className="text-[11px] text-foreground/45">Podgląd zakładki „{SCREENS.find((s) => s.key === tab)?.label}”. Na ekranie: {live.blank ? "wygaszony" : SCREENS.find((s) => s.key === live.screen)?.label}.</p>
         </div>
