@@ -9,8 +9,11 @@ import StudioMusicPicker from "./StudioMusicPicker";
 import useStudioLibrary from "./useStudioLibrary";
 import {
   SCREENS, QUICK_MIN, THEMES, SOCIAL, MAX_KODY, MAX_OGLOSZENIA, DRAFT_KEY, LIVE_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultConfig, defaultLive,
-  eventTarget, remainingMs, clock, queueFor,
+  eventTarget, remainingMs, clock, queueFor, clockNow, PROBA_X,
 } from "./studioCore";
+
+// Gotowe komunikaty awaryjne — jednym kliknięciem na ekran.
+const ALERT_PRESETS = ["Za chwilę wracamy — sprawdzamy dźwięk", "Problem techniczny — zostań z nami"];
 
 // Studio spotkań (2.12.2026) — panel = pilot. Edycja trzech ekranów, podgląd 16:9 na żywo, sterowanie licznikiem i muzyką.
 // Ekran prezentacyjny (/admin/studio/ekran) otwiera się w osobnym oknie i tylko on odtwarza dźwięk.
@@ -117,25 +120,26 @@ export default function StudioPanel() {
     return { ...l, screen, blank: false, timers, seq: (l.seq || 0) + 1 };
   });
   const cur = live.screen === "przerwa" ? "przerwa" : "przed";
-  const setTimer = (fn) => setLive((l) => ({ ...l, timers: { ...l.timers, [cur]: fn(l.timers?.[cur] || {}) } }));
-  const tStart = () => setTimer((t) => (t.paused != null ? { ...t, target: Date.now() + t.paused, paused: null } : t.target == null && cur === "przed" ? { ...t, target: tgt } : t));
-  const tPause = () => setTimer((t) => (t.paused != null ? t : { ...t, paused: remainingMs(t) ?? 0, target: null }));
+  // n — zegar liczników (w próbie generalnej biegnie ×10, poza próbą = Date.now()).
+  const setTimer = (fn) => setLive((l) => ({ ...l, timers: { ...l.timers, [cur]: fn(l.timers?.[cur] || {}, clockNow(l)) } }));
+  const tStart = () => setTimer((t, n) => (t.paused != null ? { ...t, target: n + t.paused, paused: null } : t.target == null && cur === "przed" ? { ...t, target: tgt } : t));
+  const tPause = () => setTimer((t, n) => (t.paused != null ? t : { ...t, paused: remainingMs(t, n) ?? 0, target: null }));
   const tReset = () => setTimer((t) => (cur === "przed" ? { target: tgt, paused: null, manual: false } : { ...t, target: null, paused: t.duration || cfg.przerwa.minuty * 60000 }));
-  const tAdd = (d) => setTimer((t) => (t.paused != null ? { ...t, paused: Math.max(0, t.paused + d) } : t.target != null ? { ...t, target: Math.max(Date.now(), t.target + d) } : t));
-  const tEnd = () => setTimer((t) => ({ ...t, target: Date.now(), paused: null }));
+  const tAdd = (d) => setTimer((t, n) => (t.paused != null ? { ...t, paused: Math.max(0, t.paused + d) } : t.target != null ? { ...t, target: Math.max(n, t.target + d) } : t));
+  const tEnd = () => setTimer((t, n) => ({ ...t, target: n, paused: null }));
   // Odliczanie do startu (3.12.2026): do godziny spotkania albo ręcznie — „za N minut” lub „do godziny HH:MM”.
   const [manMin, setManMin] = useState(10);
   const [manAt, setManAt] = useState("");
-  const setPrzed = (t) => setLive((l) => ({ ...l, timers: { ...l.timers, przed: t } }));
-  const przedIn = (min) => { const d = Math.max(1, Math.min(600, Number(min) || 0)) * 60000; setPrzed({ target: Date.now() + d, paused: null, manual: true, duration: d }); };
+  const setPrzed = (fn) => setLive((l) => ({ ...l, timers: { ...l.timers, przed: fn(clockNow(l)) } }));
+  const przedIn = (min) => { const d = Math.max(1, Math.min(600, Number(min) || 0)) * 60000; setPrzed((n) => ({ target: n + d, paused: null, manual: true, duration: d })); };
   const przedAt = (hhmm) => {
     const [hh, mm] = String(hhmm || "").split(":").map(Number);
     if (Number.isNaN(hh) || Number.isNaN(mm)) return;
     let t = eventTarget({ data: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date()), godzina: `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}` });
     if (t != null && t <= Date.now()) t += 86400000; // godzina już minęła — jutro
-    if (t != null) setPrzed({ target: t, paused: null, manual: true, duration: t - Date.now() });
+    if (t != null) setPrzed((n) => ({ target: t, paused: null, manual: true, duration: Math.max(60000, t - n) }));
   };
-  const przedEvent = () => setPrzed({ target: tgt, paused: null, manual: false });
+  const przedEvent = () => setPrzed(() => ({ target: tgt, paused: null, manual: false }));
   const pt = live.timers?.przed;
   const przedInfo = pt?.paused != null ? "zatrzymane" : pt?.manual && pt.target
     ? `ręcznie — koniec o ${new Date(pt.target).toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" })}`
@@ -143,14 +147,34 @@ export default function StudioPanel() {
 
   const breakFor = (min) => setLive((l) => ({
     ...l, screen: "przerwa", blank: false, seq: (l.seq || 0) + 1,
-    timers: { ...l.timers, przerwa: { duration: min * 60000, target: Date.now() + min * 60000, paused: null } },
+    timers: { ...l.timers, przerwa: { duration: min * 60000, target: clockNow(l) + min * 60000, paused: null } },
   }));
+
+  // Próba generalna (3.12.2026): liczniki ×10 — start za 10 minut mija w minutę. Wyłączenie przywraca liczniki na żywo.
+  const probaOn = !!live.proba?.r0;
+  const toggleProba = () => setLive((l) => {
+    const p = (Number(cfg.przerwa.minuty) || 10) * 60000;
+    const przerwa = { target: null, paused: p, duration: p };
+    if (l.proba?.r0) {
+      const { proba, ...rest } = l; // eslint-disable-line no-unused-vars
+      return { ...rest, timers: { przed: { target: tgt, paused: null, manual: false }, przerwa } };
+    }
+    const r0 = Date.now();
+    return { ...l, proba: { r0 }, screen: "przed", blank: false, seq: (l.seq || 0) + 1, timers: { przed: { target: r0 + 600000, paused: null, manual: true, duration: 600000 }, przerwa } };
+  });
+
+  // Komunikat awaryjny — pasek nad każdym ekranem (na wygaszonym: na środku).
+  const [alertDraft, setAlertDraft] = useState(() => live.alert?.text || "");
+  const alertOn = !!(live.alert?.on && String(live.alert.text || "").trim());
+  const showAlert = (text) => { const t = String(text || "").trim(); if (!t) return; setAlertDraft(t); setLive((l) => ({ ...l, alert: { on: true, text: t } })); };
+  const hideAlert = () => setLive((l) => ({ ...l, alert: { ...(l.alert || {}), on: false } }));
 
   const connected = screenSt && now - screenSt.seen < 2500;
   const st = connected ? screenSt.status : null;
   const previewTrack = (connected && live.screen === tab && st?.track) || queueFor(cfg.muzyka[tab], lib)[0] || null;
   const previewLive = { ...live, screen: tab, blank: false };
-  const curMs = remainingMs(live.timers?.[cur], now);
+  const clk = clockNow(live, now);
+  const curMs = remainingMs(live.timers?.[cur], clk);
 
   const openScreen = () => {
     const w = window.open("/admin/studio/ekran", "exm-studio-ekran", "popup=yes,width=1280,height=720");
@@ -208,7 +232,7 @@ export default function StudioPanel() {
 
   // Po czasie (tylko w panelu): ile minęło od końca odliczania do startu.
   const curT = live.timers?.[cur];
-  const overMs = curT?.paused == null && curT?.target != null && now > curT.target ? now - curT.target : 0;
+  const overMs = curT?.paused == null && curT?.target != null && clk > curT.target ? clk - curT.target : 0;
 
   // Gotowość przed spotkaniem — szybka kontrola, zanim udostępnisz ekran w Zoomie.
   const httpsOk = (u) => /^https:\/\/[^\s]+\.[^\s]+/i.test(String(u || "").trim());
@@ -219,8 +243,10 @@ export default function StudioPanel() {
     [connected && screenSt.unlocked, connected && screenSt.unlocked ? "Dźwięk ekranu włączony" : "Kliknij w oknie ekranu"],
     [!live.muted && (live.volume ?? 0.8) > 0, live.muted ? "Wyciszone" : (live.volume ?? 0.8) > 0 ? "Głośność ustawiona" : "Głośność 0"],
     [SCREENS.every((x) => stageMusic(x.key)), SCREENS.every((x) => stageMusic(x.key)) ? "Muzyka wybrana" : `Brak muzyki: ${SCREENS.filter((x) => !stageMusic(x.key)).map((x) => x.label).join(", ")}`],
-    [(live.timers?.przed?.target || 0) > now || live.timers?.przed?.paused != null, (live.timers?.przed?.target || 0) > now ? "Odliczanie do startu trwa" : "Odliczanie do startu nie biegnie"],
+    [(live.timers?.przed?.target || 0) > clk || live.timers?.przed?.paused != null, (live.timers?.przed?.target || 0) > clk ? "Odliczanie do startu trwa" : "Odliczanie do startu nie biegnie"],
     [!qrBad, qrBad ? `Popraw adresy QR (${qrBad})` : "Kody QR poprawne"],
+    ...(probaOn ? [[false, `Trwa próba ×${PROBA_X} — zakończ ją przed spotkaniem`]] : []),
+    ...(alertOn ? [[false, "Komunikat awaryjny na ekranie"]] : []),
   ];
   const c = cfg[tab];
 
@@ -232,6 +258,11 @@ export default function StudioPanel() {
           <p className="technical text-[10px] gold-text">STUDIO SPOTKAŃ</p>
           <p className="text-lg truncate">{cfg.wydarzenie.tytul || "Bez nazwy"} <span className="text-foreground/40 text-sm">· {cfg.nazwa}</span></p>
         </div>
+        {probaOn && <span className="text-xs px-2 py-1 border rounded-full border-amber-500/70 text-amber-300 font-mono">PRÓBA ×{PROBA_X}</span>}
+        <button type="button" onClick={toggleProba} className={`${btn} ${probaOn ? "!border-amber-500/70 text-amber-300" : ""}`}
+          title="Liczniki biegną 10× szybciej: start za 10 minut mija w minutę, z muzyką, wyciszaniem i gongiem.">
+          {probaOn ? "Zakończ próbę" : "Próba generalna"}
+        </button>
         <span className={`text-xs px-2 py-1 border rounded-full ${connected ? (screenSt.unlocked ? "border-emerald-600/60 text-emerald-400" : "border-amber-600/60 text-amber-400") : "hairline text-foreground/40"}`}>
           {connected ? (screenSt.unlocked ? "Ekran uruchomiony" : "Ekran otwarty — kliknij „Uruchom ekran”") : "Ekran zamknięty"}
         </span>
@@ -289,7 +320,7 @@ export default function StudioPanel() {
         {/* Podgląd 16:9 */}
         <div className="min-w-0 space-y-2">
           <div ref={previewRef} className="aspect-video w-full bg-black border hairline">
-            <StudioStage cfg={cfg} live={previewLive} now={now} track={previewTrack}
+            <StudioStage cfg={cfg} live={previewLive} now={clk} track={previewTrack}
               pos={connected && live.screen === tab ? st?.pos || 0 : 0} dur={connected && live.screen === tab ? st?.dur || 0 : 0}
               lyricsOf={(t) => lib?.songs?.find((x) => x.id === t?.id)?.tekst || ""} />
           </div>
@@ -341,9 +372,14 @@ export default function StudioPanel() {
               <Field label="Tekst"><input className={inp} value={c.tekst} onChange={(e) => setS("przerwa", { tekst: e.target.value })} /></Field>
               <Field label="Domyślna długość (min)"><input type="number" min={1} max={120} className={inp} value={c.minuty} onChange={(e) => setS("przerwa", { minuty: Math.max(1, Math.min(120, Number(e.target.value) || 10)) })} /></Field>
               <div className="grid grid-cols-2 gap-2">
-                {[["nazwa", "Nazwa spotkania"], ["tekst", "Tekst"], ["pasek", "Pasek postępu"], ["muzyka", "Teraz gra"]]
+                {[["nazwa", "Nazwa spotkania"], ["tekst", "Tekst"], ["pasek", "Pasek postępu"], ["muzyka", "Teraz gra"], ["ogloszenia", "Ogłoszenia"], ["qr", "Kody QR"]]
                   .map(([k, l]) => <Toggle key={k} label={l} value={c.pokaz[k]} onChange={(v) => setPokaz("przerwa", k, v)} />)}
               </div>
+              <p className="text-[11px] text-foreground/50">
+                Ogłoszenia i kody QR są wspólne z ekranem końcowym — edycja w zakładce{" "}
+                <button type="button" onClick={() => setTab("koniec")} className="underline hover:text-[#C9A24A]">Zakończenie</button>.
+                {c.pokaz.ogloszenia && c.tekst ? " Przy ogłoszeniach tekst przerwy jest ukryty." : ""}
+              </p>
             </>)}
             {tab === "koniec" && (<>
               <Field label="Nagłówek"><input className={inp} value={c.naglowek} onChange={(e) => setS("koniec", { naglowek: e.target.value })} /></Field>
@@ -400,6 +436,10 @@ export default function StudioPanel() {
             <div className="grid grid-cols-2 gap-3 pt-1">
               <Field label="Wejście muzyki (s)"><input type="number" min={0} max={15} className={inp} value={cfg.muzyka.wejscie_s} onChange={(e) => setCfg((x) => ({ ...x, muzyka: { ...x.muzyka, wejscie_s: Math.max(0, Math.min(15, Number(e.target.value) || 0)) } }))} /></Field>
               <Field label="Wyciszanie przed końcem (s)"><input type="number" min={0} max={60} className={inp} value={cfg.muzyka.wycisz_s} onChange={(e) => setCfg((x) => ({ ...x, muzyka: { ...x.muzyka, wycisz_s: Math.max(0, Math.min(60, Number(e.target.value) || 0)) } }))} /></Field>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Toggle label="Gong na koniec odliczania (start i powrót z przerwy)" value={cfg.muzyka.gong} onChange={(v) => setCfg((x) => ({ ...x, muzyka: { ...x.muzyka, gong: v } }))} />
+              <button type="button" onClick={() => cmd("gong")} disabled={!connected || !screenSt?.unlocked} className={`${btn} !min-h-8`} title="Gong zabrzmi w oknie ekranu">Sprawdź gong</button>
             </div>
           </div>
 
@@ -465,6 +505,15 @@ export default function StudioPanel() {
           <button type="button" onClick={tReset} className={btn}><RotateCcw className="h-4 w-4" /> Reset</button>
           <button type="button" onClick={tEnd} className={btn}>Zakończ</button>
           {[[-60000, "−1 min"], [-30000, "−30 s"], [30000, "+30 s"], [60000, "+1 min"]].map(([d, l]) => <button key={l} type="button" onClick={() => tAdd(d)} className={btn}>{l}</button>)}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`technical text-[10px] mr-1 ${alertOn ? "text-red-300" : "text-foreground/45"}`}>KOMUNIKAT{alertOn ? " · NA EKRANIE" : ""}</span>
+          <input value={alertDraft} maxLength={120} onChange={(e) => setAlertDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") showAlert(alertDraft); }}
+            placeholder="Krótki komunikat dla uczestników" aria-label="Treść komunikatu awaryjnego" className={`${inp} !w-auto min-w-[220px] flex-1 max-w-[420px] !py-1.5`} />
+          <button type="button" onClick={() => showAlert(alertDraft)} disabled={!alertDraft.trim()} className={`${btn} ${alertOn ? "!border-red-500/70 text-red-300" : ""}`}>Pokaż</button>
+          {alertOn && <button type="button" onClick={hideAlert} className={btn}>Ukryj</button>}
+          {ALERT_PRESETS.map((p) => <button key={p} type="button" onClick={() => showAlert(p)} className={`${btn} text-foreground/70`}>{p}</button>)}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
