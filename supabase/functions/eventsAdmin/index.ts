@@ -190,7 +190,21 @@ const handler = async function (req) {
         return Response.json({ error: "Brak danych wydarzenia" }, { status: 400 });
       }
       const title = textField(ev, "title", { max: 200 });
-      const slug = (typeof ev.slug === "string" && ev.slug.trim() !== "" ? ev.slug.trim() : slugify(title)).slice(0, 200);
+      const manualSlug = typeof ev.slug === "string" && ev.slug.trim() !== "";
+      let slug = (manualSlug ? ev.slug.trim() : slugify(title)).slice(0, 200);
+      // Zajęty adres (3.12.2026): wpisany ręcznie — czytelny komunikat; utworzony z tytułu — dopisujemy datę spotkania,
+      // a gdy i ta jest zajęta — krótki losowy dopisek. Wcześniej zapis kończył się błędem bazy „duplicate key”.
+      {
+        const taken = async (s: string) => (await runSql(base44, `SELECT 1 FROM public.events WHERE slug = ${escStr(s)}${ev.id ? ` AND id <> ${escStr(String(ev.id))}` : ""} LIMIT 1`, true)).length > 0;
+        if (await taken(slug)) {
+          if (manualSlug) throw new Error("Ten adres ma już inne spotkanie — zmień go (np. dopisz datę) albo zostaw pole puste.");
+          const d = ev.start_datetime ? new Date(ev.start_datetime) : null;
+          const day = d && !isNaN(d.getTime()) ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(d) : "";
+          let next = day ? `${slug.slice(0, 188)}-${day}` : "";
+          if (!next || await taken(next)) next = `${slug.slice(0, 190)}-${crypto.randomUUID().slice(0, 6)}`;
+          slug = next;
+        }
+      }
       const subtitle = textField(ev, "subtitle", { required: false, max: 500 });
       const event_type = pick(EVENT_TYPES, ev.event_type, "Spotkanie otwarte");
       const format = pick(FORMATS, ev.format, "Online");
