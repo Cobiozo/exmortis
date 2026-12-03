@@ -84,6 +84,7 @@ export default function useStudioAudio({ cfg, live, lib, unlocked }) {
     else if (c.name === "next") load(Math.min(s.queue.length - 1, s.i + 1));
     else if (c.name === "prev") load(a.currentTime > 5 ? s.i : Math.max(0, s.i - 1));
     else if (c.name === "restart") startStage(live.screen);
+    else if (c.name === "gong") { if (unlocked) playGong(live.muted ? 0 : Number(live.volume ?? 0.8)); }
     else if (c.name === "song" && c.song) {
       const idx = s.queue.findIndex((x) => x.id === c.song.id);
       if (idx >= 0) load(idx); else { s.queue = [c.song, ...s.queue]; load(0); }
