@@ -29,7 +29,7 @@ export default function PodcastGuest() {
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="gosc-formularz" className="btn-ghost mt-6">
             {open ? "Zwiń zgłoszenie" : "Zgłoś się do rozmowy"}<ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
-          <div id="gosc-formularz" hidden={!open} className="mt-8 grid gap-8 md:grid-cols-2 md:gap-12">
+          <div id="gosc-formularz" className={`mt-8 gap-8 md:grid-cols-2 md:gap-12 ${open ? "grid" : "hidden"}`}>
             <div className="min-w-0 space-y-8">
               <Box title="ZANIM SIĘ ZGŁOSISZ">
                 Ten podcast jest dla historii, które mają już za sobą najostrzejszy moment. Jeśli jesteś teraz w kryzysie — najpierw zadbaj o siebie:{" "}
