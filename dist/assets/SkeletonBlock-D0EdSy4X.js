@@ -1,0 +1,1 @@
+import"./rolldown-runtime-XKyaHtl9.js";import{Er as e}from"./icons-4CkjPH42.js";import{t}from"./jsx-runtime-J6Q1o3WF.js";import{t as n}from"./utils-BtJdSxzs.js";e();var r=t();function i({className:e=``,rounded:t=`var(--exm-r-field)`}){return(0,r.jsx)(`div`,{"aria-hidden":`true`,style:{borderRadius:t},className:n(`animate-pulse bg-exm-surface-2`,e)})}export{i as t};
