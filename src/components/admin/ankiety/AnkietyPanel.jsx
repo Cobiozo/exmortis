@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { base44 } from "@/api/base44Client";
 import { confirmDialog } from "@/components/admin/ui/confirmDialog";
-import { ArrowDown, ArrowLeft, ArrowUp, BarChart3, Copy, Download, Eye, Loader2, Pencil, Plus, QrCode, Smartphone, Monitor, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, BarChart3, Check, Copy, Download, Eye, Link2, Loader2, Pencil, Plus, QrCode, Smartphone, Monitor, Trash2 } from "lucide-react";
 import AnkietaForm, { ThankYou } from "@/components/ankiety/AnkietaForm";
 import { SZABLONY, TRYBY, STATUSY, RODZAJE, PODPOWIEDZ_TXT, surveyUrl, copyTemplate } from "@/components/ankiety/szablony";
 
@@ -30,6 +30,20 @@ const STATUS_CLS = { szkic: "text-foreground/60 border-[#3A3A3C]", aktywna: "tex
 const Pill = ({ s }) => <span className={`text-[11px] px-2 py-0.5 border rounded-full ${STATUS_CLS[s] || ""}`}>{STATUSY[s] || s}</span>;
 function Field({ label, children, hint }) { return <label className={lbl}><span>{label}</span>{children}{hint && <span className="block text-[11px] text-foreground/40">{hint}</span>}</label>; }
 
+// Kopiowanie linku do ankiety prosto z listy (3.12.2026).
+function CopyLink({ a }) {
+  const [ok, setOk] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(surveyUrl(a.slug)); setOk(true); setTimeout(() => setOk(false), 2000); }
+    catch { window.prompt("Skopiuj adres ankiety:", surveyUrl(a.slug)); }
+  };
+  return (
+    <button type="button" className={btn} onClick={copy} title={a.status === "aktywna" ? "Kopiuj link do ankiety" : "Kopiuj link — ankieta zadziała po opublikowaniu"}>
+      {ok ? <Check className="h-4 w-4 text-emerald-300" /> : <Link2 className="h-4 w-4" />} {ok ? "Skopiowano" : "Kopiuj link"}
+    </button>
+  );
+}
+
 // ---------- Udostępnianie: link, QR ----------
 function Share({ a }) {
   const url = surveyUrl(a.slug);
@@ -50,7 +64,7 @@ function Share({ a }) {
             <button type="button" className={btn} onClick={() => copy(`Dziękuję za dzisiejsze spotkanie. Jeśli masz 2 minuty — ankieta: ${url}${a.kod ? " (w podziękowaniu kod 15 zł do Skarbca)" : ""}`, "Wiadomość na czat skopiowana.")}><Copy className="h-4 w-4" /> Kopiuj wiadomość na czat</button>
             {qr && <a className={btn} href={qr} download={`ankieta-${a.slug}.png`}><Download className="h-4 w-4" /> Pobierz QR (PNG)</a>}
           </div>
-          <p className="text-[11px] text-foreground/50">Na ekran Zakończenia lub Przerwy: Studio spotkań → Kody QR → „Dodaj ankietę”.</p>
+          <p className="text-[11px] text-foreground/50">Na ekran Zakończenia lub Przerwy: Studio spotkań → krok ③ Zakończenie → Kody QR → „+ Kod QR ankiety”.</p>
           {msg && <p role="status" className="text-xs text-emerald-300">{msg}</p>}
         </div>
       </div>
@@ -66,8 +80,8 @@ function QuestionEditor({ q, i, all, set, move, remove }) {
       <div className="flex items-center gap-2">
         <span className="text-xs gold-text w-6">{i + 1}.</span>
         <input className={inp} value={q.tresc} maxLength={240} onChange={(e) => set({ tresc: e.target.value })} aria-label={`Treść pytania ${i + 1}`} />
-        <select className={`${inp} !w-36 bg-[#0A0A0B]`} value={q.typ} onChange={(e) => set({ typ: e.target.value })} aria-label="Typ pytania">
-          <option value="skala">Skala 1–5</option><option value="jeden">Jednokrotny wybór</option><option value="wiele">Wielokrotny wybór</option><option value="tekst">Krótki tekst</option>
+        <select className={`${inp} !w-36 bg-[#0A0A0B]`} value={q.typ === "tekst" && q.dlugi ? "dlugi" : q.typ} onChange={(e) => (e.target.value === "dlugi" ? set({ typ: "tekst", dlugi: true }) : set({ typ: e.target.value, dlugi: undefined }))} aria-label="Typ pytania">
+          <option value="skala">Skala 1–5</option><option value="jeden">Jednokrotny wybór</option><option value="wiele">Wielokrotny wybór</option><option value="tekst">Krótki tekst</option><option value="dlugi">Długi tekst</option>
         </select>
       </div>
       {q.typ === "skala" && (
@@ -86,7 +100,7 @@ function QuestionEditor({ q, i, all, set, move, remove }) {
           </div>
         </>
       )}
-      {q.typ === "tekst" && <p className="text-[11px] text-foreground/45">Do 300 znaków. Podpowiedź: „{q.podpowiedz || PODPOWIEDZ_TXT}”</p>}
+      {q.typ === "tekst" && <p className="text-[11px] text-foreground/45">Do {q.dlugi ? "2000" : "300"} znaków{q.dlugi ? ", duże pole na kilka akapitów" : ""}. Podpowiedź: „{q.podpowiedz || PODPOWIEDZ_TXT}”</p>}
       <div className="flex flex-wrap items-center gap-3 text-xs text-foreground/70">
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#C9A24A]" checked={!!q.wymagane} onChange={(e) => set({ wymagane: e.target.checked })} />Wymagane</label>
         {others.length > 0 && (
@@ -375,6 +389,7 @@ export default function AnkietyPanel() {
         <p className="text-[11px] text-foreground/45 truncate">{RODZAJE[it.rodzaj]}{it.ev_title ? ` · ${it.ev_title} (${plWhen(it.ev_start)})` : ""} · {TRYBY[it.tryb]?.label}{it.zamknij_po ? ` · do ${plWhen(it.zamknij_po)}` : ""}</p>
       </div>
       <span className="text-xs text-foreground/60 tabular-nums">{it.odpowiedzi} odp.{it.kod ? ` · ${it.kody} kodów` : ""}</span>
+      <CopyLink a={it} />
       <button type="button" className={btn} onClick={() => setView({ v: "wyniki", a: it })}><BarChart3 className="h-4 w-4" /> Wyniki</button>
       <button type="button" className={btn} onClick={() => open(it)}><Pencil className="h-4 w-4" /> Edytuj</button>
       {it.status === "szkic" && <button type="button" className={btn} onClick={() => setStatus(it, "aktywna")}><Eye className="h-4 w-4" /> Opublikuj</button>}
