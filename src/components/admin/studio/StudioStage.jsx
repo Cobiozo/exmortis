@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { MAX_KODY, MAX_OGLOSZENIA, THEMES, clock, plDateLong, remainingMs } from "./studioCore";
+import { MAX_KODY, MAX_OGLOSZENIA, PROBA_X, THEMES, clock, plDateLong, remainingMs } from "./studioCore";
 
 // Scena 1920×1080 skalowana w całości (transform) — ten sam obraz w podglądzie panelu i na ekranie, bez przeskoków układu.
 const W = 1920, H = 1080;
@@ -150,9 +150,12 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
     const t = live.timers?.przerwa;
     const ms = remainingMs(t, now);
     const prog = t?.duration ? 1 - (ms ?? 0) / t.duration : null;
-    const sq = Math.max(0.6, 1 - 0.1 * ((String(c.tytul || "").length > 34 ? 1 : 0) + (String(w.tytul || "").length > 60 ? 1 : 0) + (k > 1 ? 1 : 0)));
+    // Ogłoszenia i kody QR z zakładki Zakończenie (3.12.2026) — w przerwie poziomo pod licznikiem i w prawym dolnym rogu.
+    const ogl = pk.ogloszenia ? (cfg.koniec.ogloszenia || []).filter((x) => x?.tytul || x?.tekst).slice(0, MAX_OGLOSZENIA) : [];
+    const sq = Math.max(0.55, 1 - 0.1 * ((String(c.tytul || "").length > 34 ? 1 : 0) + (String(w.tytul || "").length > 60 ? 1 : 0) + (k > 1 ? 1 : 0) + (ogl.length ? 2 : 0)));
+    const qrOn = pk.qr && (cfg.koniec.kody || []).some((x) => x?.url);
     body = (
-      <div style={{ position: "absolute", inset: "80px 140px 150px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+      <div style={{ position: "absolute", inset: qrOn ? "70px 140px 230px" : "80px 140px 150px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
         <Logo cfg={cfg} th={th} size={76} />
         {pk.nazwa && <div style={{ marginTop: 40, fontFamily: SANS, fontSize: 22 * k, letterSpacing: "0.34em", color: th.muted, textTransform: "uppercase", maxWidth: 1400, ...clamp2 }}>{w.tytul}</div>}
         <div style={{ marginTop: 22, fontSize: titleSize(c.tytul, 84) * k, lineHeight: 1.1, maxWidth: 1500, ...clamp2 }}>{c.tytul}</div>
@@ -160,7 +163,17 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
           <Countdown ms={ms} label={c.komunikat} done={c.po} th={th} k={k} sq={sq} />
           {pk.pasek && prog != null && ms > 0 && <Bar p={prog} th={th} />}
         </div>
-        {pk.tekst && c.tekst && <div style={{ fontSize: 34 * k, fontStyle: "italic", color: th.muted, maxWidth: 1300, ...clamp2 }}>{c.tekst}</div>}
+        {ogl.length > 0 && (
+          <div style={{ display: "flex", gap: 36, justifyContent: "center", textAlign: "left", width: "100%", flexShrink: 0, marginBottom: 8 }}>
+            {ogl.map((o, i) => (
+              <div key={i} style={{ flex: "1 1 0", maxWidth: ogl.length === 1 ? 900 : 520, minWidth: 0, borderLeft: `3px solid ${th.accent}`, paddingLeft: 18 }}>
+                {o.tytul && <div style={{ fontSize: 27 * k, lineHeight: 1.15, color: th.text, ...clamp2 }}>{o.tytul}</div>}
+                {o.tekst && <div style={{ marginTop: 6, fontFamily: SANS, fontSize: 18 * k, lineHeight: 1.4, color: th.muted, ...clamp2 }}>{o.tekst}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+        {pk.tekst && c.tekst && !ogl.length && <div style={{ fontSize: 34 * k, fontStyle: "italic", color: th.muted, maxWidth: 1300, ...clamp2 }}>{c.tekst}</div>}
       </div>
     );
   } else if (screen === "koniec") {
@@ -277,6 +290,8 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
   }
 
   const showNp = (screen === "przed" && cfg.przed.pokaz.muzyka) || (screen === "przerwa" && cfg.przerwa.pokaz.muzyka);
+  const breakQr = screen === "przerwa" && cfg.przerwa.pokaz.qr ? (cfg.koniec.kody || []).filter((x) => x?.url).slice(0, MAX_KODY) : [];
+  const alertText = live.alert?.on ? String(live.alert.text || "").trim() : "";
   return (
     <Fit className={className}>
       <div style={base}>
@@ -288,10 +303,30 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
         {screen !== "koniec" && (
           <div style={{ position: "absolute", left: 140, right: 140, bottom: 60, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div>{showNp ? <NowPlaying track={track} th={th} k={1} /> : null}</div>
-            {(screen === "przerwa" || cfg.przed.pokaz.adres) && <div style={{ fontFamily: SANS, fontSize: 20, letterSpacing: "0.42em", color: th.muted }}>{w.adres}</div>}
+            {breakQr.length > 0 ? (
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 26 }}>
+                {breakQr.map((q, i) => (
+                  <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: 190 }}>
+                    <Qr url={q.url} size={118} color="#F5EFE1" />
+                    <div style={{ fontFamily: SANS, fontSize: 16, color: th.text, textAlign: "center", lineHeight: 1.25, ...clamp2 }}>{q.opis}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (screen === "przerwa" || cfg.przed.pokaz.adres) && <div style={{ fontFamily: SANS, fontSize: 20, letterSpacing: "0.42em", color: th.muted }}>{w.adres}</div>}
           </div>
         )}
         {live.blank && <div style={{ position: "absolute", inset: 0, background: "#000", transition: "opacity .6s" }} />}
+        {/* Komunikat awaryjny (3.12.2026): nad każdym ekranem, także nad wygaszonym — na wygaszonym na środku. */}
+        {alertText && (live.blank ? (
+          <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: "0 200px", textAlign: "center" }}>
+            <div style={{ fontFamily: SERIF, fontSize: 64 * k, lineHeight: 1.25, color: "#F5EFE1", textWrap: "balance" }}>{alertText}</div>
+          </div>
+        ) : (
+          <div role="status" style={{ position: "absolute", left: 0, right: 0, top: 0, padding: "30px 160px", background: "rgba(92,26,27,.94)", borderBottom: `2px solid ${th.accent}`, textAlign: "center", fontFamily: SERIF, fontSize: 46 * k, lineHeight: 1.25, color: "#F5EFE1", boxShadow: "0 20px 60px rgba(0,0,0,.5)", ...clamp2 }}>{alertText}</div>
+        ))}
+        {live.proba?.r0 && (
+          <div style={{ position: "absolute", left: 24, bottom: 20, padding: "6px 14px", border: `1px solid ${th.accent}`, borderRadius: 999, fontFamily: SANS, fontSize: 16, letterSpacing: "0.2em", color: th.accent, background: "rgba(10,10,10,.7)" }}>PRÓBA ×{PROBA_X}</div>
+        )}
       </div>
     </Fit>
   );
