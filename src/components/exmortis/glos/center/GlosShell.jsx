@@ -127,7 +127,7 @@ export default function GlosShell({ children }) {
                     {data.albums.map((a) => (
                       <li key={a.id}>
                         <NavLink to={albumPath(a)} className={({ isActive }) => `flex items-center gap-3 rounded-[var(--exm-r-field)] px-3 py-1.5 text-[14px] ${isActive ? "bg-white/[0.06] text-exm-ivory" : "text-exm-text hover:bg-white/[0.03]"}`}>
-                          <Cover src={a.cover} className="h-8 w-8 shrink-0 rounded" icon={Disc3} />
+                          <Cover src={a.cover} mosaic={a.mosaic} className="h-8 w-8 shrink-0 rounded" icon={Disc3} />
                           <span className="truncate">{a.nazwa}</span>
                         </NavLink>
                       </li>

@@ -69,7 +69,7 @@ export function GlosStart() {
         <section>
           <SectionHead title="Najnowsza premiera" />
           <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-4 rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-4 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6">
-            <Link to={albumPath(prem)} aria-label={prem.nazwa}><Cover src={prem.cover} className="w-full rounded-md" /></Link>
+            <Link to={albumPath(prem)} aria-label={prem.nazwa}><Cover src={prem.cover} mosaic={prem.mosaic} className="w-full rounded-md" /></Link>
             <div className="min-w-0">
               <p className="text-[12.5px] font-semibold text-exm-gold">{[RODZAJ[rodzajOf(prem)], prem.rok].filter(Boolean).join(" · ")}</p>
               <Link to={albumPath(prem)} className="mt-1 block truncate font-exm-serif text-[24px] text-exm-ivory hover:text-exm-gold sm:text-[28px]">{prem.nazwa}</Link>
