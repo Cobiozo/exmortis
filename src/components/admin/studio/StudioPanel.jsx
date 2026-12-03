@@ -8,7 +8,7 @@ import StudioStage from "./StudioStage";
 import StudioMusicPicker from "./StudioMusicPicker";
 import useStudioLibrary from "./useStudioLibrary";
 import {
-  SCREENS, QUICK_MIN, THEMES, DRAFT_KEY, LIVE_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultConfig, defaultLive,
+  SCREENS, QUICK_MIN, THEMES, SOCIAL, MAX_KODY, MAX_OGLOSZENIA, DRAFT_KEY, LIVE_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultConfig, defaultLive,
   eventTarget, remainingMs, clock, queueFor,
 } from "./studioCore";
 
@@ -25,6 +25,28 @@ const toWarsaw = (iso) => {
   return { data, godzina: godz };
 };
 const mmss = (s) => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, "0")}`;
+
+// Lista pozycji (kody QR, ogłoszenia): edycja w miejscu, przesuwanie, usuwanie, limit.
+function ListEditor({ title, items, max, empty, onChange, render, addLabel }) {
+  const set = (i, patch) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const move = (i, d) => { const l = [...items]; [l[i], l[i + d]] = [l[i + d], l[i]]; onChange(l); };
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] text-foreground/55">{title}</p>
+      {items.map((it, i) => (
+        <div key={i} className="space-y-2 border hairline p-2">
+          {render(it, (p) => set(i, p))}
+          <div className="flex justify-end gap-3 text-[11px] text-foreground/50">
+            <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="hover:text-[#C9A24A] disabled:opacity-30">Wyżej</button>
+            <button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="hover:text-[#C9A24A] disabled:opacity-30">Niżej</button>
+            <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className="hover:text-red-400">Usuń</button>
+          </div>
+        </div>
+      ))}
+      {items.length < max && <button type="button" onClick={() => onChange([...items, { ...empty }])} className={`${btn} w-full`}>+ {addLabel}</button>}
+    </div>
+  );
+}
 
 function Field({ label, children }) { return <label className={lbl}><span>{label}</span>{children}</label>; }
 function Toggle({ label, value, onChange }) {
@@ -85,7 +107,7 @@ export default function StudioPanel() {
   // Zmiana daty/godziny → licznik „przed” celuje w nową godzinę (o ile nie jest zatrzymany ręcznie).
   const tgt = eventTarget(cfg.wydarzenie);
   useEffect(() => {
-    setLive((l) => (l.timers?.przed?.paused != null ? l : { ...l, timers: { ...l.timers, przed: { target: tgt, paused: null } } }));
+    setLive((l) => (l.timers?.przed?.paused != null || l.timers?.przed?.manual ? l : { ...l, timers: { ...l.timers, przed: { target: tgt, paused: null, manual: false } } }));
   }, [tgt]);
 
   const cmd = (name, extra = {}) => setLive((l) => ({ ...l, cmd: { name, id: Date.now() + Math.random(), ...extra } }));
@@ -98,9 +120,27 @@ export default function StudioPanel() {
   const setTimer = (fn) => setLive((l) => ({ ...l, timers: { ...l.timers, [cur]: fn(l.timers?.[cur] || {}) } }));
   const tStart = () => setTimer((t) => (t.paused != null ? { ...t, target: Date.now() + t.paused, paused: null } : t.target == null && cur === "przed" ? { ...t, target: tgt } : t));
   const tPause = () => setTimer((t) => (t.paused != null ? t : { ...t, paused: remainingMs(t) ?? 0, target: null }));
-  const tReset = () => setTimer((t) => (cur === "przed" ? { target: tgt, paused: null } : { ...t, target: null, paused: t.duration || cfg.przerwa.minuty * 60000 }));
+  const tReset = () => setTimer((t) => (cur === "przed" ? { target: tgt, paused: null, manual: false } : { ...t, target: null, paused: t.duration || cfg.przerwa.minuty * 60000 }));
   const tAdd = (d) => setTimer((t) => (t.paused != null ? { ...t, paused: Math.max(0, t.paused + d) } : t.target != null ? { ...t, target: Math.max(Date.now(), t.target + d) } : t));
   const tEnd = () => setTimer((t) => ({ ...t, target: Date.now(), paused: null }));
+  // Odliczanie do startu (3.12.2026): do godziny spotkania albo ręcznie — „za N minut” lub „do godziny HH:MM”.
+  const [manMin, setManMin] = useState(10);
+  const [manAt, setManAt] = useState("");
+  const setPrzed = (t) => setLive((l) => ({ ...l, timers: { ...l.timers, przed: t } }));
+  const przedIn = (min) => { const d = Math.max(1, Math.min(600, Number(min) || 0)) * 60000; setPrzed({ target: Date.now() + d, paused: null, manual: true, duration: d }); };
+  const przedAt = (hhmm) => {
+    const [hh, mm] = String(hhmm || "").split(":").map(Number);
+    if (Number.isNaN(hh) || Number.isNaN(mm)) return;
+    let t = eventTarget({ data: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date()), godzina: `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}` });
+    if (t != null && t <= Date.now()) t += 86400000; // godzina już minęła — jutro
+    if (t != null) setPrzed({ target: t, paused: null, manual: true, duration: t - Date.now() });
+  };
+  const przedEvent = () => setPrzed({ target: tgt, paused: null, manual: false });
+  const pt = live.timers?.przed;
+  const przedInfo = pt?.paused != null ? "zatrzymane" : pt?.manual && pt.target
+    ? `ręcznie — koniec o ${new Date(pt.target).toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" })}`
+    : `do godziny spotkania (${cfg.wydarzenie.godzina || "—"})`;
+
   const breakFor = (min) => setLive((l) => ({
     ...l, screen: "przerwa", blank: false, seq: (l.seq || 0) + 1,
     timers: { ...l.timers, przerwa: { duration: min * 60000, target: Date.now() + min * 60000, paused: null } },
@@ -265,15 +305,45 @@ export default function StudioPanel() {
             {tab === "koniec" && (<>
               <Field label="Nagłówek"><input className={inp} value={c.naglowek} onChange={(e) => setS("koniec", { naglowek: e.target.value })} /></Field>
               <Field label="Tekst podziękowania"><textarea rows={3} className={inp} value={c.tekst} onChange={(e) => setS("koniec", { tekst: e.target.value })} /></Field>
-              <div className="flex gap-2">
-                {[["kinowy", "Kinowy dzielony"], ["centralny", "Centralny"]].map(([k, l]) => (
-                  <button key={k} type="button" onClick={() => setS("koniec", { uklad: k })} className={`${btn} flex-1 ${c.uklad === k ? "!border-[#C9A24A] text-[#C9A24A]" : ""}`}>{l}</button>
+              <div className="grid grid-cols-3 gap-2">
+                {[["kinowy", "Kinowy"], ["centralny", "Centralny"], ["napisy", "Napisy końcowe"]].map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => setS("koniec", { uklad: k })} className={`${btn} ${c.uklad === k ? "!border-[#C9A24A] text-[#C9A24A]" : ""}`}>{l}</button>
                 ))}
               </div>
-              <Field label="Kod QR — adres"><input className={inp} value={c.qr_url} onChange={(e) => setS("koniec", { qr_url: e.target.value })} placeholder="https://exmortis.pl/glos" /></Field>
-              <Field label="Kod QR — podpis"><input className={inp} value={c.qr_opis} onChange={(e) => setS("koniec", { qr_opis: e.target.value })} /></Field>
+              {c.uklad === "napisy" && <p className="text-[11px] text-foreground/50">Tekst grającego utworu przesuwa się jak napisy końcowe, w tempie utworu. Utwór bez tekstu pokaże układ kinowy.</p>}
+
+              <ListEditor title={`Kody QR (do ${MAX_KODY})`} items={c.kody || []} max={MAX_KODY} empty={{ url: "", opis: "" }}
+                onChange={(kody) => setS("koniec", { kody })} addLabel="Dodaj kod QR"
+                render={(it, set) => (<>
+                  <input className={inp} value={it.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://exmortis.pl/…" aria-label="Adres kodu QR" />
+                  <input className={inp} value={it.opis} maxLength={60} onChange={(e) => set({ opis: e.target.value })} placeholder="Podpis, np. Następne spotkanie" aria-label="Podpis kodu QR" />
+                </>)} />
+
+              <ListEditor title={`Ogłoszenia (do ${MAX_OGLOSZENIA})`} items={c.ogloszenia || []} max={MAX_OGLOSZENIA} empty={{ tytul: "", tekst: "" }}
+                onChange={(ogloszenia) => setS("koniec", { ogloszenia })} addLabel="Dodaj ogłoszenie"
+                render={(it, set) => (<>
+                  <input className={inp} value={it.tytul} maxLength={80} onChange={(e) => set({ tytul: e.target.value })} placeholder="Np. Następny Wieczór powrotu — 17 grudnia, 20:00" aria-label="Tytuł ogłoszenia" />
+                  <textarea rows={2} className={inp} value={it.tekst} maxLength={180} onChange={(e) => set({ tekst: e.target.value })} placeholder="Krótki opis (opcjonalnie)" aria-label="Treść ogłoszenia" />
+                </>)} />
+
+              <div className="space-y-2">
+                <p className="text-[11px] text-foreground/55">Media społecznościowe (małe kody QR)</p>
+                {SOCIAL.map((sp) => {
+                  const on = (c.social || []).find((x) => x.siec === sp.siec);
+                  const setSoc = (next) => setS("koniec", { social: SOCIAL.map((x) => (x.siec === sp.siec ? next : (c.social || []).find((y) => y.siec === x.siec))).filter(Boolean) });
+                  return (
+                    <div key={sp.siec} className="flex items-center gap-2">
+                      <label className="flex w-[130px] shrink-0 items-center gap-2 text-xs text-foreground/70">
+                        <input type="checkbox" className="accent-[#C9A24A]" checked={!!on} onChange={(e) => setSoc(e.target.checked ? { ...sp, url: on?.url || sp.url } : null)} />{sp.label}
+                      </label>
+                      {on && <input className={`${inp} !py-1.5 text-xs`} value={on.url} onChange={(e) => setSoc({ ...on, url: e.target.value })} placeholder="Adres profilu" aria-label={`Adres: ${sp.label}`} />}
+                    </div>
+                  );
+                })}
+              </div>
+
               <div className="grid grid-cols-2 gap-2">
-                {[["nazwa", "Nazwa spotkania"], ["qr", "Kod QR"], ["opis_utworu", "Opis utworu"], ["adres", "Adres strony"]]
+                {[["nazwa", "Nazwa spotkania"], ["qr", "Kody QR"], ["ogloszenia", "Ogłoszenia"], ["social", "Media społecznościowe"], ["opis_utworu", "Opis utworu"], ["adres", "Adres strony"]]
                   .map(([k, l]) => <Toggle key={k} label={l} value={c.pokaz[k]} onChange={(v) => setPokaz("koniec", k, v)} />)}
               </div>
             </>)}
@@ -349,6 +419,19 @@ export default function StudioPanel() {
           <button type="button" onClick={tReset} className={btn}><RotateCcw className="h-4 w-4" /> Reset</button>
           <button type="button" onClick={tEnd} className={btn}>Zakończ</button>
           {[[-60000, "−1 min"], [-30000, "−30 s"], [30000, "+30 s"], [60000, "+1 min"]].map(([d, l]) => <button key={l} type="button" onClick={() => tAdd(d)} className={btn}>{l}</button>)}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="technical text-[10px] text-foreground/45 mr-1">START SPOTKANIA</span>
+          <span className="text-xs text-foreground/70 mr-1">{przedInfo}</span>
+          <button type="button" onClick={przedEvent} className={`${btn} ${!pt?.manual ? "!border-[#C9A24A] text-[#C9A24A]" : ""}`}>Do godziny spotkania</button>
+          <span className="text-[11px] text-foreground/45 ml-1">Ręcznie za:</span>
+          {[5, 10, 15].map((m) => <button key={m} type="button" onClick={() => przedIn(m)} className={btn}>{m} min</button>)}
+          <input type="number" min={1} max={600} value={manMin} onChange={(e) => setManMin(e.target.value)} className={`${inp} !w-20 !py-1.5`} aria-label="Minuty do startu" />
+          <button type="button" onClick={() => przedIn(manMin)} className={btn}>Ustaw min</button>
+          <span className="text-[11px] text-foreground/45 ml-1">albo do godz.</span>
+          <input type="time" value={manAt} onChange={(e) => setManAt(e.target.value)} className={`${inp} !w-28 !py-1.5`} aria-label="Godzina startu" />
+          <button type="button" onClick={() => przedAt(manAt)} disabled={!manAt} className={btn}>Ustaw godzinę</button>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

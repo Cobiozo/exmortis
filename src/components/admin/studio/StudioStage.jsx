@@ -166,7 +166,7 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
   } else if (screen === "koniec") {
     const c = cfg.koniec, pk = c.pokaz;
     const cover = track?.okladka;
-    const lyrics = pk.tekst_utworu && track ? String(lyricsOf(track) || "").trim() : "";
+    const lyrics = c.uklad === "napisy" && track ? String(lyricsOf(track) || "").trim() : "";
     const layout = c.uklad === "napisy" ? (lyrics ? "napisy" : "kinowy") : c.uklad;
     const kody = pk.qr ? (c.kody || []).filter((x) => x?.url).slice(0, MAX_KODY) : [];
     const social = pk.social ? (c.social || []).filter((x) => x?.url) : [];
