@@ -12,6 +12,7 @@ import { REVIEW_CODE, excludedIds } from "../_shared/reviewCode.ts";
 // Tabele: ankiety, ankiety_odpowiedzi, ankiety_kody (migracja 2026-12-03_ankiety.sql; RLS, brak dostępu anon/authenticated).
 
 const MAX_TXT = 300;
+const MAX_LONG = 2000; // pytanie „Długi tekst” (tekst + dlugi: true), 3.12.2026
 const MAX_Q = 25;
 const TYPY = ["skala", "jeden", "wiele", "tekst"];
 const STATUSY = ["szkic", "aktywna", "zamknieta", "archiwalna"];
@@ -68,6 +69,7 @@ function normQuestions(list: unknown) {
       if (q.doprecyzuj) item.doprecyzuj = clean(q.doprecyzuj === true ? "Możesz doprecyzować (opcjonalnie)" : q.doprecyzuj, 120);
     }
     if (typ === "tekst" && q.podpowiedz) item.podpowiedz = clean(q.podpowiedz, 160);
+    if (typ === "tekst" && q.dlugi) item.dlugi = true;
     if (q.warunek?.k && Array.isArray(q.warunek.w) && q.warunek.w.length) item.warunek = { k: clean(q.warunek.k, 40), w: q.warunek.w.map((x) => String(x)).slice(0, 12) };
     if (item.tresc) out.push(item);
   }
@@ -91,7 +93,7 @@ function normAnswers(pytania: any[], raw: any) {
       const arr = (Array.isArray(v) ? v : []).map(String).filter((x) => q.opcje.includes(x) || (q.inne && x === "inne"));
       if (arr.length) odp[q.k] = [...new Set(arr)];
     } else {
-      const t = cleanML(v);
+      const t = cleanML(v, q.dlugi ? MAX_LONG : MAX_TXT);
       if (t) teksty[q.k] = t;
     }
     if (q.typ === "jeden" || q.typ === "wiele") {
