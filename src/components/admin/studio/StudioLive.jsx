@@ -117,7 +117,7 @@ function Tiles() {
   const tp = live.timers?.przed, tb = live.timers?.przerwa;
   const msP = remainingMs(tp, clk), msB = remainingMs(tb, clk);
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid gap-2 sm:grid-cols-3">
       <button type="button" onClick={() => act.go("przed")} className={tile("przed")}>
         {head("przed", "① PRZED SPOTKANIEM")}
         <span className="font-mono text-2xl tabular-nums">{msP == null ? "--:--" : clock(msP).main}</span>
