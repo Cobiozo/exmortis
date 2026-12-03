@@ -105,7 +105,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
         const playLabel = `${live ? "Wstrzymaj" : on ? "Wznów" : audio ? "Odtwórz" : "Odtwórz w YouTube"}: ${s.tytul}`;
         const PlayIcon = live ? Pause : Play;
         return (
-          <li key={s.id} aria-current={on ? "true" : undefined} className={`group flex min-h-[64px] items-center gap-1.5 pr-1 sm:gap-2 sm:pr-2 ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}>
+          <li key={s.id} id={`gra-${s.id}`} aria-current={on ? "true" : undefined} className={`group scroll-mt-24 flex min-h-[64px] items-center gap-1.5 pr-1 sm:gap-2 sm:pr-2 ${on ? "bg-[#C9A24A]/10" : "hover:bg-white/[0.03]"}`}>
             {numbered && (
               <button type="button" onClick={() => play(s)} aria-label={playLabel} title={playLabel}
                 className={`ml-2 hidden h-11 w-9 shrink-0 place-items-center rounded-md technical text-[11px] lg:grid ${on ? "text-exm-gold" : "text-exm-muted hover:text-exm-ivory"} ${ring}`}>
@@ -218,7 +218,7 @@ export function EpisodeRow({ e, onPlay }) {
   const on = p?.ep?.id === e.id;
   const live = on && p.playing;
   return (
-    <li className={`flex items-center gap-3 py-3 ${on ? "" : ""}`}>
+    <li id={`gra-${e.id}`} className="flex scroll-mt-24 items-center gap-3 py-3">
       <Link to={`/glos/${e.slug}`} className="shrink-0" aria-hidden="true" tabIndex={-1}><Cover src={e.okladka} className="h-16 w-16 rounded-md" icon={Mic} /></Link>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[12.5px] text-exm-muted"><span className="hidden sm:inline">Podcast Głos EXMORTIS · </span>{datePl(e.publikacja)}{e.dlugosc_s ? ` · ${minutes(e.dlugosc_s)}` : ""}</p>
