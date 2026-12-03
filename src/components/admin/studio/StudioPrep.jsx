@@ -5,7 +5,7 @@ import StudioStage from "./StudioStage";
 import StudioMusicPicker from "./StudioMusicPicker";
 import { useStudio } from "./studioCtx";
 import { playGong } from "./useStudioAudio";
-import { SCREENS, QUICK_MIN, THEMES, SOCIAL, MAX_KODY, MAX_OGLOSZENIA, queueFor, przedTimer, clockNow, lyricsFor } from "./studioCore";
+import { SCREENS, QUICK_MIN, THEMES, SOCIAL, MAX_KODY, MAX_OGLOSZENIA, QR_STRONY, queueFor, przedTimer, clockNow, lyricsFor, todayWarsaw } from "./studioCore";
 import { inp, sel, btn, btnOn, chip, Field, Toggle, Card, More, ListEditor, httpsOk, mmss } from "./studioUi";
 
 const STEPS = [...SCREENS, { key: "wyglad", label: "Wygląd i dźwięk" }];
@@ -297,9 +297,18 @@ function PrzerwaCards({ goKoniec }) {
         <span className="text-[11px] text-foreground/45">min</span>
       </div>
     </Card>
-    <Card n={2} title="KOMUNIKAT">
+    <Card n={2} title="KOMUNIKAT I WYGLĄD EKRANU">
       <Field label="Tytuł przerwy"><input className={inp} value={c.tytul} onChange={(e) => setP({ tytul: e.target.value })} /></Field>
       <Field label="Tekst"><input className={inp} value={c.tekst} onChange={(e) => setP({ tekst: e.target.value })} /></Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] text-foreground/55">Wariant:</span>
+        {[["licznik", "Duży licznik"], ["cytat", "Cytat dnia"], ["zdjecie", "Zdjęcie"]].map(([k, l]) => <button key={k} type="button" onClick={() => setP({ wariant: k })} className={chip((c.wariant || "licznik") === k)}>{l}</button>)}
+      </div>
+      {c.wariant === "cytat" && (<>
+        <Field label="Cytat" hint={!c.cytat ? "Bez cytatu ekran pokaże duży licznik." : ""}><textarea rows={3} maxLength={220} className={inp} value={c.cytat} onChange={(e) => setP({ cytat: e.target.value })} placeholder="Np. Nie musisz od razu wszystkiego rozumieć." /></Field>
+        <Field label="Autor (opcjonalnie)"><input className={inp} maxLength={60} value={c.cytat_autor} onChange={(e) => setP({ cytat_autor: e.target.value })} /></Field>
+      </>)}
+      {c.wariant === "zdjecie" && <ImagePick label="Zdjęcie na cały ekran" value={c.zdjecie} onChange={(v) => setP({ zdjecie: v })} hint={!c.zdjecie ? "Bez zdjęcia ekran pokaże duży licznik." : ""} />}
     </Card>
     <Card n={3} title="MUZYKA W PRZERWIE" note="Cichnie przed końcem przerwy.">
       <StudioMusicPicker value={cfg.muzyka.przerwa} onChange={(v) => setCfg((x) => ({ ...x, muzyka: { ...x.muzyka, przerwa: v } }))} lib={lib} />
@@ -321,22 +330,57 @@ function PrzerwaCards({ goKoniec }) {
   </>);
 }
 
-// Ankieta jako kod QR: wybór aktywnej ankiety → kod z podpisem.
-function AddSurvey({ kody, onAdd }) {
-  const [list, setList] = useState(null);
-  const load = () => base44.functions.invoke("ankiety", { action: "list" })
-    .then((r) => setList((r.data?.items || []).filter((x) => x.status === "aktywna")))
-    .catch(() => setList([]));
-  if (kody.length >= MAX_KODY) return null;
-  if (!list) return <button type="button" onClick={load} className={`${btn} w-full`}>+ Dodaj ankietę</button>;
-  if (!list.length) return <p className="text-[11px] text-foreground/50">Brak aktywnych ankiet — utwórz ją w panelu „Ankiety”.</p>;
+// Wybór obrazu (wgranie na serwer) z podglądem i usunięciem.
+function ImagePick({ label, value, onChange, hint }) {
+  const { setMsg } = useStudio();
+  const [busy, setBusy] = useState(false);
+  const up = async (file) => {
+    setBusy(true);
+    try { const { file_url } = await base44.integrations.Core.UploadPublicFile({ file }); onChange(file_url); } catch { setMsg("Nie udało się wgrać obrazu."); }
+    setBusy(false);
+  };
   return (
-    <select className={sel} value="" aria-label="Wybierz ankietę" onChange={(e) => {
-      const a = list.find((x) => x.id === e.target.value);
-      if (a) { onAdd({ url: `https://exmortis.pl/ankieta/${a.slug}`, opis: a.kod ? "Ankieta · 2 minuty · kod 15 zł" : "Ankieta · około 2 minut" }); setList(null); }
-    }}>
-      <option value="">Wybierz aktywną ankietę…</option>
-      {list.map((a) => <option key={a.id} value={a.id}>{a.tytul}{a.ev_title ? ` — ${a.ev_title}` : ""}</option>)}
+    <div className="space-y-1">
+      <p className="text-[11px] text-foreground/55">{label}</p>
+      <div className="flex items-center gap-3">
+        {value ? <img src={value} alt="" className="h-12 w-20 rounded object-cover border hairline" /> : <span className="grid h-12 w-20 place-items-center rounded border hairline text-[10px] text-foreground/40">brak</span>}
+        <label className={`${btn} cursor-pointer !min-h-8`}>{busy ? "Wgrywam…" : value ? "Zmień" : "Wgraj"}
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) up(f); }} />
+        </label>
+        {value && <button type="button" onClick={() => onChange("")} className="text-[11px] text-foreground/50 hover:text-red-400">Usuń</button>}
+      </div>
+      {hint && <p className="text-[10px] text-foreground/40">{hint}</p>}
+    </div>
+  );
+}
+
+// Biblioteka kodów QR: ankiety, najbliższe spotkania, strony exmortis.pl i kody użyte w innych szablonach.
+function QrLibrary({ kody, onAdd }) {
+  const { events, saved } = useStudio();
+  const [ank, setAnk] = useState(null);
+  useEffect(() => {
+    base44.functions.invoke("ankiety", { action: "list" })
+      .then((r) => setAnk((r.data?.items || []).filter((x) => x.status === "aktywna")))
+      .catch(() => setAnk([]));
+  }, []);
+  if (kody.length >= MAX_KODY) return <p className="text-[11px] text-foreground/45">Limit {MAX_KODY} kodów — usuń jeden, aby dodać inny.</p>;
+  const used = new Set(kody.map((k) => String(k.url || "").trim()));
+  const cut = (s) => (s.length > 60 ? `${s.slice(0, 57)}…` : s);
+  const groups = [
+    ["Ankiety", (ank || []).map((a) => ({ url: `https://exmortis.pl/ankieta/${a.slug}`, opis: a.kod ? "Ankieta · 2 minuty · kod 15 zł" : "Ankieta · około 2 minut", label: a.tytul }))],
+    ["Najbliższe spotkania", (events || []).filter((e) => e.slug).slice(0, 6).map((e) => ({ url: `https://exmortis.pl/spotkania/${e.slug}`, opis: cut(`${e.title} — ${new Date(e.start_datetime).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "long" })}`), label: e.title }))],
+    ["Strony exmortis.pl", QR_STRONY.map((x) => ({ ...x, label: x.opis }))],
+    ["Z innych szablonów", [...new Map((saved || []).flatMap((s) => s.dane?.koniec?.kody || []).filter((k) => k?.url && !QR_STRONY.some((x) => x.url === k.url)).map((k) => [k.url, { ...k, label: k.opis || k.url }])).values()]],
+  ].map(([g, items]) => [g, items.filter((x) => !used.has(x.url))]).filter(([, items]) => items.length);
+  const flat = groups.flatMap(([, items]) => items);
+  return (
+    <select className={sel} value="" aria-label="Dodaj kod z biblioteki" onChange={(e) => { const it = flat[Number(e.target.value)]; if (it) onAdd({ url: it.url, opis: it.opis }); }}>
+      <option value="">+ Dodaj z biblioteki (ankieta, spotkanie, strona)…</option>
+      {groups.map(([g, items]) => (
+        <optgroup key={g} label={g}>
+          {items.map((it) => <option key={it.url} value={flat.indexOf(it)}>{it.label}</option>)}
+        </optgroup>
+      ))}
     </select>
   );
 }
@@ -357,7 +401,18 @@ function KoniecCards() {
     <Card n={2} title="TEKST PIOSENKI JAK NAPISY KOŃCOWE">
       <Toggle label="Przewijaj tekst grającego utworu w tempie piosenki" value={napisy} onChange={(v) => setK({ uklad: v ? "napisy" : (c.uklad_bez || "kinowy"), uklad_bez: v ? (c.uklad === "napisy" ? "kinowy" : c.uklad) : c.uklad_bez })} />
       {napisy
-        ? <p className={`text-[11px] ${q.length && !withLyrics ? "text-amber-300" : "text-foreground/50"}`}>{q.length ? `Tekst ma ${withLyrics} z ${q.length} utworów w kolejce.` : ""} Utwór bez tekstu pokaże układ kinowy. Tekst własnego pliku dodasz w kroku 1 („Dodaj tekst piosenki”).</p>
+        ? (<>
+          <p className={`text-[11px] ${q.length && !withLyrics ? "text-amber-300" : "text-foreground/50"}`}>{q.length ? `Tekst ma ${withLyrics} z ${q.length} utworów w kolejce.` : ""} Utwór bez tekstu pokaże układ kinowy. Tekst własnego pliku dodasz w kroku 1 („Dodaj tekst piosenki”).</p>
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Tekst od (s)" hint="wstęp bez słów"><input type="number" min={0} max={300} className={inp} value={c.napisy?.start_s ?? 0} onChange={(e) => setK({ napisy: { ...c.napisy, start_s: Math.max(0, Math.min(300, Number(e.target.value) || 0)) } })} /></Field>
+            <Field label="Koniec tekstu (s przed końcem)" hint="zakończenie bez słów"><input type="number" min={0} max={300} className={inp} value={c.napisy?.koniec_s ?? 0} onChange={(e) => setK({ napisy: { ...c.napisy, koniec_s: Math.max(0, Math.min(300, Number(e.target.value) || 0)) } })} /></Field>
+            <Field label="Wielkość napisów">
+              <select className={sel} value={c.napisy?.rozmiar ?? 1} onChange={(e) => setK({ napisy: { ...c.napisy, rozmiar: Number(e.target.value) } })}>
+                <option value={0.85}>Mniejsze</option><option value={1}>Standard</option><option value={1.2}>Większe</option>
+              </select>
+            </Field>
+          </div>
+        </>)
         : (
           <div className="flex flex-wrap gap-2">
             <span className="self-center text-[11px] text-foreground/55">Układ:</span>
@@ -372,7 +427,7 @@ function KoniecCards() {
           {it.url && !httpsOk(it.url) && <p className="text-[11px] text-amber-300">Adres powinien zaczynać się od https:// — inaczej telefon może go nie otworzyć.</p>}
           <input className={inp} value={it.opis} maxLength={60} onChange={(e) => set({ opis: e.target.value })} placeholder="Podpis, np. Następne spotkanie" aria-label="Podpis kodu QR" />
         </>)} />
-      <AddSurvey kody={c.kody || []} onAdd={(k) => setK({ kody: [...(c.kody || []), k].slice(0, MAX_KODY) })} />
+      <QrLibrary kody={c.kody || []} onAdd={(k) => setK({ kody: [...(c.kody || []), k].slice(0, MAX_KODY) })} />
       <div className="space-y-2 pt-1">
         <p className="text-[11px] text-foreground/55">Media społecznościowe (małe kody)</p>
         {SOCIAL.map((sp) => {
@@ -389,11 +444,18 @@ function KoniecCards() {
         })}
       </div>
     </Card>
-    <Card n={4} title={`OGŁOSZENIA (DO ${MAX_OGLOSZENIA})`}>
-      <ListEditor items={c.ogloszenia || []} max={MAX_OGLOSZENIA} empty={{ tytul: "", tekst: "" }} onChange={(ogloszenia) => setK({ ogloszenia })} addLabel="Dodaj ogłoszenie"
+    <Card n={4} title={`OGŁOSZENIA (DO ${MAX_OGLOSZENIA})`} note="Możesz wybrać, gdzie się pokażą i do kiedy — po tej dacie znikną same, także w zapisanym szablonie.">
+      <ListEditor items={c.ogloszenia || []} max={MAX_OGLOSZENIA} empty={{ tytul: "", tekst: "", gdzie: "oba", do: "" }} onChange={(ogloszenia) => setK({ ogloszenia })} addLabel="Dodaj ogłoszenie"
         render={(it, set) => (<>
           <input className={inp} value={it.tytul} maxLength={80} onChange={(e) => set({ tytul: e.target.value })} placeholder="Np. Następny Wieczór powrotu — 17 grudnia, 20:00" aria-label="Tytuł ogłoszenia" />
           <textarea rows={2} className={inp} value={it.tekst} maxLength={180} onChange={(e) => set({ tekst: e.target.value })} placeholder="Krótki opis (opcjonalnie)" aria-label="Treść ogłoszenia" />
+          <div className="grid grid-cols-2 gap-2">
+            <select className={`${sel} !py-1.5 text-xs`} value={it.gdzie || "oba"} onChange={(e) => set({ gdzie: e.target.value })} aria-label="Gdzie pokazać ogłoszenie">
+              <option value="oba">Przerwa i zakończenie</option><option value="przerwa">Tylko przerwa</option><option value="koniec">Tylko zakończenie</option>
+            </select>
+            <input type="date" className={`${inp} !py-1.5 text-xs`} value={it.do || ""} onChange={(e) => set({ do: e.target.value })} aria-label="Pokazuj do (opcjonalnie)" title="Pokazuj do (opcjonalnie)" />
+          </div>
+          {it.do && it.do < todayWarsaw() && <p className="text-[11px] text-amber-300">Termin minął — ogłoszenie nie jest pokazywane.</p>}
         </>)} />
     </Card>
     <Card n={5} title="PODZIĘKOWANIE">
@@ -437,6 +499,10 @@ function WygladCards() {
         <input type="file" accept="image/*" className="block text-xs" onChange={(e) => { const f = e.target.files?.[0]; if (f) upImg(f, "tlo"); e.target.value = ""; }} />
       </Field>
       {cfg.wyglad.tlo && <button type="button" className="text-xs text-foreground/50 hover:text-red-400" onClick={() => setLook({ tlo: "" })}>Usuń zdjęcie tła</button>}
+      <More label="Osobne tło dla etapu">
+        {SCREENS.map((s) => <ImagePick key={s.key} label={s.label} value={cfg.wyglad.tla?.[s.key] || ""} onChange={(v) => setLook({ tla: { ...(cfg.wyglad.tla || {}), [s.key]: v } })} />)}
+        <p className="text-[10px] text-foreground/40">Puste — etap używa wspólnego tła albo motywu.</p>
+      </More>
       <Field label={`Przyciemnienie tła: ${cfg.wyglad.przyciemnienie}%`}><input type="range" min={0} max={90} value={cfg.wyglad.przyciemnienie} onChange={(e) => setLook({ przyciemnienie: Number(e.target.value) })} className="w-full accent-[#C9A24A]" /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Wielkość tekstów">
