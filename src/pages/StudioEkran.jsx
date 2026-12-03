@@ -74,13 +74,13 @@ export default function StudioEkran() {
     <div style={{ position: "fixed", inset: 0, background: "#000", cursor: cursor ? "default" : "none" }}>
       <StudioStage cfg={cfg} live={live} now={now} track={status.track || null} pos={status.pos} dur={status.dur}
         lyricsOf={(t) => lib?.songs?.find((x) => x.id === t?.id)?.tekst || ""} />
+      {/* Uruchomienie dźwięku (wymóg przeglądarki): kliknięcie w dowolnym miejscu. Obraz zostaje widoczny — po odświeżeniu
+          w trakcie spotkania uczestnicy nie widzą ciemnej planszy, tylko mały dyskretny napis w rogu. */}
       {!unlocked && (
-        <button type="button" onClick={() => { setUnlocked(true); document.documentElement.requestFullscreen?.().catch(() => {}); }}
-          style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.72)", color: "#F5EFE1", border: 0, cursor: "pointer", fontFamily: "Inter, system-ui, sans-serif", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>
-          <span style={{ fontSize: 28, letterSpacing: "0.2em", color: "#C9A24A" }}>URUCHOM EKRAN</span>
-          <span style={{ fontSize: 16, opacity: 0.75, maxWidth: 560, textAlign: "center", lineHeight: 1.6 }}>
-            Kliknij, aby włączyć dźwięk i pełny ekran. Skróty: F — pełny ekran, M — wycisz, B — wygaś.
-            W Zoomie udostępnij to okno z zaznaczonym „Udostępnij dźwięk”.
+        <button type="button" aria-label="Uruchom ekran: dźwięk i pełny ekran" onClick={() => { setUnlocked(true); document.documentElement.requestFullscreen?.().catch(() => {}); }}
+          style={{ position: "absolute", inset: 0, background: "transparent", border: 0, cursor: "pointer", padding: 0 }}>
+          <span style={{ position: "absolute", right: 24, bottom: 24, background: "rgba(10,10,10,.82)", border: "1px solid rgba(201,162,74,.5)", borderRadius: 999, padding: "10px 18px", color: "#F5EFE1", fontFamily: "Inter, system-ui, sans-serif", fontSize: 14, letterSpacing: "0.04em" }}>
+            Kliknij, aby uruchomić dźwięk i pełny ekran · F — pełny ekran · M — wycisz · B — wygaś
           </span>
         </button>
       )}
