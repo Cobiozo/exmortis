@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { ChevronDown, Loader2, Moon, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Share2, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, Youtube } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ChevronDown, ChevronRight, Loader2, Moon, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Share2, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, Youtube } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { usePodcastPlayer, subtitleOf } from "./PlayerContext";
 import { isMusic, kindOf } from "./playerStore";
@@ -90,7 +90,12 @@ export default function FullPlayer({ onClose }) {
       <div className="relative mx-auto flex min-h-full max-w-[1200px] flex-col px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(12px+env(safe-area-inset-top))] sm:px-8">
         <div className="flex items-center justify-between gap-3">
           <button ref={closeRef} type="button" onClick={onClose} className="btn-ghost !min-h-[40px] !px-4 text-[14px]"><ChevronDown className="h-4 w-4" aria-hidden="true" /> Zwiń</button>
-          <span className="truncate text-[13px] text-exm-muted">{music ? "Muzyka EXMORTIS" : subtitleOf(ep)}</span>
+          {/* Źródło (3.12.2026): „Z: Nieodwracalne ›” — zwija odtwarzacz i otwiera listę z granym utworem. */}
+          <button type="button" onClick={() => { onClose(); navigate(p.source.path, { state: { focusPlay: ep.id } }); }}
+            className="inline-flex min-h-[40px] min-w-0 items-center gap-1 truncate rounded-full px-3 text-[13px] text-exm-muted hover:text-exm-gold"
+            aria-label={`Przejdź do listy: ${p.source.label}`}>
+            <span className="truncate">Z: {p.source.label}</span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
           <SleepMenu />
         </div>
 
