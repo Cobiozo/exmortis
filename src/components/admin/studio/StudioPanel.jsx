@@ -1,10 +1,11 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { confirmDialog } from "@/components/admin/ui/confirmDialog";
 import useStudioLibrary from "./useStudioLibrary";
 import useStudioAudio from "./useStudioAudio";
 import StudioPrep from "./StudioPrep";
 import StudioLive from "./StudioLive";
+import { StudioCtx } from "./studioCtx";
 import {
   SCREENS, DRAFT_KEY, LIVE_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultConfig, defaultLive,
   eventTarget, remainingMs, clockNow, przedTimer, atWarsaw,
@@ -15,8 +16,6 @@ import {
 // (albo gdy okno jest zamknięte) w panelu — muzyka przechodzi między nimi bez zaczynania utworu od nowa.
 const MODE_KEY = "exm_studio_mode_v2";
 const CFG_ID_KEY = "exm_studio_cfg_id";
-const Ctx = createContext(null);
-export const useStudio = () => useContext(Ctx);
 
 export default function StudioPanel() {
   const lib = useStudioLibrary();
@@ -215,8 +214,8 @@ export default function StudioPanel() {
     act, tpl, saved, cfgId, dirty, events, msg, setMsg, mode, setMode, openScreen,
   };
   return (
-    <Ctx.Provider value={value}>
+    <StudioCtx.Provider value={value}>
       {mode === "live" ? <StudioLive /> : <StudioPrep />}
-    </Ctx.Provider>
+    </StudioCtx.Provider>
   );
 }
