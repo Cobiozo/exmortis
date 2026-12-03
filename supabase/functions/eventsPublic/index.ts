@@ -10,7 +10,7 @@ import { sendMail, adminTo } from "../_shared/smtp.ts";
 import { ipAllowed, TOO_MANY } from "../_shared/rateLimit.ts";
 import { safeEqual } from "../_shared/libraryAccess.ts";
 import { runRetention } from "../_shared/retention.ts";
-import { claimFollowups, nextEventAfter, followupMail, followupCtx, attended, claimFollowupsLater, followupLaterMail, surveyForEvent } from "../_shared/followup.ts";
+import { claimFollowups, nextEventAfter, followupMail, followupCtx, attended, claimFollowupsLater, followupLaterMail, surveyForEvent, EXTRA_EVENT, extraGift } from "../_shared/followup.ts";
 import { issueMeetingCode } from "../_shared/meetingCode.ts";
 
 const ensureJoinColumns = (base44) => runSql(base44,
@@ -463,9 +463,10 @@ const handler = async function (req) {
           if (!nexts.has(row.event_id)) nexts.set(row.event_id, await nextEventAfter(base44, row.event_id));
           if (!surveys.has(row.event_id)) surveys.set(row.event_id, await surveyForEvent(base44, row.event_id));
         }
+        const gift = dueFollow.some((r) => String(r.event_id) === EXTRA_EVENT) ? await extraGift(base44) : null;
         await pool(dueFollow, async (row) => {
           const variant = attended(row) ? "obecny" : "nieobecny";
-          const m = followupMail(variant, { ...followupCtx(row, site, nexts.get(row.event_id)), ankieta: surveys.get(row.event_id) });
+          const m = followupMail(variant, { ...followupCtx(row, site, nexts.get(row.event_id)), ankieta: surveys.get(row.event_id), gift });
           try {
             await sendMail(base44, { kind: `po_spotkaniu_${variant}`, ref: row.reg_id, to: row.email, subject: m.subject, html: m.html,
               waznyDo: new Date(Date.now() + 2 * 864e5) });
