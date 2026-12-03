@@ -12,7 +12,7 @@ import PopupCard, { ownPath, boxClass } from "@/components/exmortis/popup/PopupC
 // • najpierw wybór cookies, potem opóźnienie (i ewentualnie przewinięcie strony);
 // • po zamknięciu / kliknięciu kampania milknie na ustawioną liczbę dni (0 = do końca kampanii);
 // • liczniki (wyświetlenie / kliknięcie / zamknięcie) bez żadnych danych osobowych.
-const SKIP = ["/admin", "/kasa", "/pobierz", "/powrot/platnosc", "/powrot/ankieta", "/test", "/login", "/register", "/forgot-password",
+const SKIP = ["/admin", "/kasa", "/pobierz", "/powrot/platnosc", "/powrot/ankieta", "/ankieta", "/test", "/login", "/register", "/forgot-password",
   "/reset-password", "/regulamin", "/polityka-prywatnosci", "/polityka-cookies", "/odstapienie", "/umowa-powrot",
   "/bilet", "/karta", "/rezerwacja", "/zmiana-adresu", "/listy/", "/cisza", "/spotkania",
   // Strony, na których ludzie mówią lub słuchają o własnej historii — bez rabatów (audyt 17.11.2026, X-43).

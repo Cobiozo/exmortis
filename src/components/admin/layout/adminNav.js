@@ -2,7 +2,7 @@ import {
   KanbanSquare,
   Inbox, CalendarDays, CalendarClock, Users, Mail, Library, UsersRound, Megaphone, FileText,
   ShoppingBag, Gem, Percent, PenLine, Menu as MenuIcon, Headphones, Mic, Signpost, Newspaper,
-  BarChart3, Settings, Plug, Shield, UserSearch, History, Eye, CalendarRange, MonitorPlay,
+  BarChart3, Settings, Plug, Shield, UserSearch, History, Eye, CalendarRange, MonitorPlay, ClipboardList,
 } from "lucide-react";
 
 // Menu panelu.
@@ -28,6 +28,7 @@ export const NAV_GROUPS = [
     { key: "rezerwacje", label: "Rezerwacje", icon: CalendarClock },
     { key: "rozmowa", label: "Rozmowa na progu", icon: FileText },
     { key: "powrot", label: "Zgłoszenia POWRÓT", icon: FileText },
+    { key: "ankiety", label: "Ankiety", icon: ClipboardList },
   ]],
   ["Treści", [
     { key: "kalendarz", label: "Kalendarz treści", icon: CalendarRange },

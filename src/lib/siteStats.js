@@ -19,7 +19,7 @@ function hit(kind, name) {
 }
 
 // Strony z prywatnym kluczem w adresie i panel — nie liczymy (adres zawiera token albo dane konta).
-const PRIVATE = /^\/(admin|skaner|listy\/|zmiana-adresu|rezerwacja\/|karta|bilet|konto|login|register|forgot-password|reset-password|powrot\/(ankieta|platnosc))/;
+const PRIVATE = /^\/(admin|skaner|listy\/|zmiana-adresu|rezerwacja\/|karta|bilet|konto|login|register|forgot-password|reset-password|powrot\/(ankieta|platnosc)|ankieta\/)/;
 
 // Ścieżka bez parametrów, małymi literami, bez końcowego ukośnika; /spotkania/x/dolacz → bez liczenia.
 export function countPage(pathname) {
