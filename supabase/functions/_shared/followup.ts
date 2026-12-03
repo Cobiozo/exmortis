@@ -53,7 +53,7 @@ function surveyBox() {
 // Ankieta EXMORTIS przypięta do spotkania (3.12.2026) — zastępuje link do Tally. Wspólny adres (bez danych osoby w linku),
 // więc odpowiedź nie jest powiązana z mailem. Tylko wersja „obecny”.
 export async function surveyForEvent(base44, eventId) {
-  const rows = await runSql(base44, `SELECT slug, kod FROM public.ankiety
+  const rows = await runSql(base44, `SELECT slug, kod, tryb FROM public.ankiety
      WHERE event_id = ${escStr(String(eventId))} AND status = 'aktywna' AND (zamknij_po IS NULL OR zamknij_po > now())
      ORDER BY updated_at DESC LIMIT 1`, true).catch(() => []);
   return rows?.[0] || null;
@@ -62,7 +62,7 @@ function surveyBoxOwn(site, a) {
   return [
     `<div style="margin:28px 0;padding:22px 22px 4px;border:1px solid #2A2A2C;">`,
     LABEL("TWOJA OPINIA"),
-    P(`Chcę wiedzieć, co było dla Ciebie wartościowe i co mogę zrobić lepiej. Ankieta zajmuje około 2 minut, nie wymaga podawania danych i jest dobrowolna.`),
+    P(`Chcę wiedzieć, co było dla Ciebie wartościowe i co mogę zrobić lepiej. Ankieta zajmuje około 2 minut${a.tryb === "kontakt" ? "" : ", nie wymaga podawania danych"} i jest dobrowolna.`),
     a.kod ? P(`W podziękowaniu od razu po wysłaniu dostaniesz kod 15 zł do Skarbca — niezależnie od tego, jak ocenisz spotkanie.`) : "",
     emailButton("WYPEŁNIJ ANKIETĘ", `${site}/ankieta/${encodeURIComponent(a.slug)}`),
     `</div>`,
