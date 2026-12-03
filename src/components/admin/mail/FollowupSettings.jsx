@@ -28,7 +28,7 @@ export default function FollowupSettings() {
         <div>
           <h2 className="relic-heading text-xl">Mail po spotkaniu</h2>
           <p className="text-sm text-foreground/60 mt-2 max-w-3xl leading-relaxed">
-            Dzień po spotkaniu online, od 9:00, każdy zapisany dostaje jeden list — bez nagrania. Osoby, które weszły do pokoju przez swój link:
+            Dzień po spotkaniu online, od 9:00, każdy zapisany dostaje jeden list. Po Wieczorach powrotu oba listy mówią, że nagranie pojawi się w zakładce Głos po zalogowaniu. Osoby, które weszły do pokoju przez swój link:
             podziękowanie i pierwszy krok (test, najbliższe spotkanie). Osoby, które nie dołączyły: „Wczoraj Cię zabrakło — i to w porządku”
             i zaproszenie na najbliższe spotkanie. Obecność zapisuje się sama przy wejściu przez stronę dołączenia.
           </p>
