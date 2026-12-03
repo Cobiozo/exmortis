@@ -197,7 +197,7 @@ export function EpisodeRow({ e, onPlay }) {
       <Link to={`/glos/${e.slug}`} className="shrink-0" aria-hidden="true" tabIndex={-1}><Cover src={e.okladka} className="h-16 w-16 rounded-md" icon={Mic} /></Link>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[12.5px] text-exm-muted">Podcast Głos EXMORTIS · {datePl(e.publikacja)}{e.dlugosc_s ? ` · ${minutes(e.dlugosc_s)}` : ""}</p>
-        <Link to={`/glos/${e.slug}`} className={`block truncate font-exm-serif text-[18px] hover:text-exm-gold ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{e.tytul}</Link>
+        <Link to={`/glos/${e.slug}`} className={`line-clamp-2 break-words font-exm-serif text-[18px] leading-snug hover:text-exm-gold sm:block sm:truncate ${on ? "text-exm-gold" : "text-exm-ivory"}`}>{e.tytul}</Link>
       </div>
       <SaveButton typ="odcinek" id={e.id} compact />
       {e.audio ? (
