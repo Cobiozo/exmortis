@@ -7,6 +7,7 @@ import StudioPrep from "./StudioPrep";
 import StudioLive from "./StudioLive";
 import { StudioCtx } from "./studioCtx";
 import { useProbaReport, useHistory } from "./useStudioJournal";
+import useStudioPilot from "./useStudioPilot";
 import {
   SCREENS, DRAFT_KEY, LIVE_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultConfig, defaultLive,
   eventTarget, remainingMs, clockNow, przedTimer, atWarsaw,
@@ -245,8 +246,10 @@ export default function StudioPanel() {
     else w.focus?.();
   };
 
+  const pilot = useStudioPilot({ live, audio, cfg, act });
+
   const value = {
-    cfg, setCfg, live, setLive, lib, now, clk: clockNow(live, now), audio, where, ekranAlive, ekranOwns, screenSt,
+    pilot, cfg, setCfg, live, setLive, lib, now, clk: clockNow(live, now), audio, where, ekranAlive, ekranOwns, screenSt,
     act, tpl, saved, cfgId, dirty, events, msg, setMsg, mode, setMode, openScreen, proba,
   };
   return (
