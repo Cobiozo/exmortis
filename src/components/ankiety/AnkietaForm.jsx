@@ -12,7 +12,7 @@ function Question({ q, n, odp, set }) {
   const v = odp[q.k];
   const id = `q-${q.k}`;
   return (
-    <fieldset className="space-y-3" aria-describedby={q.opis ? `${id}-o` : undefined}>
+    <fieldset id={id} className="space-y-3 scroll-mt-28" aria-describedby={q.opis ? `${id}-o` : undefined}>
       <legend className="text-[17px] leading-snug text-[#F5EFE1] mb-3">
         <span className="gold-text mr-2 text-sm">{n}.</span>{q.tresc}{q.wymagane && <span className="text-foreground/50 text-sm"> (wymagane)</span>}
       </legend>
@@ -63,7 +63,7 @@ function Question({ q, n, odp, set }) {
 
       {q.typ === "tekst" && (
         <div>
-          <textarea id={id} rows={3} maxLength={300} className={inputCls} value={v || ""} onChange={(e) => set(q.k, e.target.value)} aria-label={q.tresc} />
+          <textarea id={`${id}-t`} rows={3} maxLength={300} className={inputCls} value={v || ""} onChange={(e) => set(q.k, e.target.value)} aria-label={q.tresc} />
           <div className="mt-1 flex justify-between gap-3 text-[13px] text-foreground/50">
             <span>{q.podpowiedz || ""}</span><span className="tabular-nums shrink-0">{String(v || "").length}/300</span>
           </div>
