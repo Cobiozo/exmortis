@@ -122,6 +122,9 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
   if (screen === "przed") {
     const c = cfg.przed, pk = c.pokaz;
     const ms = remainingMs(live.timers?.przed, now);
+    // Ręczne odliczanie (np. start przesunięty o 10 min): na ekranie godzina faktycznego startu zamiast planowej.
+    const tp = live.timers?.przed;
+    const shownW = tp?.manual && tp.target ? { ...w, godzina: new Date(tp.target).toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" }) } : w;
     const hour = 3600000;
     const prog = ms != null && ms < hour ? 1 - ms / hour : null;
     // Ściśnięcie licznika przy długim tytule / podtytule / tekście — wszystko mieści się bez nachodzenia.
@@ -133,7 +136,7 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
         <Logo cfg={cfg} th={th} />
         <div style={{ marginTop: 56 * sq, fontSize: titleSize(w.tytul, 92) * k, lineHeight: 1.15, letterSpacing: "0.06em", textTransform: "uppercase", maxWidth: 1500, ...clamp2 }}>{w.tytul}</div>
         {pk.podtytul && w.podtytul && <div style={{ marginTop: 22, fontSize: 36 * k, fontStyle: "italic", color: th.muted, maxWidth: 1300, ...clamp2 }}>{w.podtytul}</div>}
-        {pk.data && <div style={{ marginTop: 22, flexShrink: 0, fontFamily: SANS, fontSize: 26 * k, letterSpacing: "0.18em", color: th.muted }}>{plDateLong(w)}{pk.prowadzacy && w.prowadzacy ? `  |  ${w.prowadzacy}` : ""}</div>}
+        {pk.data && <div style={{ marginTop: 22, flexShrink: 0, fontFamily: SANS, fontSize: 26 * k, letterSpacing: "0.18em", color: th.muted }}>{plDateLong(shownW)}{pk.prowadzacy && w.prowadzacy ? `  |  ${w.prowadzacy}` : ""}</div>}
         <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 28 }}>
           <Countdown ms={ms} label={c.komunikat} done={c.po} th={th} k={k} sq={sq} />
           {pk.pasek && prog != null && ms > 0 && <Bar p={prog} th={th} />}
