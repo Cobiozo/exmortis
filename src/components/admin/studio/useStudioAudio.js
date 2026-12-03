@@ -1,5 +1,30 @@
 import { useEffect, useRef, useState } from "react";
-import { queueFor, remainingMs } from "./studioCore";
+import { clockNow, queueFor, remainingMs } from "./studioCore";
+
+// Krótki gong (3.12.2026) — syntezowany w przeglądarce (bez pliku): kilka tłumionych harmonicznych, ok. 4 s wybrzmienia.
+let gongCtx = null;
+function playGong(volume) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || volume <= 0) return;
+    gongCtx = gongCtx || new AC();
+    const ctx = gongCtx;
+    ctx.resume?.();
+    const t0 = ctx.currentTime + 0.02;
+    const out = ctx.createGain();
+    out.gain.value = Math.min(1, volume) * 0.5;
+    out.connect(ctx.destination);
+    [[196, 0.6, 4.2], [392.5, 0.32, 3.2], [541, 0.22, 2.4], [1058, 0.08, 1.4]].forEach(([f, a, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(a, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(g); g.connect(out);
+      o.start(t0); o.stop(t0 + d + 0.05);
+    });
+  } catch { /* bez dźwięku */ }
+}
 
 // Dźwięk Studia — działa WYŁĄCZNIE w oknie ekranu (panel tylko wysyła polecenia).
 // Płynne wejście (wejscie_s), wyciszanie przez ostatnie wycisz_s sekund licznika i zatrzymanie na zero,
@@ -87,16 +112,25 @@ export default function useStudioAudio({ cfg, live, lib, unlocked }) {
     const id = setInterval(() => {
       const a = audio.current, s = st.current;
       if (!a || !live) return;
+      const nowC = clockNow(live);
       const master = live.muted || live.blank ? 0 : Math.max(0, Math.min(1, Number(live.volume ?? 0.8)));
       const inS = Math.max(0.1, Number(cfg?.muzyka?.wejscie_s) || 3);
       const fadeIn = Math.min(1, (Date.now() - s.startedAt) / (inS * 1000));
       let end = 1;
       if (live.screen === "przed" || live.screen === "przerwa") {
         const t = live.timers?.[live.screen];
-        const ms = remainingMs(t);
+        const ms = remainingMs(t, nowC);
         const outS = Math.max(0, Number(cfg?.muzyka?.wycisz_s ?? 10));
         if (ms != null && t?.paused == null && t?.target != null) {
-          if (ms <= 0) { if (!a.paused && !s.stoppedByTimer) { a.pause(); s.stoppedByTimer = true; } end = 0; }
+          if (ms <= 0) {
+            if (!a.paused && !s.stoppedByTimer) { a.pause(); s.stoppedByTimer = true; }
+            end = 0;
+            // Gong raz na dany koniec odliczania — tylko gdy koniec był przed chwilą (nie po odświeżeniu ekranu godzinę później).
+            const gk = `${live.screen}:${t.target}`;
+            const recent = nowC - t.target < (live.proba?.r0 ? 30000 : 4000);
+            if (cfg?.muzyka?.gong && unlocked && s.gongFor !== gk && recent && !live.muted) playGong(Number(live.volume ?? 0.8));
+            s.gongFor = gk;
+          }
           else {
             // Licznik znowu biegnie (np. dodane 5 min albo nowe ręczne odliczanie po „Rozpoczynamy”) → muzyka wraca płynnie.
             if (s.stoppedByTimer && unlocked && a.src) { s.stoppedByTimer = false; s.startedAt = Date.now(); a.play().catch(() => {}); }
