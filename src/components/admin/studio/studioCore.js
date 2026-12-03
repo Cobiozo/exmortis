@@ -28,6 +28,22 @@ export const SOCIAL = [
 export const MAX_KODY = 3;
 export const MAX_OGLOSZENIA = 3;
 
+// Biblioteka kodów QR (3.12.2026): stałe strony exmortis.pl do wyboru jednym kliknięciem.
+export const QR_STRONY = [
+  { url: "https://exmortis.pl/glos", opis: "Muzyka EXMORTIS" },
+  { url: "https://exmortis.pl/spotkania", opis: "Kolejne spotkania" },
+  { url: "https://exmortis.pl/glos/podcast", opis: "Podcast EXMORTIS" },
+  { url: "https://exmortis.pl/skarbiec", opis: "Skarbiec" },
+  { url: "https://exmortis.pl/powrot", opis: "Program POWRÓT" },
+];
+
+// Ogłoszenia z planowaniem: gdzie (oba / przerwa / koniec) i do kiedy (data włącznie, czas polski).
+export function activeAnn(list, screen, today = todayWarsaw()) {
+  return (list || []).filter((o) => (o?.tytul || o?.tekst)
+    && (!o.gdzie || o.gdzie === "oba" || o.gdzie === screen)
+    && (!o.do || String(o.do) >= today));
+}
+
 export const THEMES = {
   obsidian: {
     label: "Obsidian", note: "czerń i złoto, minimalizm",
@@ -55,7 +71,7 @@ export const THEMES = {
   },
 };
 
-const todayWarsaw = () => {
+export const todayWarsaw = () => {
   const d = new Date();
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(d);
 };
@@ -77,6 +93,8 @@ export const defaultConfig = () => ({
   koniec: {
     naglowek: "Dziękuję za wspólny czas", tekst: "Nie wszystko, co ważne, kończy się wraz z ostatnim słowem.\nZostań jeszcze przez chwilę z muzyką EXMORTIS.",
     uklad: "kinowy",
+    // Napisy końcowe: początek tekstu (s od początku utworu), koniec (s przed końcem utworu), wielkość.
+    napisy: { start_s: 0, koniec_s: 0, rozmiar: 1 },
     // Kody QR (do 3), ogłoszenia (do 3), media społecznościowe (małe kody), tekst utworu jako napisy końcowe.
     kody: [{ url: "https://exmortis.pl/glos", opis: "Muzyka EXMORTIS" }],
     ogloszenia: [],
