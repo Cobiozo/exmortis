@@ -68,7 +68,8 @@ export const defaultConfig = () => ({
   },
   przerwa: {
     tytul: "Chwila dla siebie", komunikat: "Wracamy za", po: "Wracamy", tekst: "Zaparz herbatę. Odpocznij. Za chwilę wracamy.", minuty: 10,
-    pokaz: { tekst: true, muzyka: true, pasek: true, nazwa: true },
+    // ogloszenia / qr — te same co na Zakończeniu (edycja w zakładce Zakończenie), tu tylko włączenie.
+    pokaz: { tekst: true, muzyka: true, pasek: true, nazwa: true, ogloszenia: false, qr: false },
   },
   koniec: {
     naglowek: "Dziękuję za wspólny czas", tekst: "Nie wszystko, co ważne, kończy się wraz z ostatnim słowem.\nZostań jeszcze przez chwilę z muzyką EXMORTIS.",
@@ -85,6 +86,7 @@ export const defaultConfig = () => ({
     przerwa: { tryb: "playlista", playlista: "", utwory: [], plik: null, losowo: true, zapetl: true },
     koniec: { tryb: "utwory", playlista: "", utwory: [], plik: null, losowo: false, zapetl: false },
     wycisz_s: 10, wejscie_s: 3,
+    gong: false, // krótki sygnał na koniec odliczania (przed spotkaniem i po przerwie)
   },
 });
 
@@ -103,6 +105,11 @@ export function mergeConfig(c) {
   if (k && !Array.isArray(k.kody) && k.qr_url) out.koniec.kody = [{ url: k.qr_url, opis: k.qr_opis || "" }];
   return out;
 }
+
+// Próba generalna (3.12.2026): zegar liczników biegnie 10× szybciej od chwili włączenia (live.proba.r0).
+// Wszystkie liczniki i wyciszenia używają tego zegara, więc 10 minut sprawdza się w minutę.
+export const PROBA_X = 10;
+export const clockNow = (live, real = Date.now()) => (live?.proba?.r0 ? live.proba.r0 + (real - live.proba.r0) * PROBA_X : real);
 
 // Licznik: target (ms epoki) albo paused (pozostałe ms przy pauzie).
 export const remainingMs = (t, now = Date.now()) => {
