@@ -79,7 +79,7 @@ export default function StepAccess(p) {
         <RecordingField {...p} />
       </Group>
       <Group title="Adres strony">
-        <Field id="slug" label="Adres (slug)" hint={`/spotkania/${f.slug || "tworzony-z-tytulu"}`}>
+        <Field id="slug" label="Adres (slug)" hint={f.slug ? `/spotkania/${f.slug}` : "Puste — adres powstanie z tytułu; jeśli jest zajęty, dopiszę datę spotkania."}>
           <input id="slug" value={f.slug} onChange={(e) => set({ slug: e.target.value })} className={inputCls} placeholder="automatycznie z tytułu" />
         </Field>
       </Group>
