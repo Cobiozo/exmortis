@@ -36,6 +36,7 @@ import lazyPage from '@/lib/lazyPage';
 const Admin = lazyPage(() => import('@/pages/admin/Admin'));
 const AdminStyle = lazyPage(() => import('@/pages/AdminStyle'));
 const StudioEkran = lazyPage(() => import('@/pages/StudioEkran'));
+const StudioPilot = lazyPage(() => import('@/pages/StudioPilot'));
 const CmsPreview = lazyPage(() => import('@/pages/CmsPreview'));
 const CoursePlayer = lazyPage(() => import('@/pages/CoursePlayer'));
 const Czytnik = lazyPage(() => import('@/pages/Czytnik'));
@@ -127,6 +128,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/podglad-strony" element={<CmsPreview />} />
           <Route path="/admin/styl" element={<AdminStyle />} />
           <Route path="/admin/studio/ekran" element={<StudioEkran />} />
+          <Route path="/admin/studio/pilot" element={<StudioPilot />} />
           <Route path="/skaner" element={<Skaner />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/admin/:section" element={<Admin />} />

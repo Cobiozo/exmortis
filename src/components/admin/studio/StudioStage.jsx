@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { MAX_KODY, MAX_OGLOSZENIA, PROBA_X, THEMES, clock, plDateLong, remainingMs } from "./studioCore";
+import { MAX_KODY, MAX_OGLOSZENIA, PROBA_X, THEMES, activeAnn, clock, plDateLong, remainingMs } from "./studioCore";
 
 // Scena 1920×1080 skalowana w całości (transform) — ten sam obraz w podglądzie panelu i na ekranie, bez przeskoków układu.
 const W = 1920, H = 1080;
@@ -80,12 +80,13 @@ function Countdown({ ms, label, done, th, k, sq = 1 }) {
 }
 
 // Tekst utworu jako napisy końcowe: przesuwa się w górę w tempie utworu (pozycja z odtwarzacza ekranu),
-// zachowuje zwrotki i wersy, wygasza się u góry i u dołu.
-function Credits({ text, pos, dur, th, k, height }) {
+// zachowuje zwrotki i wersy, wygasza się u góry i u dołu. from/tail — sekundy wstępu i zakończenia bez tekstu.
+function Credits({ text, pos, dur, th, k, height, from = 0, tail = 0 }) {
   const inner = useRef(null);
   const [h, setH] = useState(0);
   useLayoutEffect(() => { setH(inner.current?.offsetHeight || 0); }, [text, k]);
-  const p = dur > 0 ? Math.max(0, Math.min(1, pos / dur)) : 0;
+  const span = dur - from - tail;
+  const p = dur > 0 && span > 5 ? Math.max(0, Math.min(1, (pos - from) / span)) : dur > 0 ? Math.max(0, Math.min(1, pos / dur)) : 0;
   const start = height * 0.55, end = -h + height * 0.25;
   const y = h ? start + p * (end - start) : start;
   return (
@@ -111,7 +112,8 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
   const k = Number(cfg.wyglad.skala_tekstu) || 1;
   const w = cfg.wydarzenie;
   const screen = live.screen;
-  const bgImg = cfg.wyglad.tlo;
+  // Tło: osobne dla etapu (wyglad.tla) albo wspólne (wyglad.tlo).
+  const bgImg = cfg.wyglad.tla?.[screen] || cfg.wyglad.tlo;
   const dim = Math.max(0, Math.min(95, Number(cfg.wyglad.przyciemnienie) || 0)) / 100;
 
   const base = {
@@ -151,10 +153,55 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
     const ms = remainingMs(t, now);
     const prog = t?.duration ? 1 - (ms ?? 0) / t.duration : null;
     // Ogłoszenia i kody QR z zakładki Zakończenie (3.12.2026) — w przerwie poziomo pod licznikiem i w prawym dolnym rogu.
-    const ogl = pk.ogloszenia ? (cfg.koniec.ogloszenia || []).filter((x) => x?.tytul || x?.tekst).slice(0, MAX_OGLOSZENIA) : [];
+    const ogl = pk.ogloszenia ? activeAnn(cfg.koniec.ogloszenia, "przerwa").slice(0, MAX_OGLOSZENIA) : [];
     const sq = Math.max(0.55, 1 - 0.1 * ((String(c.tytul || "").length > 34 ? 1 : 0) + (String(w.tytul || "").length > 60 ? 1 : 0) + (k > 1 ? 1 : 0) + (ogl.length ? 2 : 0)));
     const qrOn = pk.qr && (cfg.koniec.kody || []).some((x) => x?.url);
-    body = (
+    const wariant = c.wariant || "licznik";
+    const annRow = ogl.length > 0 && (
+      <div style={{ display: "flex", gap: 36, justifyContent: "center", textAlign: "left", width: "100%", flexShrink: 0, marginBottom: 8 }}>
+        {ogl.map((o, i) => (
+          <div key={i} style={{ flex: "1 1 0", maxWidth: ogl.length === 1 ? 900 : 520, minWidth: 0, borderLeft: `3px solid ${th.accent}`, paddingLeft: 18 }}>
+            {o.tytul && <div style={{ fontSize: 27 * k, lineHeight: 1.15, color: th.text, ...clamp2 }}>{o.tytul}</div>}
+            {o.tekst && <div style={{ marginTop: 6, fontFamily: SANS, fontSize: 18 * k, lineHeight: 1.4, color: th.muted, ...clamp2 }}>{o.tekst}</div>}
+          </div>
+        ))}
+      </div>
+    );
+    // Warianty przerwy (3.12.2026): „cytat” — duży cytat i mały licznik; „zdjecie” — zdjęcie na cały ekran, licznik w rogu.
+    if (wariant === "cytat" && c.cytat) {
+      body = (
+        <div style={{ position: "absolute", inset: qrOn ? "70px 160px 230px" : "80px 160px 150px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+          <Logo cfg={cfg} th={th} size={64} />
+          <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 26 }}>
+            <div style={{ fontSize: (String(c.cytat).length > 140 ? 50 : 62) * k, fontStyle: "italic", lineHeight: 1.3, maxWidth: 1400, textWrap: "balance", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>„{c.cytat}”</div>
+            {c.cytat_autor && <div style={{ fontFamily: SANS, fontSize: 22 * k, letterSpacing: "0.3em", color: th.accent, textTransform: "uppercase" }}>{c.cytat_autor}</div>}
+            <div style={{ marginTop: 26, display: "flex", alignItems: "baseline", gap: 22, fontFamily: SANS, color: th.muted }}>
+              <span style={{ fontSize: 22 * k, letterSpacing: "0.34em", textTransform: "uppercase" }}>{ms === 0 ? c.po : c.komunikat}</span>
+              {ms !== 0 && <span style={{ fontFamily: MONO, fontWeight: 200, fontVariantNumeric: "tabular-nums", fontSize: 72 * k, color: th.text }}>{clock(ms).main}</span>}
+            </div>
+          </div>
+          {annRow}
+        </div>
+      );
+    } else if (wariant === "zdjecie" && c.zdjecie) {
+      body = (
+        <>
+          <div style={{ position: "absolute", inset: 0, backgroundImage: `url("${c.zdjecie}")`, backgroundSize: "cover", backgroundPosition: "center" }} />
+          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,.05) 45%, rgba(0,0,0,.78) 100%)" }} />
+          <div style={{ position: "absolute", left: 140, right: qrOn ? 760 : 140, bottom: qrOn ? 250 : 150, display: "flex", alignItems: "flex-end", gap: 48 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: titleSize(c.tytul, 76) * k, lineHeight: 1.1, ...clamp2 }}>{c.tytul}</div>
+              {c.tekst && <div style={{ marginTop: 12, fontSize: 30 * k, fontStyle: "italic", color: th.muted, ...clamp2 }}>{c.tekst}</div>}
+            </div>
+            <div style={{ flexShrink: 0, textAlign: "right", fontFamily: SANS }}>
+              <div style={{ fontSize: 18 * k, letterSpacing: "0.34em", color: th.accent, textTransform: "uppercase" }}>{ms === 0 ? c.po : c.komunikat}</div>
+              {ms !== 0 && <div style={{ fontFamily: MONO, fontWeight: 200, fontVariantNumeric: "tabular-nums", fontSize: 96 * k, lineHeight: 1, color: th.text }}>{clock(ms).main}</div>}
+            </div>
+          </div>
+          {ogl.length > 0 && <div style={{ position: "absolute", left: 140, right: 140, top: 80 }}>{annRow}</div>}
+        </>
+      );
+    } else body = (
       <div style={{ position: "absolute", inset: qrOn ? "70px 140px 230px" : "80px 140px 150px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
         <Logo cfg={cfg} th={th} size={76} />
         {pk.nazwa && <div style={{ marginTop: 40, fontFamily: SANS, fontSize: 22 * k, letterSpacing: "0.34em", color: th.muted, textTransform: "uppercase", maxWidth: 1400, ...clamp2 }}>{w.tytul}</div>}
@@ -163,16 +210,7 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
           <Countdown ms={ms} label={c.komunikat} done={c.po} th={th} k={k} sq={sq} />
           {pk.pasek && prog != null && ms > 0 && <Bar p={prog} th={th} />}
         </div>
-        {ogl.length > 0 && (
-          <div style={{ display: "flex", gap: 36, justifyContent: "center", textAlign: "left", width: "100%", flexShrink: 0, marginBottom: 8 }}>
-            {ogl.map((o, i) => (
-              <div key={i} style={{ flex: "1 1 0", maxWidth: ogl.length === 1 ? 900 : 520, minWidth: 0, borderLeft: `3px solid ${th.accent}`, paddingLeft: 18 }}>
-                {o.tytul && <div style={{ fontSize: 27 * k, lineHeight: 1.15, color: th.text, ...clamp2 }}>{o.tytul}</div>}
-                {o.tekst && <div style={{ marginTop: 6, fontFamily: SANS, fontSize: 18 * k, lineHeight: 1.4, color: th.muted, ...clamp2 }}>{o.tekst}</div>}
-              </div>
-            ))}
-          </div>
-        )}
+        {annRow}
         {pk.tekst && c.tekst && !ogl.length && <div style={{ fontSize: 34 * k, fontStyle: "italic", color: th.muted, maxWidth: 1300, ...clamp2 }}>{c.tekst}</div>}
       </div>
     );
@@ -183,7 +221,8 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
     const layout = c.uklad === "napisy" ? (lyrics ? "napisy" : "kinowy") : c.uklad;
     const kody = pk.qr ? (c.kody || []).filter((x) => x?.url).slice(0, MAX_KODY) : [];
     const social = pk.social ? (c.social || []).filter((x) => x?.url) : [];
-    const ogl = pk.ogloszenia ? (c.ogloszenia || []).filter((x) => x?.tytul || x?.tekst).slice(0, MAX_OGLOSZENIA) : [];
+    const ogl = pk.ogloszenia ? activeAnn(c.ogloszenia, "koniec").slice(0, MAX_OGLOSZENIA) : [];
+    const nap = c.napisy || {};
     const strip = kody.length + social.length > 0 || pk.adres;
     const stripH = kody.length || social.length ? 200 : 40;
     const coverBox = (size) => (
@@ -271,7 +310,7 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
             <div>{thanks(0.7, ann ? 0 : 2)}</div>
             {ann}
           </div>
-          <Credits text={lyrics} pos={pos} dur={dur} th={th} k={k} height={mainH} />
+          <Credits text={lyrics} pos={pos} dur={dur} th={th} k={k * (Number(nap.rozmiar) || 1)} height={mainH} from={Number(nap.start_s) || 0} tail={Number(nap.koniec_s) || 0} />
         </div>
       );
     } else {
