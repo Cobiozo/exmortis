@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
-import { ChevronDown, ChevronUp, Loader2, Maximize2, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, X, Youtube } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown, ChevronRight, ChevronUp, Loader2, Maximize2, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, X, Youtube } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { usePodcastPlayer, subtitleOf } from "./PlayerContext";
 import { isMusic, kindOf } from "./playerStore";
@@ -28,8 +28,15 @@ export default function MiniPlayer() {
     return () => { ro?.disconnect(); root.style.setProperty("--exm-player-h", "0px"); };
   }, []);
 
+  const navigate = useNavigate();
+  const location = useLocation();
   const ep = p.ep;
-  const href = ep.href || (kindOf(ep) === "utwor" ? "/glos/muzyka" : `/glos/${ep.slug}`);
+  // Powrót do listy, z której gra (album, Muzyka, playlista, podcast) — z przewinięciem do granego utworu.
+  const src = p.source;
+  const goList = () => {
+    const here = `${location.pathname}${location.search}` === src.path;
+    navigate(src.path, { state: { focusPlay: ep.id }, replace: here });
+  };
   const icon = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-exm-ivory hover:text-exm-gold disabled:opacity-30";
   const label = p.error ? "Spróbuj ponownie" : p.restored ? "Wznów" : p.playing ? "Wstrzymaj" : "Odtwórz";
   const music = isMusic(ep);
@@ -54,14 +61,18 @@ export default function MiniPlayer() {
             </button>
           )}
           <div className="min-w-0 flex-1">
-            {/* Telefon (3.12.2026): dotknięcie tytułu rozwija pełny odtwarzacz (tam link do strony utworu); komputer — link. */}
-            <button type="button" onClick={() => setFull(true)} aria-label={`${ep.tytul} — otwórz pełny odtwarzacz`} className="block w-full truncate text-left text-[14px] font-medium text-exm-ivory md:hidden">{ep.tytul}</button>
-            <Link to={href} className="hidden truncate text-[14px] font-medium text-exm-ivory hover:text-exm-gold md:block">{ep.tytul}</Link>
-            <p className="truncate text-[12px] text-exm-muted" aria-live="polite">
-              {p.error ? <span className="text-exm-error">Nie udało się wczytać nagrania</span>
-                : p.restored ? "Wstrzymane · możesz wznowić"
-                : p.playing ? <><span className="text-exm-gold">Teraz gra</span> · {subtitleOf(ep)}</> : subtitleOf(ep)}
-            </p>
+            {/* 3.12.2026: dotknięcie tytułu prowadzi do listy, z której gra (podpis pod tytułem mówi, do której);
+                okładka i strzałka rozwijają pełny odtwarzacz. */}
+            <button type="button" onClick={goList} aria-label={`${ep.tytul} — przejdź do listy: ${src.label}`}
+              className="group block w-full min-w-0 text-left">
+              <span className="block truncate text-[14px] font-medium text-exm-ivory group-hover:text-exm-gold">{ep.tytul}</span>
+              <span className="flex min-w-0 items-center gap-1 text-[12px] text-exm-muted" aria-live="polite">
+                {p.error ? <span className="text-exm-error">Nie udało się wczytać nagrania</span>
+                  : p.restored ? <span className="truncate">Wstrzymane · {src.label}</span>
+                  : <span className="truncate">{p.playing && <span className="text-exm-gold">Teraz gra · </span>}{src.label}</span>}
+                {!p.error && <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-70 group-hover:text-exm-gold" aria-hidden="true" />}
+              </span>
+            </button>
           </div>
           {p.dur > 0 && <span className="hidden shrink-0 font-mono text-[12px] text-exm-muted digits md:inline">{fmtT(p.t)} / {fmtT(p.dur)}</span>}
           {music
