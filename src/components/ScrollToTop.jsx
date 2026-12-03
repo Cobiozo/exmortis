@@ -15,8 +15,10 @@ const getHashId = (hash) => {
 // także gdy treść (katalog Głosu, listy) dorysowuje się chwilę po przejściu. Pozycje tylko w tej karcie przeglądarki.
 const KEY = "exm_scroll_pos";
 const readAll = () => { try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+// Klucz „default” ma każde pierwsze wejście na stronę z adresu — nie jest wpisem historii, więc go nie używamy
+// (inaczej wejście na inną stronę przewinęłoby się do pozycji z poprzedniego wejścia).
 const save = (k, y) => {
-  if (!k) return;
+  if (!k || k === "default") return;
   try {
     const all = readAll();
     all[k] = Math.round(y);
@@ -60,7 +62,7 @@ export default function ScrollToTop() {
     }
 
     if (navigationType === "POP") {
-      const y = readAll()[key];
+      const y = key && key !== "default" ? readAll()[key] : 0;
       if (!y) return undefined;
       // Czekamy, aż strona będzie dość wysoka (dane wczytują się po przejściu), najdłużej ok. 2,5 s.
       let tries = 0;
