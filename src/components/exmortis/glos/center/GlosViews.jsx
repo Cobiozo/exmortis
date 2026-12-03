@@ -159,7 +159,12 @@ export function GlosMuzyka() {
   const p = usePodcastPlayer();
   const [sp, setSp] = useSearchParams();
   const view = VIEWS.some(([k]) => k === sp.get("widok")) ? sp.get("widok") : "utwory";
-  const [q, setQ] = useState("");
+  // Szukana fraza w adresie (3.12.2026) — po powrocie ze strony utworu lista jest taka sama jak przed wyjściem.
+  const [q, setQ] = useState(() => sp.get("fraza") || "");
+  useEffect(() => {
+    const t = setTimeout(() => { const n = new URLSearchParams(window.location.search); if (q.trim()) n.set("fraza", q.trim()); else n.delete("fraza"); setSp(n, { replace: true }); }, 400);
+    return () => clearTimeout(t);
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sort, setSort] = useState(() => {
     const u = sp.get("sort");
     if (SORTS.some(([k]) => k === u)) return u;
