@@ -10,6 +10,7 @@ import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath, songSlug, yt
 import NotFoundUtwor from "@/components/exmortis/glos/NotFoundUtwor";
 import { FavButton, PlaylistMenu, Stars } from "@/components/exmortis/glos/center/libUi";
 import { loadGlos } from "@/components/exmortis/glos/center/glosData";
+import { YtPlay } from "@/components/exmortis/glos/center/ui";
 
 // Strona jednego utworu (30.11.2026): /glos/muzyka/<slug> — adres do udostępniania. Bez autostartu dźwięku.
 // Podgląd linku (okładka, tytuł, opis) podaje serwer strony; tu tytuł karty i adres kanoniczny.
@@ -65,12 +66,19 @@ export default function GlosUtwor() {
         <div className="min-w-0">
           <p className="exm-eyebrow">Utwór{album && <> · <Link to={albumPath(album)} className="hover:text-exm-ivory" title={`${RODZAJ[rodzajOf(album)]}: ${album.nazwa}`}>{album.nazwa}</Link></>}</p>
           <h1 className="exm-h2 mt-3 break-words">{song.tytul}</h1>
-          <p className="mt-2 text-[15px] text-exm-muted">{song.autor || "EXMORTIS"}{!audio && " · odtwarzanie przez YouTube"}</p>
+          <p className="mt-2 text-[15px] text-exm-muted">{song.autor || "EXMORTIS"}{!audio && <span className="text-[#FF6B6B]"> · odtwarzanie w YouTube</span>}</p>
           {song.opis && <p className="mt-5 max-w-[62ch] whitespace-pre-line text-[16px] leading-relaxed text-exm-text">{song.opis}</p>}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            {(audio || !started) && (
-              <button type="button" className="btn-relic" onClick={audio ? listen : () => setStarted(true)} aria-pressed={audio ? live : undefined}>
-                {live ? <><Pause className="h-4 w-4" aria-hidden="true" /> Wstrzymaj</> : <><Play className="h-4 w-4" aria-hidden="true" /> {on ? "Wznów" : audio ? "Odtwórz" : "Odtwórz przez YouTube"}</>}
+            {audio && (
+              <button type="button" className="btn-relic" onClick={listen} aria-pressed={live}>
+                {live ? <><Pause className="h-4 w-4" aria-hidden="true" /> Wstrzymaj</> : <><Play className="h-4 w-4" aria-hidden="true" /> {on ? "Wznów" : "Odtwórz"}</>}
+              </button>
+            )}
+            {!audio && !started && (
+              // Tylko YouTube (3.12.2026): czerwony przycisk ze znakiem odtwarzania — gra w odtwarzaczu YouTube na tej stronie.
+              <button type="button" onClick={() => setStarted(true)} aria-label={`Odtwórz w YouTube: ${song.tytul}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--exm-r-field)] bg-[#E00000] px-5 text-[15px] font-semibold text-white hover:bg-[#C00000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exm-gold">
+                <YtPlay className="h-4 w-4" /> YouTube
               </button>
             )}
             <ShareButton path={songPath(song)} title={`${song.tytul} — ${song.autor || "EXMORTIS"}`} what="utwór" up={false} />
