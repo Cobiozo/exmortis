@@ -6,7 +6,7 @@ import { Image } from "@/components/ui/image";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import ShareButton from "@/components/exmortis/podcast/ShareButton";
 import { SaveButton } from "@/components/exmortis/glos/center/libUi";
-import { SongList } from "@/components/exmortis/glos/center/ui";
+import { Cover, SongList, mosaicOf } from "@/components/exmortis/glos/center/ui";
 import { useGlosNote } from "@/components/exmortis/glos/center/GlosShell";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { RODZAJ, albumPath, albumSlug, hasAudio, isPublic, rodzajOf, songItem, ytId } from "@/components/exmortis/glos/musicUtils";
@@ -65,6 +65,7 @@ export default function GlosAlbum() {
   useEffect(() => { if (canon && canon !== pathname) navigate(canon, { replace: true }); }, [canon, pathname, navigate]);
   const cover = useMemo(() => album?.okladka || data?.songs.find((s) => s.okladka)?.okladka || "", [album, data]);
   useEffect(() => { if (album) document.title = `${album.nazwa} — ${RODZAJ[rodzajOf(album)]} | Głos exmortis`; }, [album]);
+  const mosaic = useMemo(() => mosaicOf(album?.okladka, data?.songs || []), [album, data]);
   usePageMeta({ canonical: canon, ogImage: cover || undefined });
 
   if (data === undefined) return <div className="min-h-[60vh] animate-pulse rounded-[var(--exm-r-card)] bg-exm-surface/50" aria-hidden="true" />;
@@ -93,7 +94,8 @@ export default function GlosAlbum() {
   return (
     <div>
       <header className="grid items-end gap-6 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] md:gap-10">
-        {cover ? <Image src={cover} alt={`Okładka: ${album.nazwa}`} className="aspect-square w-full max-w-[240px] rounded-[var(--exm-r-card)] bg-exm-surface-2 shadow-[0_18px_44px_rgba(0,0,0,.6)]" />
+        {mosaic.length >= 4 ? <Cover mosaic={mosaic} alt={`Okładki utworów: ${album.nazwa}`} className="w-full max-w-[240px] rounded-[var(--exm-r-card)] shadow-[0_18px_44px_rgba(0,0,0,.6)]" />
+          : cover ? <Image src={cover} alt={`Okładka: ${album.nazwa}`} className="aspect-square w-full max-w-[240px] rounded-[var(--exm-r-card)] bg-exm-surface-2 shadow-[0_18px_44px_rgba(0,0,0,.6)]" />
           : <span className="grid aspect-square w-full max-w-[240px] place-items-center rounded-[var(--exm-r-card)] bg-exm-surface-2"><Music className="h-10 w-10 text-exm-gold" aria-hidden="true" /></span>}
         <div className="min-w-0">
           <p className="exm-eyebrow">{RODZAJ[rodzaj]}</p>
