@@ -69,6 +69,18 @@ export const THEMES = {
     glow: "radial-gradient(55% 45% at 50% 28%, rgba(201,162,74,.22), transparent 70%)",
     accent: "#D4AF5A", text: "#F8F0DE", muted: "rgba(248,240,222,.66)", line: "rgba(212,175,90,.48)",
   },
+  ignis: {
+    label: "Ignis", note: "ciepły żar, wieczór przy ogniu",
+    bg: "radial-gradient(120% 90% at 50% 100%, #2b1508 0%, #120905 50%, #060404 100%)",
+    glow: "radial-gradient(45% 40% at 50% 100%, rgba(230,140,60,.22), transparent 72%)",
+    accent: "#E0A458", text: "#F7EEDF", muted: "rgba(247,238,223,.62)", line: "rgba(224,164,88,.42)",
+  },
+  nocturne: {
+    label: "Nocturne", note: "głęboki granat, cisza nocy",
+    bg: "radial-gradient(120% 100% at 50% 30%, #0f1828 0%, #090d16 55%, #05070b 100%)",
+    glow: "radial-gradient(40% 35% at 50% 28%, rgba(150,175,220,.12), transparent 70%)",
+    accent: "#C8B27A", text: "#EEF0F4", muted: "rgba(238,240,244,.6)", line: "rgba(200,178,122,.36)",
+  },
 };
 
 export const todayWarsaw = () => {
@@ -87,6 +99,8 @@ export const defaultConfig = () => ({
   },
   przerwa: {
     tytul: "Chwila dla siebie", komunikat: "Wracamy za", po: "Wracamy", tekst: "Zaparz herbatę. Odpocznij. Za chwilę wracamy.", minuty: 10,
+    // Wariant ekranu: licznik (domyślny), cytat (duży cytat, mały licznik), zdjecie (zdjęcie na cały ekran).
+    wariant: "licznik", cytat: "", cytat_autor: "", zdjecie: "",
     // ogloszenia / qr — te same co na Zakończeniu (edycja w zakładce Zakończenie), tu tylko włączenie.
     pokaz: { tekst: true, muzyka: true, pasek: true, nazwa: true, ogloszenia: false, qr: false },
   },
@@ -101,7 +115,8 @@ export const defaultConfig = () => ({
     social: [],
     pokaz: { qr: true, opis_utworu: true, adres: true, nazwa: true, ogloszenia: true, social: true, tekst_utworu: false },
   },
-  wyglad: { motyw: "obsidian", tlo: "", przyciemnienie: 65, skala_tekstu: 1, skala_logo: 1, logo: "" },
+  // tla — osobne zdjęcie tła dla etapu (puste = wspólne tło albo motyw).
+  wyglad: { motyw: "obsidian", tlo: "", tla: { przed: "", przerwa: "", koniec: "" }, przyciemnienie: 65, skala_tekstu: 1, skala_logo: 1, logo: "" },
   muzyka: {
     // utwory — kolejność odtwarzania: id utworów z Głosu i własnych plików („plik:<adres>”); pliki — wgrane nagrania.
     przed: { tryb: "playlista", playlista: "", utwory: [], pliki: [], losowo: false, zapetl: true },
