@@ -13,6 +13,18 @@ export const SCREENS = [
 ];
 export const QUICK_MIN = [3, 5, 10, 15, 20, 30];
 
+// Media społecznościowe na ekran końcowy (3.12.2026) — małe kody QR z nazwą serwisu. Adresy jak w stopce strony.
+export const SOCIAL = [
+  { siec: "instagram", label: "Instagram", url: "https://www.instagram.com/e.x.m.o.r.t.i.s/" },
+  { siec: "facebook", label: "Facebook", url: "https://www.facebook.com/dawidkowalczyk.exmortis" },
+  { siec: "youtube", label: "YouTube", url: "https://www.youtube.com/@e.x.m.o.r.t.i.s" },
+  { siec: "spotify", label: "Spotify", url: "" },
+  { siec: "whatsapp", label: "Kanał WhatsApp", url: "https://whatsapp.com/channel/0029VbDYXi1Lo4hfFPvT3O3G" },
+  { siec: "tiktok", label: "TikTok", url: "" },
+];
+export const MAX_KODY = 3;
+export const MAX_OGLOSZENIA = 3;
+
 export const THEMES = {
   obsidian: {
     label: "Obsidian", note: "czerń i złoto, minimalizm",
@@ -58,8 +70,12 @@ export const defaultConfig = () => ({
   },
   koniec: {
     naglowek: "Dziękuję za wspólny czas", tekst: "Nie wszystko, co ważne, kończy się wraz z ostatnim słowem.\nZostań jeszcze przez chwilę z muzyką EXMORTIS.",
-    uklad: "kinowy", qr_url: "https://exmortis.pl/glos", qr_opis: "Muzyka EXMORTIS",
-    pokaz: { qr: true, opis_utworu: true, adres: true, nazwa: true },
+    uklad: "kinowy",
+    // Kody QR (do 3), ogłoszenia (do 3), media społecznościowe (małe kody), tekst utworu jako napisy końcowe.
+    kody: [{ url: "https://exmortis.pl/glos", opis: "Muzyka EXMORTIS" }],
+    ogloszenia: [],
+    social: [],
+    pokaz: { qr: true, opis_utworu: true, adres: true, nazwa: true, ogloszenia: true, social: true, tekst_utworu: false },
   },
   wyglad: { motyw: "obsidian", tlo: "", przyciemnienie: 65, skala_tekstu: 1, skala_logo: 1, logo: "" },
   muzyka: {
@@ -79,7 +95,11 @@ export function mergeConfig(c) {
     for (const k of Object.keys(b || {})) out[k] = k in a ? deep(a[k], b[k]) : b[k];
     return out;
   };
-  return deep(d, c || {});
+  const out = deep(d, c || {});
+  // Starsze zapisy: jeden kod QR (qr_url / qr_opis) → lista kodów.
+  const k = c?.koniec;
+  if (k && !Array.isArray(k.kody) && k.qr_url) out.koniec.kody = [{ url: k.qr_url, opis: k.qr_opis || "" }];
+  return out;
 }
 
 // Licznik: target (ms epoki) albo paused (pozostałe ms przy pauzie).
@@ -127,7 +147,8 @@ export const defaultLive = (cfg) => ({
   screen: "przed",
   blank: false,
   timers: {
-    przed: { target: eventTarget(cfg?.wydarzenie), paused: null },
+    // manual: odliczanie ustawione ręcznie (np. 10 min od teraz) zamiast do godziny spotkania.
+    przed: { target: eventTarget(cfg?.wydarzenie), paused: null, manual: false },
     przerwa: { target: null, paused: (Number(cfg?.przerwa?.minuty) || 10) * 60000, duration: (Number(cfg?.przerwa?.minuty) || 10) * 60000 },
   },
   volume: 0.8,
