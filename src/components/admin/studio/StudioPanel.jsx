@@ -6,6 +6,7 @@ import useStudioAudio from "./useStudioAudio";
 import StudioPrep from "./StudioPrep";
 import StudioLive from "./StudioLive";
 import { StudioCtx } from "./studioCtx";
+import { useProbaReport, useHistory } from "./useStudioJournal";
 import {
   SCREENS, DRAFT_KEY, LIVE_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultConfig, defaultLive,
   eventTarget, remainingMs, clockNow, przedTimer, atWarsaw,
@@ -65,6 +66,8 @@ export default function StudioPanel() {
   }, [pst, ekranOwns, live.on]);
   const audio = ekranOwns ? screenSt.status || {} : pst;
   const where = !live.on ? "off" : ekranOwns ? "ekran" : pst.blocked ? "blocked" : "panel";
+  const proba = useProbaReport({ live, audio, cfg, lib, clk: clockNow(live, now), ekranOwns });
+  useHistory({ live, audio, cfg });
 
   // Spotkania z panelu — nazwa, podtytuł, data i godzina jednym wyborem.
   useEffect(() => {
@@ -197,6 +200,27 @@ export default function StudioPanel() {
       const r = await base44.functions.invoke("studioAdmin", { action: "duplicate", id: cfgId }).catch(() => null);
       loadSaved(); if (r?.data?.id) setMsg("Utworzono kopię szablonu — znajdziesz ją na liście.");
     },
+    // Eksport / import ustawień (plik JSON) — kopia zapasowa albo przeniesienie na inny komputer.
+    exportJson: () => {
+      const blob = new Blob([JSON.stringify({ format: "exmortis-studio", wersja: 2, zapisano: new Date().toISOString(), konfiguracja: cfg }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `studio-${String(cfg.nazwa || "szablon").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "szablon"}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    },
+    importJson: async (file) => {
+      try {
+        if (file.size > 300000) throw new Error("size");
+        const j = JSON.parse(await file.text());
+        const dane = j?.format === "exmortis-studio" ? j.konfiguracja : j?.wydarzenie && j?.muzyka ? j : null;
+        if (!dane || typeof dane !== "object") throw new Error("format");
+        if (dirty && !(await confirmDialog("Masz niezapisane zmiany. Zastąpić je ustawieniami z pliku?", "Wczytaj z pliku"))) return;
+        const c = mergeConfig(dane);
+        setCfg(c); setCfgId(""); writeJSON(CFG_ID_KEY, ""); markSaved("");
+        setMsg(`Wczytano ustawienia z pliku: ${c.nazwa}. Zapisz je jako szablon, jeśli chcesz je zachować.`);
+      } catch { setMsg("To nie jest plik ustawień Studia (JSON z eksportu)."); }
+    },
     del: async () => {
       const it = (saved || []).find((x) => x.id === cfgId);
       if (!it || !(await confirmDialog(`Usunąć szablon „${it.nazwa}”? Tej operacji nie można cofnąć.`, "Usuń"))) return;
@@ -205,14 +229,25 @@ export default function StudioPanel() {
     },
   };
 
-  const openScreen = () => {
-    const w = window.open("/admin/studio/ekran", "exm-studio-ekran", "popup=yes,width=1280,height=720");
+  // Okno ekranu; second=true — na drugim monitorze (Chrome/Edge: zgoda „Zarządzanie oknami”), inaczej zwykłe okno.
+  const openScreen = async (second = false) => {
+    let feat = "popup=yes,width=1280,height=720";
+    if (second === true) {
+      try {
+        const sd = await window.getScreenDetails?.();
+        const s = sd?.screens?.find((x) => x !== sd.currentScreen);
+        if (s) feat = `popup=yes,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight}`;
+        else setMsg(sd ? "Nie wykryto drugiego monitora — otwieram zwykłe okno." : "Ta przeglądarka nie obsługuje wyboru monitora — przeciągnij okno na drugi ekran i kliknij w nie.");
+      } catch { setMsg("Bez zgody na zarządzanie oknami otwieram zwykłe okno — przeciągnij je na drugi ekran."); }
+    }
+    const w = window.open("/admin/studio/ekran", "exm-studio-ekran", feat);
     if (!w) setMsg("Przeglądarka zablokowała nowe okno — zezwól na wyskakujące okna dla exmortis.pl.");
+    else w.focus?.();
   };
 
   const value = {
     cfg, setCfg, live, setLive, lib, now, clk: clockNow(live, now), audio, where, ekranAlive, ekranOwns, screenSt,
-    act, tpl, saved, cfgId, dirty, events, msg, setMsg, mode, setMode, openScreen,
+    act, tpl, saved, cfgId, dirty, events, msg, setMsg, mode, setMode, openScreen, proba,
   };
   return (
     <StudioCtx.Provider value={value}>
