@@ -1,5 +1,7 @@
 // Regulamin — wersja z 9.11.2026 (zgodność z art. 12 upk i wymaganiami PayU 08.2026).
 // 29.11.2026: §7 ust. 6 — płatność odroczona PayPo (przez PayU); §23 ust. 3 — daty (14-dniowe powiadomienie; 2.12: przesunięte na 17.12, bo powiadomienie nie wyszło do 30.11).
+// 3.12.2026 (zatwierdzone przez Dawida 23:41): §12 ust. 3 i §18 — nagrywana może być wyłącznie część prowadzącego (Wieczory powrotu), bez uczestników;
+// §23 ust. 3 — nowe umowy od 4.12, dotychczasowi użytkownicy od 18.12 (powiadomienie 4.12; 17.12 nieaktualne, bo powiadomienie nie wyszło do 3.12).
 // 29.11.2026: §17 ust. 1–2 — kod 15 zł za opinię (niezależnie od oceny, raz na zamówienie, 90 dni, bez POWRÓT i Rozmowy na progu).
 // 26.11.2026: §7 ust. 10 — pakiety (skład, „osobno”, gwarancja w całości, „bez kodów”). Wersję publikuje panel (Dokumenty prawne → Zapisz).
 // 19.11.2026: §5 ust. 2 — kod 10 zł za potwierdzenie zapisu na Listy powrotu (od 49 zł, 30 dni, raz na adres).
@@ -105,7 +107,7 @@ export const REGULAMIN = {
     { id: "p12", title: "§12. Wydarzenia i bilety", body: [
       "1. Udział w Wydarzeniu wymaga zapisu (Wydarzenia bezpłatne) albo zakupu biletu (Wydarzenia płatne), chyba że opis stanowi inaczej. Link do Wydarzenia online i bilet z kodem QR są osobiste; bilet zawiera imię i nazwisko uczestnika.",
       "2. Sprzedawca może odwołać albo przełożyć Wydarzenie, informując zapisanych e-mailem. Przy płatnym Wydarzeniu Klient wybiera nowy termin albo zwrot ceny.",
-      "3. Uczestnik może mieć wyłączoną kamerę i mikrofon. Wydarzenia z udziałem uczestników nie są nagrywane (§18).",
+      "3. Uczestnik może mieć wyłączoną kamerę i mikrofon. Wypowiedzi, wizerunek i dane uczestników nie są nagrywane; nagrywana może być wyłącznie część prowadzącego (§18).",
       "4. Zabronione jest nagrywanie Wydarzeń przez uczestników, zakłócanie ich przebiegu i publikowanie treści obraźliwych lub bezprawnych. Osoba naruszająca te zasady może zostać usunięta z Wydarzenia.",
     ]},
     { id: "p13", title: "§13. Karty podarunkowe", body: [
@@ -144,8 +146,8 @@ export const REGULAMIN = {
       "4. Treści bezprawne w Serwisie można zgłosić na [E-MAIL KONTAKTOWY], wskazując adres strony, opis treści i uzasadnienie. Ten adres jest także punktem kontaktowym dla organów i użytkowników w rozumieniu art. 11 i 12 aktu o usługach cyfrowych (rozporządzenie (UE) 2022/2065); kontakt w języku polskim lub angielskim.",
     ]},
     { id: "p18", title: "§18. Nagrywanie i publikacja", body: [
-      "1. Wydarzenia z udziałem uczestników, sesje 1:1 i spotkania programu POWRÓT nie są nagrywane.",
-      "2. Nagrywane mogą być wyłącznie spotkania, transmisje i odcinki podcastu, w których występuje sam prowadzący albo prowadzący i zaproszony gość. Informacja o nagraniu jest podana na stronie takiego spotkania.",
+      "1. Sesje 1:1 i spotkania programu POWRÓT nie są nagrywane.",
+      "2. Nagrywane mogą być wyłącznie: a) spotkania, transmisje i odcinki podcastu, w których występuje sam prowadzący albo prowadzący i zaproszony gość; b) w Wydarzeniach z udziałem uczestników (np. Wieczorach powrotu) — wyłącznie część prowadzącego, to jest jego obraz i głos. Wypowiedzi, wizerunek, imiona ani wiadomości uczestników nie są nagrywane ani publikowane; jeżeli mimo to znajdą się w nagraniu, Sprzedawca usuwa je przed publikacją. Informacja o nagraniu jest podana na stronie Wydarzenia, a nagranie jest udostępniane w Serwisie po zalogowaniu.",
       "3. Nagranie z udziałem gościa wymaga odrębnej umowy albo pisemnej zgody gościa, określającej zakres, miejsce i czas publikacji, formę wystąpienia (z imieniem, pseudonimem lub anonimowo) oraz możliwość zatwierdzenia materiału przed publikacją.",
     ]},
     { id: "p19", title: "§19. Przedsiębiorcy na prawach konsumenta", body: [
@@ -166,7 +168,7 @@ export const REGULAMIN = {
     { id: "p23", title: "§23. Postanowienia końcowe", body: [
       "1. Regulamin podlega prawu polskiemu. Wybór prawa nie pozbawia Konsumenta ochrony przysługującej mu na podstawie bezwzględnie obowiązujących przepisów państwa jego zwykłego pobytu.",
       "2. Postanowienia Regulaminu nie wyłączają ani nie ograniczają praw Konsumentów i PNPK wynikających z bezwzględnie obowiązujących przepisów.",
-      "3. Regulamin w tym brzmieniu obowiązuje od 29 listopada 2026 r. dla umów zawieranych od tego dnia. Wobec osób, które przed 29 listopada 2026 r. założyły Konto lub zapisały się na newsletter, zmiany z 29 listopada 2026 r. w zakresie Usług bezpłatnych obowiązują od 17 grudnia 2026 r. (po co najmniej 14-dniowym powiadomieniu); do tego czasu stosuje się wobec nich wersję wcześniejszą, dostępną w części „Poprzednie wersje”. Kod rabatowy za opinię (§17 ust. 2) jest przyznawany od 29 listopada 2026 r. wszystkim osobom wystawiającym opinie.",
+      "3. Regulamin w tym brzmieniu obowiązuje od 4 grudnia 2026 r. dla umów zawieranych od tego dnia; zmiany w §7 ust. 6 i §17 ust. 2 stosuje się do umów zawieranych od 29 listopada 2026 r. Wobec osób, które przed 4 grudnia 2026 r. założyły Konto lub zapisały się na newsletter, zmiany z 29 listopada i 4 grudnia 2026 r. w zakresie Usług bezpłatnych obowiązują od 18 grudnia 2026 r. (po co najmniej 14-dniowym powiadomieniu); do tego czasu stosuje się wobec nich wersję wcześniejszą, dostępną w części „Poprzednie wersje”. Kod rabatowy za opinię (§17 ust. 2) jest przyznawany od 29 listopada 2026 r. wszystkim osobom wystawiającym opinie.",
     ]},
   ],
 };
