@@ -69,6 +69,47 @@ function surveyBoxOwn(site, a) {
   ].join("");
 }
 
+// Wieczór powrotu 3.12.2026 — dodatki wyłącznie dla tego spotkania (prośba Dawida z 3.12, 21:50):
+// w liście „obecny” na początku prośba o ankietę, informacja o nagraniu w Głosie i kod INNY50 ze Skarbcem;
+// w liście „nieobecny” bez zdania „Spotkań nie nagrywam” (to spotkanie będzie miało nagranie).
+export const EXTRA_EVENT = "a8bf4a80-ac95-4b61-b2b6-a318dd0633f8";
+export const EXTRA_CODE = "INNY50";
+// Data ważności kodu czytana przy wysyłce — nieaktywny albo wygasły kod nie trafia do listu.
+export async function extraGift(base44) {
+  const rows = await runSql(base44, `SELECT data->>'valid_until' AS until FROM public.exm_discountcode
+     WHERE upper(data->>'code') = ${escStr(EXTRA_CODE)} AND COALESCE((data->>'active')::boolean, false) = TRUE
+       AND (COALESCE(data->>'valid_until', '') = '' OR data->>'valid_until' >= to_char(now() AT TIME ZONE 'Europe/Warsaw', 'YYYY-MM-DD'))
+     LIMIT 1`, true).catch(() => []);
+  return rows?.[0] ? { code: EXTRA_CODE, until: rows[0].until || "" } : null;
+}
+const plDayMonth = (ymd) => (ymd ? new Date(`${ymd}T12:00:00Z`).toLocaleDateString("pl-PL", { day: "numeric", month: "long", timeZone: "Europe/Warsaw" }) : "");
+function surveyAskBox(site, a) {
+  return [
+    `<div style="margin:28px 0;padding:22px 22px 4px;border:1px solid #2A2A2C;">`,
+    LABEL("MOJA PROŚBA"),
+    P(`Zacznę od prośby: wypełnij, proszę, krótką ankietę. Zależy mi, żeby kolejne Wieczory były jeszcze lepsze — a Twoja odpowiedź naprawdę w tym pomaga. To około 2 minut${a.tryb === "kontakt" ? "" : ", bez podawania danych"}.`),
+    emailButton("WYPEŁNIJ ANKIETĘ", `${site}/ankieta/${encodeURIComponent(a.slug)}`),
+    `</div>`,
+  ].join("");
+}
+function recordingBox(site) {
+  return [
+    LABEL("NAGRANIE"),
+    P(`Nagranie z wczorajszego Wieczoru pojawi się na exmortis.pl — po zalogowaniu znajdziesz je w zakładce Głos.`),
+    emailButton("PRZEJDŹ DO GŁOSU", `${site}/glos`),
+  ].join("");
+}
+function innyBox(site, gift) {
+  return [
+    `<div style="margin:28px 0;padding:22px 22px 4px;border:1px solid #2A2A2C;">`,
+    LABEL("PODZIĘKOWANIE"),
+    P(`W podziękowaniu za Twój czas i chęć rozwoju mam dla Ciebie kod <strong>${esc(gift.code)}</strong> — 50% zniżki w Skarbcu exmortis.`),
+    P(`Możesz zacząć od darmowych materiałów, a na pozostałe produkty kod daje −50%.${gift.until ? ` Kod jest ważny do <strong>${esc(plDayMonth(gift.until))}</strong> włącznie.` : ""}`),
+    emailButton("PRZEJDŹ DO SKARBCA", `${site}/skarbiec`),
+    `</div>`,
+  ].join("");
+}
+
 // Kod rabatowy dla uczestników webinaru (obie wersje).
 function giftBox(site) {
   return [
@@ -85,13 +126,16 @@ export function followupMail(variant, ctx) {
   const hi = ctx.name ? `${esc(ctx.name)}, ` : "";
   const title = `«${esc(ctx.title)}»`;
   const webinar = ctx.slug === WEBINAR_SLUG;
+  const extra = ctx.eventId === EXTRA_EVENT;
   if (variant === "obecny") {
     return {
       subject: "Dziękuję za wczorajszy wieczór",
       html: [
         `<h1>Dziękuję za wczoraj</h1>`,
         P(`${hi}dziękuję za wspólny wieczór ${title}. Za czas, uwagę i pytania — także te, które zostały niezadane.`),
-        ctx.ankieta ? surveyBoxOwn(ctx.site, ctx.ankieta) : webinar ? surveyBox() : "",
+        extra && ctx.ankieta ? surveyAskBox(ctx.site, ctx.ankieta) : ctx.ankieta ? surveyBoxOwn(ctx.site, ctx.ankieta) : webinar ? surveyBox() : "",
+        extra ? recordingBox(ctx.site) : "",
+        extra && ctx.gift ? innyBox(ctx.site, ctx.gift) : "",
         webinar ? giftBox(ctx.site) : "",
         P(`Po takim spotkaniu łatwo wrócić do codzienności i zostawić wszystko tak, jak było. Dlatego jedna prośba: zanim minie ten tydzień, zrób jeden mały krok. Nie wielki — jeden.`),
         LABEL("PIERWSZY KROK"),
@@ -108,7 +152,7 @@ export function followupMail(variant, ctx) {
     html: [
       `<h1>Może następnym razem</h1>`,
       P(`${hi}wczoraj był wieczór ${title}. Nie udało Ci się dołączyć — i to w porządku. Życie rzadko pyta o nasze plany.`),
-      P(`Spotkań nie nagrywam. To, co dzieje się na żywo, zostaje między tymi, którzy byli obecni — i właśnie dlatego może być prawdziwe.`),
+      extra ? "" : P(`Spotkań nie nagrywam. To, co dzieje się na żywo, zostaje między tymi, którzy byli obecni — i właśnie dlatego może być prawdziwe.`),
       webinar ? giftBox(ctx.site) : "",
       ctx.next
         ? nextBox(ctx.next, ctx.site)
@@ -239,5 +283,5 @@ export function followupLaterMail(step: 3 | 7, ctx: any) {
   };
 }
 
-export const followupCtx = (row, site, next) => ({ name: firstName(row.first_name), title: row.title, slug: row.slug, site, next });
+export const followupCtx = (row, site, next) => ({ name: firstName(row.first_name), title: row.title, slug: row.slug, eventId: String(row.event_id || ""), site, next });
 export const attended = (row) => !!row.joined_at || row.status === "Obecny";
