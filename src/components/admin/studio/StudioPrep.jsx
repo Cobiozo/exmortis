@@ -394,20 +394,13 @@ function AddSurveyQr({ kody, onAdd }) {
   );
 }
 
-// Biblioteka kodów QR: ankiety, najbliższe spotkania, strony exmortis.pl i kody użyte w innych szablonach.
+// Biblioteka kodów QR (ankiety osobno — AddSurveyQr): najbliższe spotkania, strony exmortis.pl i kody użyte w innych szablonach.
 function QrLibrary({ kody, onAdd }) {
   const { events, saved } = useStudio();
-  const [ank, setAnk] = useState(null);
-  useEffect(() => {
-    base44.functions.invoke("ankiety", { action: "list" })
-      .then((r) => setAnk((r.data?.items || []).filter((x) => x.status === "aktywna")))
-      .catch(() => setAnk([]));
-  }, []);
   if (kody.length >= MAX_KODY) return <p className="text-[11px] text-foreground/45">Limit {MAX_KODY} kodów — usuń jeden, aby dodać inny.</p>;
   const used = new Set(kody.map((k) => String(k.url || "").trim()));
   const cut = (s) => (s.length > 60 ? `${s.slice(0, 57)}…` : s);
   const groups = [
-    ["Ankiety", (ank || []).map((a) => ({ url: `https://exmortis.pl/ankieta/${a.slug}`, opis: a.kod ? "Ankieta · 2 minuty · kod 15 zł" : "Ankieta · około 2 minut", label: a.tytul }))],
     ["Najbliższe spotkania", (events || []).filter((e) => e.slug).slice(0, 6).map((e) => ({ url: `https://exmortis.pl/spotkania/${e.slug}`, opis: cut(`${e.title} — ${new Date(e.start_datetime).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "long" })}`), label: e.title }))],
     ["Strony exmortis.pl", QR_STRONY.map((x) => ({ ...x, label: x.opis }))],
     ["Z innych szablonów", [...new Map((saved || []).flatMap((s) => s.dane?.koniec?.kody || []).filter((k) => k?.url && !QR_STRONY.some((x) => x.url === k.url)).map((k) => [k.url, { ...k, label: k.opis || k.url }])).values()]],
