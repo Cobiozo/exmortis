@@ -205,7 +205,7 @@ export default function StudioPanel() {
       const blob = new Blob([JSON.stringify({ format: "exmortis-studio", wersja: 2, zapisano: new Date().toISOString(), konfiguracja: cfg }, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `studio-${String(cfg.nazwa || "szablon").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "szablon"}.json`;
+      a.download = `studio-${String(cfg.nazwa || "szablon").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "szablon"}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     },
