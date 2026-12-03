@@ -6,7 +6,7 @@ import { isYoutubeImage } from "@/components/exmortis/glos/ownCover";
 import { uploadImage } from "./podAdmin";
 
 // Miniatura z YouTube → kopia na exmortis.pl (audyt 3.12.2026, S4): serwer pobiera miniaturę, panel przycina ją
-// do kwadratu z środka kadru 16:9 (bez czarnych pasów) i wgrywa jak zwykłą okładkę. Adres i.ytimg.com nie trafia do okadki.
+// do kwadratu z środka kadru 16:9 (bez czarnych pasów) i wgrywa jak zwykłą okładkę. Adres i.ytimg.com nie trafia do okładki.
 async function copyYoutubeCover(videoId) {
   const r = await base44.functions.invoke("ytOkladka", { id: videoId });
   const { b64, type } = r.data || {};
