@@ -137,7 +137,7 @@ export function followupMail(variant, ctx) {
         extra ? recordingBox(ctx.site) : "",
         extra && ctx.gift ? innyBox(ctx.site, ctx.gift) : "",
         webinar ? giftBox(ctx.site) : "",
-        P(`Po takim spotkaniu łatwo wrócić do codzienności i zostawić wszystko tak, jak było. Dlatego jedna prośba: zanim minie ten tydzień, zrób jeden mały krok. Nie wielki — jeden.`),
+        P(`Po takim spotkaniu łatwo wrócić do codzienności i zostawić wszystko tak, jak było. Dlatego ${extra ? "jeszcze jedno" : "jedna prośba"}: zanim minie ten tydzień, zrób jeden mały krok. Nie wielki — jeden.`),
         LABEL("PIERWSZY KROK"),
         P(`Krótki test — kilka minut, żeby zobaczyć, ile jest w Tobie każdej z trzech śmierci i od którego etapu powrotu warto zacząć.`),
         emailButton("ZRÓB TEST", `${ctx.site}/test`),
