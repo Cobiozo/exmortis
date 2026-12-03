@@ -30,6 +30,9 @@ export default function ScrollToTop() {
   const { pathname, hash, key } = useLocation();
   const navigationType = useNavigationType();
 
+  // Przywracanie robi strona (przeglądarka przewijałaby za wcześnie, zanim treść się wczyta).
+  useEffect(() => { try { if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual"; } catch { /* */ } }, []);
+
   // Bieżąca pozycja zapisywana przy przewijaniu (z opóźnieniem) — pod kluczem tego wpisu historii.
   useEffect(() => {
     let t = null;
