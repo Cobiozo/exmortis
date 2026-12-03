@@ -12,6 +12,7 @@ import MusicNowCard from "./MusicNowCard";
 import MusicRow from "./MusicRow";
 import { Link } from "react-router-dom";
 import { RODZAJ, albumPath, hasAudio, isPublic, rodzajOf, songItem, ytId } from "./musicUtils";
+import { safeSong } from "./ownCover";
 
 const PLATFORMS = [
   { name: "Spotify", url: SPOTIFY_ARTIST },
@@ -44,7 +45,7 @@ export default function GlosMusicPanel() {
   useEffect(() => {
     base44.entities.Utwor
       .filter({ widoczny: true }, { sort: "kolejnosc", limit: 200 })
-      .then((r) => setSongs((r.items || []).filter((s) => isPublic(s) && (hasAudio(s) || ytId(s)))))
+      .then((r) => setSongs((r.items || []).filter((s) => isPublic(s) && (hasAudio(s) || ytId(s))).map(safeSong)))
       .catch(() => setSongs([]));
   }, [ver]);
 

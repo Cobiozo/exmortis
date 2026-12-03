@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { extractVideoId, thumbUrl } from "./youtube";
 import GlosPlayer from "./GlosPlayer";
 import useMarketingConsent from "@/lib/useMarketingConsent";
+import { safeSong } from "./ownCover";
 
 // Publiczna playlista utworów z encji „Utwor" (tylko widoczne, wg kolejności).
 // Pusta lista → komponent nie renderuje nic.
@@ -16,7 +17,7 @@ export default function YouTubePlaylist() {
   useEffect(() => {
     base44.entities.Utwor
       .filter({ widoczny: true }, { sort: "kolejnosc", limit: 100 })
-      .then((r) => setSongs((r.items || []).filter((s) => extractVideoId(s.youtube_url))))
+      .then((r) => setSongs((r.items || []).filter((s) => extractVideoId(s.youtube_url)).map(safeSong)))
       .catch(() => setSongs([]));
   }, []);
 

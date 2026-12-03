@@ -4,6 +4,7 @@ import { loadPublished } from "@/components/exmortis/podcast/podcastUtils";
 import { hasAudio, isPublic, rodzajOf, ytId } from "../musicUtils";
 import { SUPABASE_URL, ANON_KEY, hasSupabase } from "@/api/exmSupabase";
 import { playKey } from "@/lib/playStats";
+import { safeCover, safeSong } from "../ownCover";
 
 // Dane centrum Głosu (2.12.2026, etap 2): utwory, wydawnictwa, kolekcje i odcinki — pobierane raz na wizytę
 // i współdzielone przez wszystkie podstrony /glos (przejście między nimi nie pobiera danych od nowa).
@@ -15,10 +16,11 @@ async function load() {
     base44.entities.PodcastPlaylist.filter({ widoczna: true }, { sort: "kolejnosc", limit: 100 }),
     loadPublished().catch(() => []),
   ]);
-  const songs = (ut.items || []).filter((s) => isPublic(s) && (hasAudio(s) || ytId(s)));
+  const songs = (ut.items || []).filter((s) => isPublic(s) && (hasAudio(s) || ytId(s))).map(safeSong);
   const byId = new Map(songs.map((s) => [s.id, s]));
   const music = (pl.items || []).filter((x) => x.typ === "muzyka");
-  const withSongs = (p) => {
+  const withSongs = (raw) => {
+    const p = { ...raw, okladka: safeCover(raw.okladka) };
     const list = (p.utwory || []).map((id) => byId.get(id)).filter(Boolean);
     return { ...p, songs: list, len: list.reduce((a, s) => a + (s.dlugosc_s || 0), 0), cover: p.okladka || list.find((s) => s.okladka)?.okladka || "",
       mosaic: p.okladka ? [] : [...new Set(list.map((s) => s.okladka).filter(Boolean))].slice(0, 4) };
