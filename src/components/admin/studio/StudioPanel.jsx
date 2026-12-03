@@ -187,6 +187,41 @@ export default function StudioPanel() {
   };
 
   const audioSongs = useMemo(() => (lib?.songs || []).filter((s) => /^https?:\/\//i.test(String(s.audio_url || ""))), [lib]);
+
+  // Skróty klawiszowe panelu (3.12.2026) — nie działają w czasie pisania w polach.
+  const keys = useRef({});
+  keys.current = { goScreen, cmd, playing: !!st?.playing };
+  useEffect(() => {
+    const onKey = (e) => {
+      const el = e.target;
+      if (e.ctrlKey || e.metaKey || e.altKey || el?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName || "")) return;
+      const k = e.key.toLowerCase(), K = keys.current;
+      if (k === "1" || k === "2" || k === "3") { e.preventDefault(); K.goScreen(SCREENS[Number(k) - 1].key); }
+      else if (k === "b") setLive((l) => ({ ...l, blank: !l.blank }));
+      else if (k === "m") setLive((l) => ({ ...l, muted: !l.muted }));
+      else if (k === " ") { e.preventDefault(); K.cmd(K.playing ? "pause" : "play"); }
+      else if (k === "s") K.cmd("stop");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Po czasie (tylko w panelu): ile minęło od końca odliczania do startu.
+  const curT = live.timers?.[cur];
+  const overMs = curT?.paused == null && curT?.target != null && now > curT.target ? now - curT.target : 0;
+
+  // Gotowość przed spotkaniem — szybka kontrola, zanim udostępnisz ekran w Zoomie.
+  const httpsOk = (u) => /^https:\/\/[^\s]+\.[^\s]+/i.test(String(u || "").trim());
+  const qrBad = (cfg.koniec.kody || []).filter((x) => x.url && !httpsOk(x.url)).length + (cfg.koniec.social || []).filter((x) => x.url && !httpsOk(x.url)).length;
+  const stageMusic = (k) => cfg.muzyka[k]?.tryb === "brak" || queueFor(cfg.muzyka[k], lib).length > 0;
+  const checks = [
+    [connected, connected ? "Ekran otwarty" : "Otwórz ekran"],
+    [connected && screenSt.unlocked, connected && screenSt.unlocked ? "Dźwięk ekranu włączony" : "Kliknij w oknie ekranu"],
+    [!live.muted && (live.volume ?? 0.8) > 0, live.muted ? "Wyciszone" : (live.volume ?? 0.8) > 0 ? "Głośność ustawiona" : "Głośność 0"],
+    [SCREENS.every((x) => stageMusic(x.key)), SCREENS.every((x) => stageMusic(x.key)) ? "Muzyka wybrana" : `Brak muzyki: ${SCREENS.filter((x) => !stageMusic(x.key)).map((x) => x.label).join(", ")}`],
+    [(live.timers?.przed?.target || 0) > now || live.timers?.przed?.paused != null, (live.timers?.przed?.target || 0) > now ? "Odliczanie do startu trwa" : "Odliczanie do startu nie biegnie"],
+    [!qrBad, qrBad ? `Popraw adresy QR (${qrBad})` : "Kody QR poprawne"],
+  ];
   const c = cfg[tab];
 
   return (
@@ -206,6 +241,14 @@ export default function StudioPanel() {
         <button type="button" onClick={fullPreview} className={btn} title="Podgląd na pełnym ekranie"><Maximize2 className="h-4 w-4" /> Pełny ekran</button>
       </div>
       {msg && <p className="text-xs text-foreground/60">{msg}</p>}
+      <div className="flex flex-wrap items-center gap-2" aria-label="Gotowość do spotkania">
+        <span className="technical text-[10px] text-foreground/45 mr-1">GOTOWOŚĆ</span>
+        {checks.map(([ok, label]) => (
+          <span key={label} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${ok ? "border-emerald-700/50 text-emerald-300" : "border-amber-600/60 text-amber-300"}`}>
+            <span aria-hidden="true">{ok ? "✓" : "!"}</span>{label}
+          </span>
+        ))}
+      </div>
 
       {showLib && (
         <div className={card}>
@@ -316,6 +359,7 @@ export default function StudioPanel() {
                 onChange={(kody) => setS("koniec", { kody })} addLabel="Dodaj kod QR"
                 render={(it, set) => (<>
                   <input className={inp} value={it.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://exmortis.pl/…" aria-label="Adres kodu QR" />
+                  {it.url && !/^https:\/\/[^\s]+\.[^\s]+/i.test(it.url.trim()) && <p className="text-[11px] text-amber-300">Adres powinien zaczynać się od https:// — inaczej telefon może go nie otworzyć.</p>}
                   <input className={inp} value={it.opis} maxLength={60} onChange={(e) => set({ opis: e.target.value })} placeholder="Podpis, np. Następne spotkanie" aria-label="Podpis kodu QR" />
                 </>)} />
 
@@ -409,11 +453,13 @@ export default function StudioPanel() {
           <span className="mx-2 h-6 w-px bg-[#2A2A2C]" />
           <span className="technical text-[10px] text-foreground/45">PRZERWA</span>
           {QUICK_MIN.map((m) => <button key={m} type="button" onClick={() => breakFor(m)} className={btn}>{m} min</button>)}
+          <span className="ml-auto hidden text-[10px] text-foreground/40 xl:inline">Skróty: 1 / 2 / 3 — ekrany · B — wygaś · M — wycisz · Spacja — muzyka · S — stop</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="technical text-[10px] text-foreground/45 mr-1">LICZNIK · {cur === "przed" ? "PRZED" : "PRZERWA"}</span>
           <span className="font-mono text-lg tabular-nums min-w-[96px] text-[#F5EFE1]">{clock(curMs).days ? `${clock(curMs).days} d ` : ""}{clock(curMs).main}</span>
+          {overMs > 0 && <span className="text-xs font-mono tabular-nums text-amber-300" title="Widoczne tylko w panelu">po czasie +{clock(overMs).main}</span>}
           <button type="button" onClick={tStart} className={btn}><Play className="h-4 w-4" /> Start</button>
           <button type="button" onClick={tPause} className={btn}><Pause className="h-4 w-4" /> Pauza</button>
           <button type="button" onClick={tReset} className={btn}><RotateCcw className="h-4 w-4" /> Reset</button>
