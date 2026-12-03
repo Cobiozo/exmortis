@@ -570,7 +570,6 @@ function WygladCards() {
       {cfg.wyglad.logo && <button type="button" className="text-xs text-foreground/50 hover:text-red-400" onClick={() => setLook({ logo: "" })}>Przywróć logo EXMORTIS</button>}
       {busy && <p className="text-xs text-foreground/50">Wgrywam…</p>}
     </Card>
-    <HistoryCard />
     <Card n={3} title="DŹWIĘK (WSPÓLNY DLA ETAPÓW)">
       <div className="grid grid-cols-3 gap-3">
         <Field label="Wejście muzyki (s)" hint="płynne narastanie"><input type="number" min={0} max={15} className={inp} value={cfg.muzyka.wejscie_s} onChange={(e) => setMu({ wejscie_s: num(e.target.value, 15) })} /></Field>
@@ -582,6 +581,7 @@ function WygladCards() {
         <button type="button" onClick={() => playGong(0.8)} className={`${btn} !min-h-8`}>Posłuchaj gongu</button>
       </div>
     </Card>
+    <HistoryCard />
   </>);
 }
 
