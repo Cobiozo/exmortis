@@ -8,12 +8,18 @@ const pad = (n) => String(n).padStart(2, "0");
 // Wszystko w strefie Europe/Warsaw, niezależnie od strefy komputera; w bazie UTC.
 const WAW = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 export const wawParts = (d) => { const o = {}; for (const p of WAW.formatToParts(d)) o[p.type] = p.value; return o; };
+// Pełna data RRRR-MM-DD z rozsądnym rokiem — w trakcie wpisywania roku pole daje np. „0020-12-12”.
+export const okDate = (date) => /^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) && +String(date).slice(0, 4) >= 2000 && +String(date).slice(0, 4) <= 2100;
+const okTime = (time) => /^\d{2}:\d{2}/.test(String(time || ""));
+// Zwraca null dla niepełnej lub nierealnej daty (3.12.2026: wcześniej wpisywanie roku wyłączało cały formularz).
 export function wawToDate(date, time) {
+  if (!okDate(date) || !okTime(time)) return null;
   const [y, m, d] = date.split("-").map(Number); const [h, mi] = time.split(":").map(Number);
   const guess = Date.UTC(y, m - 1, d, h, mi);
   const at = (t) => { const p = wawParts(new Date(t)); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - t; };
   let t = guess - at(guess); t = guess - at(t);
-  return new Date(t);
+  const out = new Date(t);
+  return Number.isNaN(out.getTime()) ? null : out;
 }
 export const wawToday = () => { const p = wawParts(new Date()); return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` }; };
 const localParts = (iso) => {
@@ -49,12 +55,13 @@ export const defaultTime = () => localStorage.getItem("exm_event_time") || "20:0
 export const setDefaultTime = (t) => localStorage.setItem("exm_event_time", t);
 
 const wawInput = (dt) => (dt ? `${dt.slice(0, 10)}T${dt.slice(11, 16)}` : "");
-export const wawIso = (dt) => (dt ? wawToDate(dt.slice(0, 10), dt.slice(11, 16)).toISOString() : null);
-export const startIso = (f) => (f.date && f.time ? wawToDate(f.date, f.time).toISOString() : null);
+export const wawIso = (dt) => (dt ? wawToDate(dt.slice(0, 10), dt.slice(11, 16))?.toISOString() ?? null : null);
+export const startIso = (f) => (f.date && f.time ? wawToDate(f.date, f.time)?.toISOString() ?? null : null);
 // „Zapisy do” = 15 min przed startem, w czasie polskim.
 export const autoDeadline = (date, time) => {
-  if (!date || !time) return "";
-  const p = wawParts(new Date(wawToDate(date, time).getTime() - 15 * 60000));
+  const start = date && time ? wawToDate(date, time) : null;
+  if (!start) return "";
+  const p = wawParts(new Date(start.getTime() - 15 * 60000));
   return wawInput(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`);
 };
 
@@ -64,6 +71,7 @@ export function stepErrors(f, step, publish = false) {
   if (step === 0) {
     if (!f.title.trim()) e.title = "Podaj tytuł spotkania";
     if (!f.date) e.date = "Podaj datę spotkania";
+    else if (!okDate(f.date)) e.date = "Sprawdź datę — rok powinien mieć 4 cyfry, np. 2026";
     if (!f.time) e.time = "Podaj godzinę spotkania";
     if (!(Number(f.duration_minutes) >= 5)) e.duration_minutes = "Podaj czas trwania (min. 5 minut)";
     const now = wawToday();
