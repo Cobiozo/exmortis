@@ -19,11 +19,20 @@ export const SB = {
   // Bilety na spotkania, kody zarezerwowane przy nieopłaconym zamówieniu i linki do zarządzania
   // rezerwacją albo pakietem.
   event_tickets: "buyer_email", discount_reservations: "email", bk_tokens: "owner_email",
+  // Uzupełnienie po audycie 3.12.2026 (S1): Rozmowa na progu (zgłoszenie z ankietą; dziennik i podsumowania
+  // znikają kaskadowo), biblioteka Głosu, notatki o kliencie, linki do pobrań, dzienniki wysyłek, ankiety z kontaktem.
+  prog_applications: "email", glos_biblioteka: "email", client_notes: "email", order_links: "email",
+  onboarding_mails: "email", onboarding_tokens: "email", nl_series_sends: "email",
+  ankiety_odpowiedzi: "kontakt->>'email'",
+  // Listy blokad wysyłki: w eksporcie, ale przy usuwaniu zostają (KEEP) — inaczej osoba znowu dostawałaby
+  // listy, z których się wypisała, albo wysyłki na adres, który nie istnieje.
+  onboarding_optout: "email", mail_undeliverable: "email",
 };
 
 // Tabele powstające dopiero przy pierwszym użyciu: zapytanie do brakującej tabeli przerywa cały
 // eksport, więc brak tabeli traktujemy jak brak danych.
-export const OPTIONAL = new Set(["event_tickets", "discount_reservations"]);
+export const OPTIONAL = new Set(["event_tickets", "discount_reservations", "glos_biblioteka", "ankiety_odpowiedzi", "client_notes",
+  "order_links", "onboarding_mails", "onboarding_tokens", "onboarding_optout", "nl_series_sends", "mail_undeliverable", "prog_applications"]);
 export const APP = {
   Consent: "email", ContactMessage: "email", PodcastApplication: "email", PodcastGuest: "email",
   PowrotApplication: "email", Withdrawal: "email", PendingRegistration: "email", Access: "user_email",
@@ -34,7 +43,7 @@ export const APP = {
 };
 // Wiersze, których nie usuwamy: dowód księgowy i dowody zgody. Bilety opłacone zostają wyłącznie
 // po to, żeby je zanonimizować (patrz anonymizePaid).
-export const KEEP = new Set(["orders", "Withdrawal", "License", "Consent", "event_tickets", "order_refunds"]);
+export const KEEP = new Set(["orders", "Withdrawal", "License", "Consent", "event_tickets", "order_refunds", "onboarding_optout", "mail_undeliverable"]);
 
 const rx = (email) => ({ $regex: `^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" });
 
@@ -63,6 +72,13 @@ export async function collectPerson(base44, email) {
   const bks = sbData.bk_bookings || [];
   if (bks.length) {
     sbData.bk_answers = await runSql(base44, `SELECT * FROM public.bk_answers WHERE booking_id IN (${bks.map((r) => escStr(r.id)).join(",")})`, true).catch(() => []);
+  }
+  // Rozmowa na progu: dziennik statusu i podsumowanie rozmowy (usuwane kaskadowo razem ze zgłoszeniem).
+  const progs = sbData.prog_applications || [];
+  if (progs.length) {
+    const ids = progs.map((r) => escStr(String(r.id))).join(",");
+    sbData.prog_summaries = await runSql(base44, `SELECT * FROM public.prog_summaries WHERE application_id::text IN (${ids})`, true).catch(() => []);
+    sbData.prog_log = await runSql(base44, `SELECT * FROM public.prog_log WHERE application_id::text IN (${ids})`, true).catch(() => []);
   }
   // Treść wiadomości, które ta osoba otrzymała — same nagłówki i treść, bez listy odbiorców.
   const rcpt = sbData.mb_message_recipients || [];
