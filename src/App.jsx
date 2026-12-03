@@ -18,6 +18,7 @@ const ShopPage = lazyPage(() => import('@/pages/ShopPage'));
 const Checkout = lazyPage(() => import('@/pages/Checkout'));
 const Powrot = lazyPage(() => import('@/pages/Powrot'));
 const PowrotAnkieta = lazyPage(() => import('@/pages/PowrotAnkieta'));
+const Ankieta = lazyPage(() => import('@/pages/Ankieta'));
 const RozmowaZgloszenie = lazyPage(() => import('@/pages/RozmowaZgloszenie'));
 const Glos = lazyPage(() => import('@/pages/Glos'));
 const GlosUtwor = lazyPage(() => import('@/pages/GlosUtwor'));
@@ -152,6 +153,7 @@ const AuthenticatedApp = () => {
           <Route path="/kasa" element={<Checkout />} />
           <Route path="/powrot" element={<Powrot />} />
           <Route path="/powrot/ankieta" element={<PowrotAnkieta />} />
+          <Route path="/ankieta/:slug" element={<Ankieta />} />
           <Route path="/rozmowa-na-progu/zgloszenie" element={<RozmowaZgloszenie />} />
           <Route path="/glos" element={<Glos />} />
           <Route path="/glos/muzyka/:slug" element={<GlosUtwor />} />

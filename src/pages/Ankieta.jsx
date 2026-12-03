@@ -61,7 +61,7 @@ export default function Ankieta() {
     <header className="mb-8 space-y-3">
       <p className="technical text-[10px] gold-text">{a.wydarzenie ? `${a.wydarzenie.tytul}${a.wydarzenie.start ? ` · ${plDay(a.wydarzenie.start)}` : ""}` : "EXMORTIS · ANKIETA"}</p>
       <h1 className="font-serif text-[30px] leading-tight md:text-[40px] text-[#F5EFE1]">{a.tytul}</h1>
-      {a.rodzaj !== "temat" && <p className="text-sm text-foreground/55">Około {Math.max(1, Math.round((a.pytania || []).length * 0.4))} minut · wszystkie pytania dobrowolne{(a.pytania || []).some((q) => q.wymagane) ? " oprócz oznaczonych" : ""}</p>}
+      {a.rodzaj !== "temat" && <p className="text-sm text-foreground/55">Około {Math.max(2, Math.round((a.pytania || []).length * 0.4))} minut · wszystkie pytania dobrowolne{(a.pytania || []).some((q) => q.wymagane) ? " oprócz oznaczonych" : ""}</p>}
     </header>
   );
 
