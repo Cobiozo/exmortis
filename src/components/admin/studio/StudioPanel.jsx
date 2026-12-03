@@ -156,7 +156,7 @@ export default function StudioPanel() {
     const p = (Number(cfg.przerwa.minuty) || 10) * 60000;
     const przerwa = { target: null, paused: p, duration: p };
     if (l.proba?.r0) {
-      const { proba, ...rest } = l; // eslint-disable-line no-unused-vars
+      const { proba: _proba, ...rest } = l;
       return { ...rest, timers: { przed: { target: tgt, paused: null, manual: false }, przerwa } };
     }
     const r0 = Date.now();
