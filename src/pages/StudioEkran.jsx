@@ -4,11 +4,11 @@ import { useNoIndex } from "@/lib/useNoIndex";
 import StudioStage from "@/components/admin/studio/StudioStage";
 import useStudioAudio from "@/components/admin/studio/useStudioAudio";
 import useStudioLibrary from "@/components/admin/studio/useStudioLibrary";
-import { LIVE_KEY, DRAFT_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultLive, clockNow } from "@/components/admin/studio/studioCore";
+import { LIVE_KEY, DRAFT_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultLive, clockNow, lyricsFor } from "@/components/admin/studio/studioCore";
 
-// /admin/studio/ekran — czysty ekran prezentacyjny Studia spotkań (2.12.2026). Tylko administrator.
-// Bez żadnych elementów interfejsu; sterowanie z panelu (BroadcastChannel). Dźwięk gra tylko tutaj.
-// Skróty awaryjne: F — pełny ekran, M — wycisz/przywróć, B — wygaś/przywróć.
+// /admin/studio/ekran — czysty ekran prezentacyjny Studia spotkań (2.12.2026, 2.0 — 3.12.2026). Tylko administrator.
+// Okno do udostępnienia w Zoomie. Po kliknięciu w okno dźwięk gra tutaj (panel przekazuje muzykę bez przerwy w utworze);
+// bez kliknięcia muzyka gra w panelu. Skróty: F — pełny ekran, M — wycisz/przywróć, B — wygaś/przywróć.
 export default function StudioEkran() {
   useNoIndex();
   const { user } = useAuth();
@@ -18,7 +18,8 @@ export default function StudioEkran() {
   const [unlocked, setUnlocked] = useState(false);
   const [cursor, setCursor] = useState(true);
   const lib = useStudioLibrary();
-  const status = useStudioAudio({ cfg, live, lib, unlocked });
+  const panelSt = useRef(null); // ostatni stan odtwarzania w panelu — do przejęcia muzyki
+  const status = useStudioAudio({ cfg, live, lib, enabled: unlocked, resume: () => panelSt.current });
   const ch = useRef(null);
 
   useEffect(() => {
@@ -26,12 +27,15 @@ export default function StudioEkran() {
     ch.current = openChannel((m) => {
       if (m?.type === "sync") { if (m.cfg) setCfg(mergeConfig(m.cfg)); if (m.live) setLive(m.live); }
       if (m?.type === "ping") ch.current?.post({ type: "hello" });
+      if (m?.type === "pstatus" && m.status) panelSt.current = { stage: m.status.stage, trackId: m.status.track?.id, pos: m.status.pos, playing: m.status.playing, at: m.at };
     });
     ch.current.post({ type: "hello" });
-    return () => ch.current?.close();
+    const bye = () => ch.current?.post({ type: "bye" });
+    window.addEventListener("pagehide", bye);
+    return () => { window.removeEventListener("pagehide", bye); ch.current?.close(); };
   }, []);
 
-  // Stan wraca do panelu: co gra, czy ekran jest uruchomiony.
+  // Stan wraca do panelu: co gra, czy okno jest uruchomione (wtedy panel przestaje grać).
   useEffect(() => { ch.current?.post({ type: "status", status, unlocked, at: Date.now() }); }, [status, unlocked]);
 
   // Zegar — co 250 ms (odliczanie liczy się od rzeczywistej godziny docelowej).
@@ -73,17 +77,25 @@ export default function StudioEkran() {
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000", cursor: cursor ? "default" : "none" }}>
       <StudioStage cfg={cfg} live={live} now={clockNow(live, now)} track={status.track || null} pos={status.pos} dur={status.dur}
-        lyricsOf={(t) => lib?.songs?.find((x) => x.id === t?.id)?.tekst || ""} />
-      {/* Uruchomienie dźwięku (wymóg przeglądarki): kliknięcie w dowolnym miejscu. Obraz zostaje widoczny — po odświeżeniu
-          w trakcie spotkania uczestnicy nie widzą ciemnej planszy, tylko mały dyskretny napis w rogu. */}
-      {!unlocked && (
-        <button type="button" aria-label="Uruchom ekran: dźwięk i pełny ekran" onClick={() => { setUnlocked(true); document.documentElement.requestFullscreen?.().catch(() => {}); }}
-          style={{ position: "absolute", inset: 0, background: "transparent", border: 0, cursor: "pointer", padding: 0 }}>
-          <span style={{ position: "absolute", right: 24, bottom: 24, background: "rgba(10,10,10,.82)", border: "1px solid rgba(201,162,74,.5)", borderRadius: 999, padding: "10px 18px", color: "#F5EFE1", fontFamily: "Inter, system-ui, sans-serif", fontSize: 14, letterSpacing: "0.04em" }}>
-            Kliknij, aby uruchomić dźwięk i pełny ekran · F — pełny ekran · M — wycisz · B — wygaś
-          </span>
-        </button>
-      )}
+        lyricsOf={(t) => lyricsFor(t, cfg, lib)} />
+      {/* Uruchomienie okna (wymóg przeglądarki): kliknięcie w dowolnym miejscu — pełny ekran i dźwięk w tym oknie.
+          Obraz zostaje widoczny; podpowiedź znika sama po 12 s (uczestnicy jej nie zobaczą w trakcie spotkania). */}
+      {!unlocked && <UnlockHint onUnlock={() => { setUnlocked(true); document.documentElement.requestFullscreen?.().catch(() => {}); }} />}
     </div>
+  );
+}
+
+function UnlockHint({ onUnlock }) {
+  const [show, setShow] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setShow(false), 12000); return () => clearTimeout(t); }, []);
+  return (
+    <button type="button" aria-label="Uruchom okno: pełny ekran i dźwięk" onClick={onUnlock}
+      style={{ position: "absolute", inset: 0, background: "transparent", border: 0, cursor: "pointer", padding: 0 }}>
+      {show && (
+        <span style={{ position: "absolute", right: 24, bottom: 24, background: "rgba(10,10,10,.82)", border: "1px solid rgba(201,162,74,.5)", borderRadius: 999, padding: "10px 18px", color: "#F5EFE1", fontFamily: "Inter, system-ui, sans-serif", fontSize: 14, letterSpacing: "0.04em" }}>
+          Kliknij w okno: pełny ekran i dźwięk tutaj · F — pełny ekran · M — wycisz · B — wygaś
+        </span>
+      )}
+    </button>
   );
 }
