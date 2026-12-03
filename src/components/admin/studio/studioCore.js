@@ -270,7 +270,10 @@ export function queueFor(stageMusic, lib, shuffle = true) {
   if (m.tryb === "brak") return [];
   if (m.tryb === "playlista") {
     const pl = (lib?.playlists || []).find((p) => p.id === m.playlista) || null;
-    q = [...(pl ? (pl.utwory || []).map((id) => byId.get(id)).filter(Boolean) : songs), ...own.values()];
+    // Własne pliki grają jako pierwsze (dodane świadomie do tego etapu), potem playlista — losowana bez nich.
+    let base = (pl ? (pl.utwory || []).map((id) => byId.get(id)).filter(Boolean) : songs).filter(playable);
+    if (m.losowo && shuffle) base = [...base].sort(() => Math.random() - 0.5);
+    return [...[...own.values()].filter(playable), ...base];
   } else {
     q = m.utwory.map((id) => byId.get(id) || own.get(id)).filter(Boolean);
     for (const [id, t] of own) if (!m.utwory.includes(id)) q.push(t);
