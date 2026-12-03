@@ -86,11 +86,11 @@ export default function GlosUtwor() {
             <span className="flex items-center gap-1 text-[13px] text-exm-muted"><Stars id={song.id} /><span className="hidden sm:inline">Twoja ocena — widzisz ją tylko Ty</span></span>
           </div>
           {lyrics.length > 300 && (
-            <a href="#tekst-utworu" className="mt-5 inline-flex min-h-11 items-center gap-2 text-[14px] text-exm-gold hover:underline"><ArrowDown className="h-4 w-4" aria-hidden="true" /> Przejdź do tekstu</a>
+            <a href="#tekst-utworu" onClick={(e) => { e.preventDefault(); const h = document.getElementById("tekst-utworu"); h?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); h?.focus({ preventScroll: true }); }} className="mt-5 inline-flex min-h-11 items-center gap-2 text-[14px] text-exm-gold hover:underline"><ArrowDown className="h-4 w-4" aria-hidden="true" /> Przejdź do tekstu</a>
           )}
           {lyrics && (
-            <section aria-labelledby="tekst-utworu" className="mt-8 max-w-[62ch] scroll-mt-[calc(var(--exm-header-h)+16px)] border-t border-exm-line pt-6" id="tekst-sekcja">
-              <h2 id="tekst-utworu" className="exm-h3 scroll-mt-[calc(var(--exm-header-h)+16px)]">Tekst</h2>
+            <section aria-labelledby="tekst-utworu" className="mt-8 max-w-[62ch] scroll-mt-[calc(var(--exm-header-h)+16px)] border-t border-exm-line pt-6">
+              <h2 id="tekst-utworu" tabIndex={-1} className="exm-h3 outline-none scroll-mt-[calc(var(--exm-header-h)+16px)]">Tekst</h2>
               <p className="mt-4 whitespace-pre-line font-exm-serif text-[18px] leading-[1.7] text-[#efe7d6] sm:text-[19px]">{lyrics}</p>
             </section>
           )}
