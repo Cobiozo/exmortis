@@ -4,7 +4,7 @@ import { useNoIndex } from "@/lib/useNoIndex";
 import StudioStage from "@/components/admin/studio/StudioStage";
 import useStudioAudio from "@/components/admin/studio/useStudioAudio";
 import useStudioLibrary from "@/components/admin/studio/useStudioLibrary";
-import { LIVE_KEY, DRAFT_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultLive } from "@/components/admin/studio/studioCore";
+import { LIVE_KEY, DRAFT_KEY, readJSON, writeJSON, openChannel, mergeConfig, defaultLive, clockNow } from "@/components/admin/studio/studioCore";
 
 // /admin/studio/ekran — czysty ekran prezentacyjny Studia spotkań (2.12.2026). Tylko administrator.
 // Bez żadnych elementów interfejsu; sterowanie z panelu (BroadcastChannel). Dźwięk gra tylko tutaj.
@@ -72,7 +72,7 @@ export default function StudioEkran() {
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000", cursor: cursor ? "default" : "none" }}>
-      <StudioStage cfg={cfg} live={live} now={now} track={status.track || null} pos={status.pos} dur={status.dur}
+      <StudioStage cfg={cfg} live={live} now={clockNow(live, now)} track={status.track || null} pos={status.pos} dur={status.dur}
         lyricsOf={(t) => lib?.songs?.find((x) => x.id === t?.id)?.tekst || ""} />
       {/* Uruchomienie dźwięku (wymóg przeglądarki): kliknięcie w dowolnym miejscu. Obraz zostaje widoczny — po odświeżeniu
           w trakcie spotkania uczestnicy nie widzą ciemnej planszy, tylko mały dyskretny napis w rogu. */}
