@@ -152,6 +152,12 @@ export default function StudioMusicPicker({ value, onChange, lib, onPlayNow }) {
             {lyr === p.url && <textarea rows={5} className={inp} value={p.tekst || ""} maxLength={8000} onChange={(e) => setOwn(p.url, { tekst: e.target.value })} placeholder="Tekst utworu — zwrotki oddziel pustym wierszem" aria-label="Tekst piosenki" />}
           </div>
         ))}
+        {m.tryb === "playlista" && m.pliki.length > 0 && (
+          <p className="text-[11px] text-foreground/50">
+            Własne pliki grają jako pierwsze, potem playlista.{" "}
+            <button type="button" onClick={() => onChange({ ...m, tryb: "utwory", utwory: m.pliki.map(ownId) })} className="underline hover:text-[#C9A24A]">Graj tylko własne pliki</button>
+          </p>
+        )}
         {busy && <p className="text-xs text-foreground/50 flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" /> {busy}</p>}
         {err && <p className="text-xs text-red-400">{err}</p>}
       </div>
