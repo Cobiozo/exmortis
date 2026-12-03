@@ -141,7 +141,7 @@ export default function StudioPanel() {
   };
   const przedEvent = () => setPrzed(() => ({ target: tgt, paused: null, manual: false }));
   const pt = live.timers?.przed;
-  const przedInfo = pt?.paused != null ? "zatrzymane" : pt?.manual && pt.target
+  const przedInfo = live.proba?.r0 ? `próba ×${PROBA_X} — 10 minut odliczania mija w minutę` : pt?.paused != null ? "zatrzymane" : pt?.manual && pt.target
     ? `ręcznie — koniec o ${new Date(pt.target).toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" })}`
     : `do godziny spotkania (${cfg.wydarzenie.godzina || "—"})`;
 
