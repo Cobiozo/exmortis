@@ -97,7 +97,11 @@ export default function useStudioAudio({ cfg, live, lib, unlocked }) {
         const outS = Math.max(0, Number(cfg?.muzyka?.wycisz_s ?? 10));
         if (ms != null && t?.paused == null && t?.target != null) {
           if (ms <= 0) { if (!a.paused && !s.stoppedByTimer) { a.pause(); s.stoppedByTimer = true; } end = 0; }
-          else if (outS > 0 && ms < outS * 1000) end = ms / (outS * 1000);
+          else {
+            // Licznik znowu biegnie (np. dodane 5 min albo nowe ręczne odliczanie po „Rozpoczynamy”) → muzyka wraca płynnie.
+            if (s.stoppedByTimer && unlocked && a.src) { s.stoppedByTimer = false; s.startedAt = Date.now(); a.play().catch(() => {}); }
+            if (outS > 0 && ms < outS * 1000) end = ms / (outS * 1000);
+          }
         }
       }
       a.volume = Math.max(0, Math.min(1, master * fadeIn * end));
@@ -105,7 +109,7 @@ export default function useStudioAudio({ cfg, live, lib, unlocked }) {
       setStatus({ track: tr ? { id: tr.id, tytul: tr.tytul, autor: tr.autor, okladka: tr.okladka, opis: tr.opis } : null, playing: !a.paused, pos: a.currentTime || 0, dur: a.duration || 0, index: s.i, count: s.queue.length });
     }, 200);
     return () => clearInterval(id);
-  }, [cfg, live]);
+  }, [cfg, live, unlocked]);
 
   useEffect(() => () => { try { audio.current?.pause(); } catch { /* */ } }, []);
 
