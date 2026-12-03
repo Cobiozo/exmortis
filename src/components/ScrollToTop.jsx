@@ -33,9 +33,11 @@ export default function ScrollToTop() {
   // Bieżąca pozycja zapisywana przy przewijaniu (z opóźnieniem) — pod kluczem tego wpisu historii.
   useEffect(() => {
     let t = null;
-    const onScroll = () => { clearTimeout(t); t = setTimeout(() => save(key, window.scrollY), 120); };
+    let last = window.scrollY;
+    const onScroll = () => { last = window.scrollY; clearTimeout(t); t = setTimeout(() => save(key, last), 120); };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { clearTimeout(t); save(key, window.scrollY); window.removeEventListener("scroll", onScroll); };
+    // Przy wyjściu — ostatnia pozycja sprzed zmiany strony (nowa strona mogła już skrócić dokument).
+    return () => { clearTimeout(t); save(key, last); window.removeEventListener("scroll", onScroll); };
   }, [key]);
 
   useEffect(() => {
