@@ -51,6 +51,7 @@ async function share(path, title) {
 // pełne sterowanie (muzyka / podcast), tekst utworu albo opis odcinka i kolejka. Esc albo „Zwiń” zamyka.
 export default function FullPlayer({ onClose }) {
   const p = usePodcastPlayer();
+  const navigate = useNavigate();
   const ep = p.ep;
   const music = isMusic(ep);
   const [tab, setTab] = useState("tekst");
