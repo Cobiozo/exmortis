@@ -120,7 +120,7 @@ function Tiles() {
       <button type="button" onClick={() => act.go("przed")} className={tile("przed")}>
         {head("przed", "① PRZED SPOTKANIEM")}
         <span className="font-mono text-2xl tabular-nums">{msP == null ? "--:--" : clock(msP).main}</span>
-        <span className="truncate text-[11px] text-foreground/50">{tp?.target ? `start o ${hhmmWarsaw(tp.target)}` : tp?.paused != null ? "zatrzymane" : startLabel(cfg)}</span>
+        <span className="truncate text-[11px] text-foreground/50">{live.proba?.r0 ? `próba ×${PROBA_X}` : tp?.target ? `start o ${hhmmWarsaw(tp.target)}` : tp?.paused != null ? "zatrzymane" : startLabel(cfg)}</span>
         <span className="truncate text-[11px] text-foreground/40">♪ {firstOf("przed") || "bez muzyki"}</span>
       </button>
       <div className={tile("przerwa")}>

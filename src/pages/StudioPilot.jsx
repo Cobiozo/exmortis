@@ -81,8 +81,9 @@ export default function StudioPilot() {
       <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
         {SCREENS.map(([k, l]) => <button key={k} type="button" disabled={!fresh} onClick={() => send("go", k, l)} style={b(st?.screen === k && !st?.blank)}>{l}</button>)}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginTop: 8 }}>
-        {[...new Set([5, 10, 15, st?.przerwa_min || 10])].sort((x, y) => x - y).map((m) => <button key={m} type="button" disabled={!fresh} onClick={() => send("break", m, `Przerwa ${m} min`)} style={small}>Przerwa {m}′</button>)}
+      <div style={sec}>Przerwa</div>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${new Set([5, 10, 15, st?.przerwa_min || 10]).size}, 1fr)`, gap: 8, marginTop: 8 }}>
+        {[...new Set([5, 10, 15, st?.przerwa_min || 10])].sort((x, y) => x - y).map((m) => <button key={m} type="button" disabled={!fresh} onClick={() => send("break", m, `Przerwa ${m} min`)} style={small} aria-label={`Przerwa ${m} minut`}>{m} min</button>)}
       </div>
 
       <div style={sec}>Odliczanie</div>

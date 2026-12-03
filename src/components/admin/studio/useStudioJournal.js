@@ -25,7 +25,7 @@ export function useProbaReport({ live, audio, cfg, lib, clk, ekranOwns }) {
       const t = live.timers?.[scr];
       if (t?.target != null && t.paused == null && remainingMs(t, clk) === 0 && !audio.playing) hit[`end_${scr}`] = "";
     }
-    if (scr === "koniec" && audio.track && cfg.koniec.uklad === "napisy") {
+    if (scr === "koniec" && audio.track && audio.stage === "koniec" && cfg.koniec.uklad === "napisy") {
       if (lyricsFor(audio.track, cfg, lib).trim()) hit.napisy = audio.track.tytul;
       else hit.napisy_brak = audio.track.tytul;
     }
@@ -65,7 +65,7 @@ export function useHistory({ live, audio, cfg }) {
         if (live.screen === "przerwa" && live.timers?.przerwa?.duration) push("przerwa", Math.round(live.timers.przerwa.duration / 60000));
         else push("ekran", live.screen);
       }
-      if (audio.playing && audio.track?.id && audio.track.id !== p.track) { push("utwor", audio.track.tytul); p.track = audio.track.id; }
+      if (audio.playing && audio.track?.id && audio.stage === live.screen && audio.track.id !== p.track) { push("utwor", audio.track.tytul); p.track = audio.track.id; }
       const al = live.alert?.on ? String(live.alert.text || "") : "";
       if (al && al !== p.alert) push("komunikat", al);
       p.alert = al;

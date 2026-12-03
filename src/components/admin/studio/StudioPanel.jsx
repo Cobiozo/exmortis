@@ -143,8 +143,9 @@ export default function StudioPanel() {
       // Próba generalna: liczniki ×10 — start za 10 minut mija w minutę. Wyłączenie przywraca liczniki na żywo.
       proba: () => setLive((l) => {
         if (l.proba?.r0) {
+          // Koniec próby = koniec nadawania: właściwe spotkanie zaczyna się od „Rozpocznij nadawanie”.
           const { proba: _p, ...rest } = l;
-          return { ...rest, screen: "przed", seq: (l.seq || 0) + 1, timers: { przed: przedTimer(C(), Date.now()), przerwa: idleBreak() } };
+          return { ...rest, on: false, screen: "przed", blank: false, alert: { ...(l.alert || {}), on: false }, seq: (l.seq || 0) + 1, timers: { przed: przedTimer(C(), Date.now()), przerwa: idleBreak() } };
         }
         const r0 = Date.now();
         return { ...l, on: true, proba: { r0, log: [] }, screen: "przed", blank: false, seq: (l.seq || 0) + 1, timers: { przed: { target: r0 + 600000, paused: null, manual: true, duration: 600000 }, przerwa: idleBreak() } };
