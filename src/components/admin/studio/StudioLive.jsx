@@ -45,6 +45,7 @@ export default function StudioLive() {
             <button type="button" onClick={act.proba} className={btn} title="Liczniki 10× szybciej: 10 minut mija w minutę">Próba generalna ×{PROBA_X}</button>
           </div>
           <p className="text-[11px] text-foreground/45">Muzyka gra w oknie ekranu po jego kliknięciu, a do tego czasu tutaj, w panelu. W Zoomie zaznacz „Udostępnij dźwięk komputera”.</p>
+          {S.proba.rep && <div className="mx-auto max-w-md text-left"><ProbaReport /></div>}
         </div>
       ) : (
         <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
