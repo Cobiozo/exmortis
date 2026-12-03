@@ -98,23 +98,26 @@ function StatusChips() {
 function Tiles() {
   const { cfg, live, act, clk, lib } = useStudio();
   const firstOf = (k) => queueFor(cfg.muzyka[k], lib, false)[0]?.tytul;
-  const tile = (k) => `relative flex min-h-[118px] flex-col gap-1.5 border p-3 text-left transition-colors ${live.screen === k && !live.blank ? "border-[#C9A24A] bg-[#C9A24A]/10" : "hairline hover:border-[#C9A24A]/60"}`;
-  const badge = (k) => (live.screen === k ? <span className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[9px] tracking-widest ${live.blank ? "bg-white/10 text-foreground/60" : "bg-[#C9A24A] text-black"}`}>{live.blank ? "WYGASZONY" : "NA EKRANIE"}</span> : null);
+  const tile = (k) => `flex min-h-[118px] flex-col gap-1.5 border p-3 text-left transition-colors ${live.screen === k && !live.blank ? "border-[#C9A24A] bg-[#C9A24A]/10" : "hairline hover:border-[#C9A24A]/60"}`;
+  const head = (k, label) => (
+    <span className="flex items-center justify-between gap-2">
+      <span className="truncate text-[11px] text-foreground/50">{label}</span>
+      {live.screen === k && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] tracking-widest ${live.blank ? "bg-white/10 text-foreground/60" : "bg-[#C9A24A] text-black"}`}>{live.blank ? "WYGASZONY" : "NA EKRANIE"}</span>}
+    </span>
+  );
   const tp = live.timers?.przed, tb = live.timers?.przerwa;
   const msP = remainingMs(tp, clk), msB = remainingMs(tb, clk);
   return (
     <div className="grid grid-cols-3 gap-2">
       <button type="button" onClick={() => act.go("przed")} className={tile("przed")}>
-        {badge("przed")}
-        <span className="text-[11px] text-foreground/50">① PRZED SPOTKANIEM</span>
+        {head("przed", "① PRZED SPOTKANIEM")}
         <span className="font-mono text-2xl tabular-nums">{msP == null ? "--:--" : clock(msP).main}</span>
         <span className="truncate text-[11px] text-foreground/50">{tp?.target ? `start o ${hhmmWarsaw(tp.target)}` : tp?.paused != null ? "zatrzymane" : startLabel(cfg)}</span>
         <span className="truncate text-[11px] text-foreground/40">♪ {firstOf("przed") || "bez muzyki"}</span>
       </button>
       <div className={tile("przerwa")}>
-        {badge("przerwa")}
         <button type="button" onClick={() => act.go("przerwa")} className="text-left">
-          <span className="block text-[11px] text-foreground/50">② PRZERWA</span>
+          {head("przerwa", "② PRZERWA")}
           <span className="block font-mono text-2xl tabular-nums">{live.screen === "przerwa" && msB != null ? clock(msB).main : `${cfg.przerwa.minuty} min`}</span>
         </button>
         <div className="flex flex-wrap gap-1">
@@ -125,8 +128,7 @@ function Tiles() {
         <span className="truncate text-[11px] text-foreground/40">♪ {firstOf("przerwa") || "bez muzyki"}</span>
       </div>
       <button type="button" onClick={() => act.go("koniec")} className={tile("koniec")}>
-        {badge("koniec")}
-        <span className="text-[11px] text-foreground/50">③ ZAKOŃCZENIE</span>
+        {head("koniec", "③ ZAKOŃCZENIE")}
         <span className="text-lg leading-tight">{cfg.koniec.naglowek}</span>
         <span className="truncate text-[11px] text-foreground/50">{cfg.koniec.uklad === "napisy" ? "z tekstem piosenki" : "bez napisów"} · {(cfg.koniec.kody || []).filter((x) => x.url).length} QR</span>
         <span className="truncate text-[11px] text-foreground/40">♪ {firstOf("koniec") || "bez muzyki"}</span>
