@@ -16,7 +16,17 @@ export function YtPlay({ className = "" }) {
   return <svg viewBox="0 0 12 12" className={className} aria-hidden="true" focusable="false"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor" /></svg>;
 }
 
-export function Cover({ src, alt = "", className = "", icon: Icon = Music }) {
+// Album bez własnej okładki (3.12.2026): mozaika 2×2 z okładek utworów — zamiast okładki jednej piosenki, która udawała cały album.
+export const mosaicOf = (own, songs = []) => (own ? [] : [...new Set(songs.map((s) => s?.okladka).filter(Boolean))].slice(0, 4));
+
+export function Cover({ src, alt = "", className = "", icon: Icon = Music, mosaic }) {
+  if (mosaic?.length >= 4) {
+    return (
+      <span className={`relative grid aspect-square grid-cols-2 grid-rows-2 overflow-hidden bg-exm-surface-2 ${className}`} role={alt ? "img" : undefined} aria-label={alt || undefined}>
+        {mosaic.slice(0, 4).map((m) => <img key={m} src={m} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />)}
+      </span>
+    );
+  }
   return (
     <span className={`relative block aspect-square overflow-hidden bg-exm-surface-2 ${className}`}>
       {src ? <img src={src} alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
@@ -186,7 +196,7 @@ export function AlbumCard({ a, desc = false }) {
   return (
     <div className="group min-w-0">
       <div className="relative">
-        <Link to={albumPath(a)} aria-label={a.nazwa} className="block"><Cover src={a.cover} className="w-full rounded-[var(--exm-r-card)] shadow-[0_10px_28px_rgba(0,0,0,.55)]" icon={Disc3} /></Link>
+        <Link to={albumPath(a)} aria-label={a.nazwa} className="block"><Cover src={a.cover} mosaic={a.mosaic} className="w-full rounded-[var(--exm-r-card)] shadow-[0_10px_28px_rgba(0,0,0,.55)]" icon={Disc3} /></Link>
         {canPlay && (
           <button type="button" onClick={() => playAlbum(a)} aria-label={`${live ? "Wstrzymaj" : "Odtwórz"}: ${a.nazwa}`}
             className={`absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-exm-gold text-exm-bg shadow-lg transition ${live ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"}`}>
