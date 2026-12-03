@@ -20,7 +20,8 @@ async function load() {
   const music = (pl.items || []).filter((x) => x.typ === "muzyka");
   const withSongs = (p) => {
     const list = (p.utwory || []).map((id) => byId.get(id)).filter(Boolean);
-    return { ...p, songs: list, len: list.reduce((a, s) => a + (s.dlugosc_s || 0), 0), cover: p.okladka || list.find((s) => s.okladka)?.okladka || "" };
+    return { ...p, songs: list, len: list.reduce((a, s) => a + (s.dlugosc_s || 0), 0), cover: p.okladka || list.find((s) => s.okladka)?.okladka || "",
+      mosaic: p.okladka ? [] : [...new Set(list.map((s) => s.okladka).filter(Boolean))].slice(0, 4) };
   };
   const albums = music.filter((p) => rodzajOf(p) !== "tematyczna").map(withSongs).filter((p) => p.songs.length);
   const collections = music.filter((p) => rodzajOf(p) === "tematyczna").map(withSongs).filter((p) => p.songs.length);
