@@ -39,8 +39,9 @@ const HIDE_ON = /^\/(admin|skaner)(\/|$)/;
 const SRC_KEY = "exm_player_src";
 const readSrc = () => { try { const s = JSON.parse(localStorage.getItem(SRC_KEY) || "null"); return s?.path ? s : null; } catch { return null; } };
 const srcLabel = () => {
+  // Tytuł strony Głosu: „Nieodwracalne — Kolekcja | Głos exmortis” → „Nieodwracalne” (album może nazywać się też „Exmortis”).
   const t = String(document.title || "").split(/\s+[—|]\s+/)[0].trim();
-  return t && !/^exmortis$/i.test(t) ? t.slice(0, 48) : "";
+  return t.slice(0, 48);
 };
 // Gdzie wrócić, gdy brak zapisanego źródła albo muzyka ruszyła spoza Głosu.
 export const fallbackSource = (item) => (isMusic(item) ? { path: "/glos/muzyka", label: "Muzyka" }
