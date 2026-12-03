@@ -1,5 +1,6 @@
-// Studio spotkań (2.12.2026): wspólne dane panelu i ekranu prezentacyjnego.
-// Panel = pilot (nic nie odtwarza). Ekran = jedyne miejsce dźwięku. Synchronizacja: BroadcastChannel (to samo urządzenie)
+// Studio spotkań (2.12.2026, wersja 2.0 — 3.12.2026): wspólne dane panelu i ekranu prezentacyjnego.
+// Dźwięk: gra w oknie ekranu (do udostępnienia w Zoomie), a gdy okno jest zamknięte albo nieuruchomione — w panelu.
+// Muzyka gra tylko w czasie nadawania (live.on). Synchronizacja: BroadcastChannel (to samo urządzenie)
 // + kopia ostatniego stanu w localStorage (ekran po odświeżeniu wraca do tego samego obrazu).
 
 import { SPOTIFY_ARTIST } from "@/lib/spotify";
@@ -64,6 +65,8 @@ export const defaultConfig = () => ({
   wydarzenie: { tytul: "Wieczór powrotu", podtytul: "", data: todayWarsaw(), godzina: "20:00", prowadzacy: "Dawid", adres: "EXMORTIS.PL" },
   przed: {
     komunikat: "Rozpoczynamy za", po: "Rozpoczynamy", cytat: "Wracam z siebie. Uczę wracać.", tekst: "",
+    // Odliczanie do startu: do godziny spotkania, do wybranej godziny albo przez N minut od rozpoczęcia nadawania.
+    start: { tryb: "spotkanie", godzina: "", minuty: 10 },
     pokaz: { podtytul: true, data: true, cytat: true, adres: true, muzyka: true, pasek: true, prowadzacy: false, tekst: false },
   },
   przerwa: {
@@ -152,7 +155,36 @@ export const plDateLong = (w) => {
   return `${day}  |  ${w.godzina}`;
 };
 
+// Licznik „przed” według ustawienia odliczania (n — zegar liczników).
+export function przedTimer(cfg, n = Date.now()) {
+  const s = cfg?.przed?.start || {};
+  if (s.tryb === "minuty") {
+    const d = Math.max(1, Math.min(600, Number(s.minuty) || 10)) * 60000;
+    return { target: n + d, paused: null, manual: true, duration: d };
+  }
+  if (s.tryb === "godzina" && /^\d{1,2}:\d{2}$/.test(String(s.godzina || ""))) {
+    const t = atWarsaw(s.godzina, cfg?.wydarzenie?.data);
+    if (t != null) return { target: t, paused: null, manual: true, duration: Math.max(60000, t - n) };
+  }
+  return { target: eventTarget(cfg?.wydarzenie), paused: null, manual: false };
+}
+
+// Godzina HH:MM w Polsce: w dniu `data` (gdy podany i nie miniony), inaczej dziś (a jeśli minęła — jutro).
+export function atWarsaw(hhmm, data) {
+  const [hh, mm] = String(hhmm || "").split(":").map(Number);
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+  const g = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  const today = todayWarsaw();
+  if (data && data > today) return eventTarget({ data, godzina: g });
+  let t = eventTarget({ data: today, godzina: g });
+  if (t != null && t <= Date.now() - 60000) t += 86400000;
+  return t;
+}
+
+export const hhmmWarsaw = (ms) => (ms == null ? "--:--" : new Date(ms).toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" }));
+
 export const defaultLive = (cfg) => ({
+  on: false, // nadawanie (muzyka gra tylko wtedy)
   screen: "przed",
   blank: false,
   timers: {
