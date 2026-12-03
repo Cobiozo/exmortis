@@ -51,6 +51,26 @@ function ListEditor({ title, items, max, empty, onChange, render, addLabel }) {
   );
 }
 
+// Ankieta jako kod QR (3.12.2026): wybór aktywnej ankiety → kod z podpisem „Ankieta · około 2 minut”.
+function AddSurvey({ kody, onAdd }) {
+  const [list, setList] = useState(null);
+  const load = () => base44.functions.invoke("ankiety", { action: "list" })
+    .then((r) => setList((r.data?.items || []).filter((x) => x.status === "aktywna")))
+    .catch(() => setList([]));
+  if (kody.length >= MAX_KODY) return null;
+  if (!list) return <button type="button" onClick={load} className={`${btn} w-full`}>+ Dodaj ankietę</button>;
+  if (!list.length) return <p className="text-[11px] text-foreground/50">Brak aktywnych ankiet — utwórz ją w panelu „Ankiety”.</p>;
+  return (
+    <select className={`${inp} bg-[#0A0A0B]`} value="" aria-label="Wybierz ankietę" onChange={(e) => {
+      const a = list.find((x) => x.id === e.target.value);
+      if (a) { onAdd({ url: `https://exmortis.pl/ankieta/${a.slug}`, opis: a.kod ? "Ankieta · 2 minuty · kod 15 zł" : "Ankieta · około 2 minut" }); setList(null); }
+    }}>
+      <option value="">Wybierz aktywną ankietę…</option>
+      {list.map((a) => <option key={a.id} value={a.id}>{a.tytul}{a.ev_title ? ` — ${a.ev_title}` : ""}</option>)}
+    </select>
+  );
+}
+
 function Field({ label, children }) { return <label className={lbl}><span>{label}</span>{children}</label>; }
 function Toggle({ label, value, onChange }) {
   return <label className="flex items-center gap-2 text-xs text-foreground/70"><input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} className="accent-[#C9A24A]" />{label}</label>;
@@ -398,6 +418,7 @@ export default function StudioPanel() {
                   {it.url && !/^https:\/\/[^\s]+\.[^\s]+/i.test(it.url.trim()) && <p className="text-[11px] text-amber-300">Adres powinien zaczynać się od https:// — inaczej telefon może go nie otworzyć.</p>}
                   <input className={inp} value={it.opis} maxLength={60} onChange={(e) => set({ opis: e.target.value })} placeholder="Podpis, np. Następne spotkanie" aria-label="Podpis kodu QR" />
                 </>)} />
+              <AddSurvey kody={c.kody || []} onAdd={(k) => setS("koniec", { kody: [...(c.kody || []), k].slice(0, MAX_KODY) })} />
 
               <ListEditor title={`Ogłoszenia (do ${MAX_OGLOSZENIA})`} items={c.ogloszenia || []} max={MAX_OGLOSZENIA} empty={{ tytul: "", tekst: "" }}
                 onChange={(ogloszenia) => setS("koniec", { ogloszenia })} addLabel="Dodaj ogłoszenie"
