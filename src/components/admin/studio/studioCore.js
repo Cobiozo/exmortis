@@ -85,10 +85,12 @@ export const defaultConfig = () => ({
   },
   wyglad: { motyw: "obsidian", tlo: "", przyciemnienie: 65, skala_tekstu: 1, skala_logo: 1, logo: "" },
   muzyka: {
-    przed: { tryb: "playlista", playlista: "", utwory: [], plik: null, losowo: false, zapetl: true },
-    przerwa: { tryb: "playlista", playlista: "", utwory: [], plik: null, losowo: true, zapetl: true },
-    koniec: { tryb: "utwory", playlista: "", utwory: [], plik: null, losowo: false, zapetl: false },
+    // utwory — kolejność odtwarzania: id utworów z Głosu i własnych plików („plik:<adres>”); pliki — wgrane nagrania.
+    przed: { tryb: "playlista", playlista: "", utwory: [], pliki: [], losowo: false, zapetl: true },
+    przerwa: { tryb: "playlista", playlista: "", utwory: [], pliki: [], losowo: true, zapetl: true },
+    koniec: { tryb: "utwory", playlista: "", utwory: [], pliki: [], losowo: false, zapetl: false },
     wycisz_s: 10, wejscie_s: 3,
+    przejscie_s: 4, // płynne przejście między utworami (0 — bez przenikania)
     gong: false, // krótki sygnał na koniec odliczania (przed spotkaniem i po przerwie)
   },
 });
@@ -106,6 +108,8 @@ export function mergeConfig(c) {
   // Starsze zapisy: jeden kod QR (qr_url / qr_opis) → lista kodów.
   const k = c?.koniec;
   if (k && !Array.isArray(k.kody) && k.qr_url) out.koniec.kody = [{ url: k.qr_url, opis: k.qr_opis || "" }];
+  // Starsze zapisy: tryb „plik” (jeden własny plik) → wybrane utwory z własnym plikiem.
+  for (const st of ["przed", "przerwa", "koniec"]) out.muzyka[st] = normMusic(out.muzyka[st]);
   return out;
 }
 
@@ -206,19 +210,52 @@ export function openChannel(onMsg) {
   return { post: (m) => { try { ch?.postMessage(m); } catch { /* zamknięty */ } }, close: () => { try { ch?.close(); } catch { /* */ } } };
 }
 
-// Lista utworów do odtworzenia dla etapu (tylko własne pliki audio — utwory „tylko YouTube” się nie nadają).
-export function queueFor(stageMusic, lib) {
-  const m = stageMusic || {};
+export const ownId = (p) => `plik:${p?.url || ""}`;
+const ownTrack = (p) => ({ id: ownId(p), tytul: p.tytul || "Własne nagranie", autor: p.autor || "EXMORTIS", audio_url: p.url, okladka: p.okladka || "", tekst: p.tekst || "", own: true });
+
+// Ustawienia muzyki etapu w obecnej postaci (starszy tryb „plik” → wybrane utwory + własny plik).
+export function normMusic(m0) {
+  const m = { tryb: "brak", playlista: "", utwory: [], pliki: [], losowo: false, zapetl: true, ...(m0 || {}) };
+  if (!Array.isArray(m.pliki)) m.pliki = [];
+  if (!Array.isArray(m.utwory)) m.utwory = [];
+  if (m.plik?.url && !m.pliki.some((p) => p.url === m.plik.url)) m.pliki = [...m.pliki, m.plik];
+  if (m.tryb === "plik") { m.tryb = "utwory"; if (m.plik?.url && !m.utwory.includes(ownId(m.plik))) m.utwory = [...m.utwory, ownId(m.plik)]; }
+  delete m.plik;
+  return m;
+}
+
+const playable = (s) => /^https?:\/\//i.test(String(s?.audio_url || ""));
+
+// Lista utworów do odtworzenia dla etapu (tylko pliki audio — utwory „tylko YouTube” się nie nadają).
+// shuffle=false — kolejność bez losowania (podgląd listy w panelu).
+export function queueFor(stageMusic, lib, shuffle = true) {
+  const m = normMusic(stageMusic);
   const songs = lib?.songs || [];
   const byId = new Map(songs.map((s) => [s.id, s]));
+  const own = new Map(m.pliki.filter((p) => p?.url).map((p) => [ownId(p), ownTrack(p)]));
   let q = [];
   if (m.tryb === "brak") return [];
-  if (m.tryb === "plik" && m.plik?.url) q = [{ id: `plik:${m.plik.url}`, tytul: m.plik.tytul || "Własne nagranie", autor: "EXMORTIS", audio_url: m.plik.url, okladka: m.plik.okladka || "" }];
-  else if (m.tryb === "playlista") {
+  if (m.tryb === "playlista") {
     const pl = (lib?.playlists || []).find((p) => p.id === m.playlista) || null;
-    q = pl ? (pl.utwory || []).map((id) => byId.get(id)).filter(Boolean) : songs;
-  } else q = (m.utwory || []).map((id) => byId.get(id)).filter(Boolean);
-  q = q.filter((s) => /^https?:\/\//i.test(String(s.audio_url || "")));
-  if (m.losowo) q = [...q].sort(() => Math.random() - 0.5);
+    q = [...(pl ? (pl.utwory || []).map((id) => byId.get(id)).filter(Boolean) : songs), ...own.values()];
+  } else {
+    q = m.utwory.map((id) => byId.get(id) || own.get(id)).filter(Boolean);
+    for (const [id, t] of own) if (!m.utwory.includes(id)) q.push(t);
+  }
+  q = q.filter(playable);
+  if (m.losowo && shuffle) q = [...q].sort(() => Math.random() - 0.5);
   return q;
+}
+
+// Tekst utworu dla napisów końcowych: własny plik (pole tekst) albo utwór z Głosu.
+export function lyricsFor(track, cfg, lib) {
+  if (!track) return "";
+  if (String(track.id || "").startsWith("plik:")) {
+    for (const st of ["koniec", "przerwa", "przed"]) {
+      const p = (cfg?.muzyka?.[st]?.pliki || []).find((x) => ownId(x) === track.id);
+      if (p?.tekst) return p.tekst;
+    }
+    return "";
+  }
+  return lib?.songs?.find((x) => x.id === track.id)?.tekst || "";
 }
