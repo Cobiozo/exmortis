@@ -360,6 +360,40 @@ function ImagePick({ label, value, onChange, hint }) {
   );
 }
 
+// Kod QR do utworzonej ankiety jednym wyborem (3.12.2026): wszystkie ankiety poza archiwalnymi, aktywne na górze.
+const ANK_STATUS = { aktywna: "", szkic: " — szkic, opublikuj przed spotkaniem", zamknieta: " — zamknięta" };
+function AddSurveyQr({ kody, onAdd }) {
+  const [list, setList] = useState(null);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    base44.functions.invoke("ankiety", { action: "list" })
+      .then((r) => setList((r.data?.items || []).filter((x) => x.status !== "archiwalna")
+        .sort((a, b) => (a.status === "aktywna" ? 0 : 1) - (b.status === "aktywna" ? 0 : 1))))
+      .catch(() => setList([]));
+  }, []);
+  if (kody.length >= MAX_KODY) return null;
+  if (list && !list.length) return <p className="text-[11px] text-foreground/50">Nie masz jeszcze ankiet — utwórz ją w panelu „Ankiety”, potem wróć tutaj.</p>;
+  const used = new Set(kody.map((k) => String(k.url || "").trim()));
+  return (
+    <div className="space-y-1">
+      <select className={`${sel} !border-[#C9A24A]/50`} value="" disabled={!list} aria-label="Dodaj kod QR ankiety" onChange={(e) => {
+        const a = (list || []).find((x) => x.id === e.target.value);
+        if (!a) return;
+        onAdd({ url: `https://exmortis.pl/ankieta/${a.slug}`, opis: a.kod ? "Ankieta · 2 minuty · kod 15 zł" : "Ankieta · około 2 minut" });
+        setNote(a.status === "aktywna" ? "" : `Ankieta „${a.tytul}” nie jest jeszcze aktywna — opublikuj ją w panelu „Ankiety”, inaczej kod pokaże „Nie ma takiej ankiety”.`);
+      }}>
+        <option value="">{list ? "+ Kod QR ankiety…" : "Wczytuję ankiety…"}</option>
+        {(list || []).map((a) => (
+          <option key={a.id} value={a.id} disabled={used.has(`https://exmortis.pl/ankieta/${a.slug}`)}>
+            {a.tytul}{a.ev_title ? ` (${a.ev_title})` : ""}{ANK_STATUS[a.status] ?? ""}
+          </option>
+        ))}
+      </select>
+      {note && <p className="text-[11px] text-amber-300">{note}</p>}
+    </div>
+  );
+}
+
 // Biblioteka kodów QR: ankiety, najbliższe spotkania, strony exmortis.pl i kody użyte w innych szablonach.
 function QrLibrary({ kody, onAdd }) {
   const { events, saved } = useStudio();
@@ -381,7 +415,7 @@ function QrLibrary({ kody, onAdd }) {
   const flat = groups.flatMap(([, items]) => items);
   return (
     <select className={sel} value="" aria-label="Dodaj kod z biblioteki" onChange={(e) => { const it = flat[Number(e.target.value)]; if (it) onAdd({ url: it.url, opis: it.opis }); }}>
-      <option value="">+ Dodaj z biblioteki (ankieta, spotkanie, strona)…</option>
+      <option value="">+ Inny kod z biblioteki (spotkanie, strona)…</option>
       {groups.map(([g, items]) => (
         <optgroup key={g} label={g}>
           {items.map((it) => <option key={it.url} value={flat.indexOf(it)}>{it.label}</option>)}
@@ -433,6 +467,7 @@ function KoniecCards() {
           {it.url && !httpsOk(it.url) && <p className="text-[11px] text-amber-300">Adres powinien zaczynać się od https:// — inaczej telefon może go nie otworzyć.</p>}
           <input className={inp} value={it.opis} maxLength={60} onChange={(e) => set({ opis: e.target.value })} placeholder="Podpis, np. Następne spotkanie" aria-label="Podpis kodu QR" />
         </>)} />
+      <AddSurveyQr kody={c.kody || []} onAdd={(k) => setK({ kody: [...(c.kody || []), k].slice(0, MAX_KODY) })} />
       <QrLibrary kody={c.kody || []} onAdd={(k) => setK({ kody: [...(c.kody || []), k].slice(0, MAX_KODY) })} />
       <div className="space-y-2 pt-1">
         <p className="text-[11px] text-foreground/55">Media społecznościowe (małe kody)</p>
