@@ -63,9 +63,9 @@ function Question({ q, n, odp, set }) {
 
       {q.typ === "tekst" && (
         <div>
-          <textarea id={`${id}-t`} rows={3} maxLength={300} className={inputCls} value={v || ""} onChange={(e) => set(q.k, e.target.value)} aria-label={q.tresc} />
+          <textarea id={`${id}-t`} rows={q.dlugi ? 8 : 3} maxLength={q.dlugi ? 2000 : 300} className={inputCls} value={v || ""} onChange={(e) => set(q.k, e.target.value)} aria-label={q.tresc} />
           <div className="mt-1 flex justify-between gap-3 text-[13px] text-foreground/50">
-            <span>{q.podpowiedz || ""}</span><span className="tabular-nums shrink-0">{String(v || "").length}/300</span>
+            <span>{q.podpowiedz || ""}</span><span className="tabular-nums shrink-0">{String(v || "").length}/{q.dlugi ? 2000 : 300}</span>
           </div>
         </div>
       )}
