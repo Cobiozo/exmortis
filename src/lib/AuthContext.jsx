@@ -101,6 +101,9 @@ export const AuthProvider = ({ children }) => {
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
           offlineUser = JSON.parse(localStorage.getItem(USER_CACHE) || "null");
         }
+        // Audyt 3.12.2026 (S8): sesja wygasła przy działającym połączeniu — kopia profilu (e-mail, rola) nie zostaje
+        // w przeglądarce. Zostaje tylko na wypadek braku internetu (tryb offline ROZDROŻY i Minutnika).
+        else if (/brak sesji/i.test(String(error?.message || ""))) localStorage.removeItem(USER_CACHE);
       } catch { /* brak pamięci */ }
       setUser(offlineUser);
       setIsAuthenticated(!!offlineUser);
