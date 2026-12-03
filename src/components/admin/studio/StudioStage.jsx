@@ -126,7 +126,7 @@ export default function StudioStage({ cfg, live, now = Date.now(), track, pos = 
     const tp = live.timers?.przed;
     const shownW = tp?.manual && tp.target ? { ...w, godzina: new Date(tp.target).toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" }) } : w;
     const hour = 3600000;
-    const prog = ms != null && ms < hour ? 1 - ms / hour : null;
+    const prog = tp?.manual && tp.duration ? 1 - (ms ?? 0) / tp.duration : ms != null && ms < hour ? 1 - ms / hour : null;
     // Ściśnięcie licznika przy długim tytule / podtytule / tekście — wszystko mieści się bez nachodzenia.
     const tl = String(w.tytul || "").length, sl = pk.podtytul ? String(w.podtytul || "").length : 0;
     const extra = (tl > 34 ? 1 : 0) + (tl > 66 ? 1 : 0) + (sl ? 1 : 0) + (sl > 70 ? 1 : 0) + (pk.tekst && c.tekst ? 1 : 0) + (k > 1 ? 1 : 0);
