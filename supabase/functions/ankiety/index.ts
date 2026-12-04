@@ -14,7 +14,10 @@ import { REVIEW_CODE, excludedIds } from "../_shared/reviewCode.ts";
 const MAX_TXT = 300;
 const MAX_LONG = 2000; // pytanie „Długi tekst” (tekst + dlugi: true), 3.12.2026
 const MAX_Q = 25;
-const TYPY = ["skala", "jeden", "wiele", "tekst"];
+const TYPY = ["skala", "jeden", "wiele", "tekst", "zgoda"];
+// Zgoda na publikację (4.12.2026): „anonimowo” — odpowiedzi tekstowe można anonimowo zacytować (np. w mediach społecznościowych),
+// „nie” — tylko do wglądu Dawida. Brak odpowiedzi = brak zgody.
+const ZGODA: Record<string, string> = { anonimowo: "Zgoda na anonimową publikację", nie: "Tylko do wglądu Dawida" };
 const STATUSY = ["szkic", "aktywna", "zamknieta", "archiwalna"];
 const TRYBY = ["anonimowa", "kontakt", "anonimowa_kontakt"];
 const RODZAJE = ["wydarzenie", "konsultacja", "temat"];
@@ -70,6 +73,7 @@ function normQuestions(list: unknown) {
     }
     if (typ === "tekst" && q.podpowiedz) item.podpowiedz = clean(q.podpowiedz, 160);
     if (typ === "tekst" && q.dlugi) item.dlugi = true;
+    if (typ === "zgoda") { item.opcje = Object.keys(ZGODA); if (!item.tresc) item.tresc = "Czy mogę opublikować Twoje odpowiedzi?"; }
     if (q.warunek?.k && Array.isArray(q.warunek.w) && q.warunek.w.length) item.warunek = { k: clean(q.warunek.k, 40), w: q.warunek.w.map((x) => String(x)).slice(0, 12) };
     if (item.tresc) out.push(item);
   }
@@ -87,6 +91,8 @@ function normAnswers(pytania: any[], raw: any) {
       const n = Number(v);
       if (Number.isInteger(n) && n >= 1 && n <= 5) odp[q.k] = n;
       else if (q.pomin && v === "pomin") odp[q.k] = "pomin";
+    } else if (q.typ === "zgoda") {
+      if (typeof v === "string" && v in ZGODA) odp[q.k] = v;
     } else if (q.typ === "jeden") {
       if (typeof v === "string" && (q.opcje.includes(v) || (q.inne && v === "inne"))) odp[q.k] = v;
     } else if (q.typ === "wiele") {
@@ -175,6 +181,8 @@ function summarize(a: any, rows: any[]) {
       out.rozklad = dist; out.pominiete = vals.filter((v) => v === "pomin").length;
       out.srednia = nums.length && !small ? Math.round((nums.reduce((x, y) => x + y, 0) / nums.length) * 10) / 10 : null;
       out.min_l = q.min_l; out.max_l = q.max_l;
+    } else if (q.typ === "zgoda") {
+      out.rozklad = Object.entries(ZGODA).map(([k, l]) => ({ o: l, n: vals.filter((v) => v === k).length }));
     } else if (q.typ === "jeden" || q.typ === "wiele") {
       const opts = [...(q.opcje || []), ...(q.inne ? ["inne"] : [])];
       out.rozklad = opts.map((o) => ({ o: o === "inne" ? q.inne : o, n: vals.filter((v) => (Array.isArray(v) ? v.includes(o) : v === o)).length })).sort((x, y) => y.n - x.n);
@@ -185,7 +193,21 @@ function summarize(a: any, rows: any[]) {
     }
     return out;
   });
-  return { n, mala_proba: small, ukryte: hide, prog: PROG, pytania: pyt };
+  // Odpowiedzi tekstowe osób, które zgodziły się na anonimową publikację — osobno, w losowej kolejności, bez dat.
+  const zq = (a.pytania || []).filter((q: any) => q.typ === "zgoda").map((q: any) => q.k);
+  let do_publikacji: any[] | undefined;
+  if (zq.length && !hide) {
+    do_publikacji = [];
+    for (const r of rows) {
+      if (!zq.some((k: string) => r.odpowiedzi?.[k] === "anonimowo")) continue;
+      for (const q of a.pytania || []) {
+        const t = q.typ === "tekst" ? r.teksty?.[q.k] : q.typ === "jeden" || q.typ === "wiele" ? r.teksty?.[`${q.k}__txt`] : null;
+        if (t) do_publikacji.push({ pytanie: q.tresc, tekst: t });
+      }
+    }
+    do_publikacji = shuffle(do_publikacji);
+  }
+  return { n, mala_proba: small, ukryte: hide, prog: PROG, pytania: pyt, do_publikacji };
 }
 function shuffle(arr: any[]) {
   const a = [...arr];
@@ -340,7 +362,7 @@ const handler = async function (req: Request) {
       const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const lines = shuffle(rows || []).map((r: any) => qs.flatMap((q: any) => {
         const v = q.typ === "tekst" ? r.teksty?.[q.k] : r.odpowiedzi?.[q.k];
-        const val = Array.isArray(v) ? v.map((x) => (x === "inne" ? q.inne : x)).join("; ") : v === "inne" ? q.inne : v === "pomin" ? q.pomin : v;
+        const val = q.typ === "zgoda" ? (ZGODA[v] || "Brak odpowiedzi (bez zgody)") : Array.isArray(v) ? v.map((x) => (x === "inne" ? q.inne : x)).join("; ") : v === "inne" ? q.inne : v === "pomin" ? q.pomin : v;
         return q.typ === "jeden" || q.typ === "wiele" ? [val, r.teksty?.[`${q.k}__txt`]] : [val];
       }).map(esc).join(";"));
       if (a.rodzaj === "konsultacja" && (rows || []).length < PROG) return bad(`Eksport będzie dostępny od ${PROG} odpowiedzi`);
