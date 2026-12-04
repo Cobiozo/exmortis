@@ -17,6 +17,13 @@ const Q_POPRAWIC = {
 };
 const Q_ZOSTALO = { k: "zostalo", typ: "tekst", tresc: "Co najbardziej zostało z Tobą po spotkaniu?", podpowiedz: PODPOWIEDZ_TXT };
 const Q_TEMAT = { k: "temat", typ: "tekst", tresc: "Jaki temat warto podjąć następnym razem?", podpowiedz: PODPOWIEDZ_TXT };
+// Zgoda na publikację (4.12.2026): odpowiedzi tekstowe można anonimowo zacytować — albo są tylko do wglądu Dawida.
+export const ZGODA_TRESC = "Czy mogę opublikować Twoje odpowiedzi?";
+export const ZGODA_OPCJE = {
+  anonimowo: "Tak, anonimowo — możesz zacytować moje odpowiedzi (np. w mediach społecznościowych exmortis), bez imienia i bez szczegółów, po których można mnie rozpoznać.",
+  nie: "Nie — moje odpowiedzi są tylko do wglądu Dawida.",
+};
+export const Q_ZGODA = { k: "zgoda", typ: "zgoda", tresc: ZGODA_TRESC, wymagane: true };
 
 export const SZABLONY = [
   {
@@ -25,7 +32,7 @@ export const SZABLONY = [
     tytul: "Co zostało z Tobą po Wieczorze powrotu?",
     wstep: "Dziękuję za udział. Chcę wiedzieć, co było dla Ciebie wartościowe i co mogę zrobić lepiej. Ankieta jest dobrowolna i zajmuje około 2 minut.",
     podziekowanie: "Dziękuję. Twoja opinia pomoże mi lepiej przygotować kolejne spotkanie.",
-    pytania: [Q_WARTOSC, Q_DALO, Q_POPRAWIC, Q_ZOSTALO, Q_TEMAT],
+    pytania: [Q_WARTOSC, Q_DALO, Q_POPRAWIC, Q_ZOSTALO, Q_TEMAT, Q_ZGODA],
   },
   {
     id: "wydarzenie_poglebiona", nazwa: "Po wydarzeniu — pogłębiona", opis: "Krótka + skąd, udział, proporcje i format. Około 4 minut.",
@@ -39,7 +46,7 @@ export const SZABLONY = [
       { k: "udzial", typ: "jeden", tresc: "W jakiej części spotkania udało Ci się uczestniczyć?", opcje: ["Od początku do końca", "W większości", "Tylko we fragmencie"] },
       { k: "proporcje", typ: "skala", tresc: "Jak oceniasz proporcje między historią a praktycznymi wskazówkami?", min_l: "Za dużo historii", max_l: "Za dużo praktyki", opis: "3 oznacza, że proporcje były w sam raz." },
       { k: "format", typ: "wiele", tresc: "Jaki format kolejnych spotkań byłby dla Ciebie najlepszy?", opcje: ["Wykład z pytaniami", "Więcej rozmowy i pytań na żywo", "Krótsze spotkania częściej", "Warsztat z ćwiczeniami", "Spotkanie stacjonarne"] },
-      Q_ZOSTALO, Q_TEMAT,
+      Q_ZOSTALO, Q_TEMAT, Q_ZGODA,
     ],
   },
   {

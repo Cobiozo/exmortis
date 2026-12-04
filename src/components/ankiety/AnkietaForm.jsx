@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Copy, Loader2 } from "lucide-react";
-import { isVisible } from "./szablony";
+import { isVisible, ZGODA_OPCJE } from "./szablony";
 
 // Formularz ankiety (strona publiczna i podgląd w panelu). Telefon najpierw: pola dotyku ≥ 44 px, skala 1–5 jako przyciski.
 const plDate = (ymd) => (ymd ? new Date(`${String(ymd).slice(0, 10)}T12:00:00Z`).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" }) : "");
@@ -58,6 +58,19 @@ function Question({ q, n, odp, set }) {
               <input className={`${inputCls} mt-1.5`} maxLength={300} value={odp[`${q.k}__txt`] || ""} onChange={(e) => set(`${q.k}__txt`, e.target.value)} />
             </label>
           )}
+        </div>
+      )}
+
+      {q.typ === "zgoda" && (
+        <div className="space-y-2" role="radiogroup" aria-label={q.tresc}>
+          {Object.entries(ZGODA_OPCJE).map(([k, l]) => (
+            <button key={k} type="button" role="radio" aria-checked={v === k} onClick={() => set(q.k, v === k ? undefined : k)} className={choice(v === k)}>
+              <span className="inline-flex items-start gap-3">
+                <span aria-hidden="true" className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${v === k ? "border-[#C9A24A] bg-[#C9A24A] text-[#0A0A0A]" : "border-[#4A4A4C]"}`}>{v === k && <Check className="h-3.5 w-3.5" />}</span>
+                {l}
+              </span>
+            </button>
+          ))}
         </div>
       )}
 

@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { confirmDialog } from "@/components/admin/ui/confirmDialog";
 import { ArrowDown, ArrowLeft, ArrowUp, BarChart3, Check, Copy, Download, Eye, Link2, Loader2, Pencil, Plus, QrCode, Smartphone, Monitor, Trash2 } from "lucide-react";
 import AnkietaForm, { ThankYou } from "@/components/ankiety/AnkietaForm";
-import { SZABLONY, TRYBY, STATUSY, RODZAJE, PODPOWIEDZ_TXT, surveyUrl, copyTemplate } from "@/components/ankiety/szablony";
+import { SZABLONY, TRYBY, STATUSY, RODZAJE, PODPOWIEDZ_TXT, ZGODA_OPCJE, ZGODA_TRESC, surveyUrl, copyTemplate } from "@/components/ankiety/szablony";
 
 // Ankiety (3.12.2026): szablon → spotkanie lub konsultacja → pytania → podgląd → udostępnij → wyniki.
 const inp = "w-full bg-transparent border hairline px-3 py-2 text-sm focus:border-[#C9A24A] focus:outline-none";
@@ -80,8 +80,8 @@ function QuestionEditor({ q, i, all, set, move, remove }) {
       <div className="flex items-center gap-2">
         <span className="text-xs gold-text w-6">{i + 1}.</span>
         <input className={inp} value={q.tresc} maxLength={240} onChange={(e) => set({ tresc: e.target.value })} aria-label={`Treść pytania ${i + 1}`} />
-        <select className={`${inp} !w-36 bg-[#0A0A0B]`} value={q.typ === "tekst" && q.dlugi ? "dlugi" : q.typ} onChange={(e) => (e.target.value === "dlugi" ? set({ typ: "tekst", dlugi: true }) : set({ typ: e.target.value, dlugi: undefined }))} aria-label="Typ pytania">
-          <option value="skala">Skala 1–5</option><option value="jeden">Jednokrotny wybór</option><option value="wiele">Wielokrotny wybór</option><option value="tekst">Krótki tekst</option><option value="dlugi">Długi tekst</option>
+        <select className={`${inp} !w-36 bg-[#0A0A0B]`} value={q.typ === "tekst" && q.dlugi ? "dlugi" : q.typ} onChange={(e) => (e.target.value === "dlugi" ? set({ typ: "tekst", dlugi: true }) : e.target.value === "zgoda" ? set({ typ: "zgoda", dlugi: undefined, tresc: q.tresc || ZGODA_TRESC }) : set({ typ: e.target.value, dlugi: undefined }))} aria-label="Typ pytania">
+          <option value="skala">Skala 1–5</option><option value="jeden">Jednokrotny wybór</option><option value="wiele">Wielokrotny wybór</option><option value="tekst">Krótki tekst</option><option value="dlugi">Długi tekst</option><option value="zgoda">Zgoda na publikację</option>
         </select>
       </div>
       {q.typ === "skala" && (
@@ -99,6 +99,12 @@ function QuestionEditor({ q, i, all, set, move, remove }) {
             <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#C9A24A]" checked={!!q.doprecyzuj} onChange={(e) => set({ doprecyzuj: e.target.checked ? "Możesz doprecyzować (opcjonalnie)" : undefined })} />Pole „doprecyzuj”</label>
           </div>
         </>
+      )}
+      {q.typ === "zgoda" && (
+        <ul className="list-disc pl-5 text-[11px] text-foreground/55 space-y-0.5">
+          {Object.values(ZGODA_OPCJE).map((l) => <li key={l}>{l}</li>)}
+          <li className="list-none -ml-5 text-foreground/40">Brak odpowiedzi = brak zgody. Teksty osób, które się zgodziły, zobaczysz w wynikach w sekcji „Do publikacji”.</li>
+        </ul>
       )}
       {q.typ === "tekst" && <p className="text-[11px] text-foreground/45">Do {q.dlugi ? "2000" : "300"} znaków{q.dlugi ? ", duże pole na kilka akapitów" : ""}. Podpowiedź: „{q.podpowiedz || PODPOWIEDZ_TXT}”</p>}
       <div className="flex flex-wrap items-center gap-3 text-xs text-foreground/70">
@@ -319,7 +325,23 @@ function Results({ a, onClose }) {
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-foreground/45">Komentarze w losowej kolejności, bez dat. Opinie z ankiet nie są referencjami — nie publikuj ich bez osobnej zgody autora.</p>
+          {Array.isArray(w.do_publikacji) && (
+            <div className={card}>
+              <p className="technical text-[10px] gold-text">DO PUBLIKACJI (ANONIMOWO) · {w.do_publikacji.length}</p>
+              <p className="text-[11px] text-foreground/50">Odpowiedzi osób, które zgodziły się na anonimową publikację. Cytuj bez imienia; usuń szczegóły, po których można kogoś rozpoznać.</p>
+              {!w.do_publikacji.length && <p className="text-sm text-foreground/50">Na razie brak odpowiedzi ze zgodą na publikację.</p>}
+              <ul className="space-y-3">
+                {w.do_publikacji.map((c, i) => (
+                  <li key={i} className="border-t hairline pt-2">
+                    <p className="text-[11px] text-foreground/45">{c.pytanie}</p>
+                    <p className="text-sm text-foreground/85 whitespace-pre-line">„{c.tekst}”</p>
+                    <button type="button" className="mt-1 text-[11px] text-foreground/50 hover:text-[#C9A24A]" onClick={() => navigator.clipboard?.writeText(c.tekst).then(() => setMsg("Skopiowano cytat.")).catch(() => {})}>Kopiuj cytat</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="text-[11px] text-foreground/45">Komentarze w losowej kolejności, bez dat. Publikuj wyłącznie odpowiedzi z sekcji „Do publikacji” — pozostałe są tylko do Twojego wglądu.</p>
           <div className={card}>
             <p className="technical text-[10px] gold-text">PO EDYCJI — DECYZJE</p>
             <div className="grid gap-3 md:grid-cols-3">
