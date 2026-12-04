@@ -23,7 +23,7 @@ export const ZGODA_OPCJE = {
   anonimowo: "Tak, anonimowo — możesz zacytować moje odpowiedzi (np. w mediach społecznościowych exmortis), bez imienia i bez szczegółów, po których można mnie rozpoznać.",
   nie: "Nie — moje odpowiedzi są tylko do wglądu Dawida.",
 };
-export const Q_ZGODA = { k: "zgoda", typ: "zgoda", tresc: ZGODA_TRESC, wymagane: true };
+export const Q_ZGODA = { k: "zgoda", typ: "zgoda", tresc: ZGODA_TRESC }; // nieobowiązkowe: brak odpowiedzi = brak zgody
 
 export const SZABLONY = [
   {
