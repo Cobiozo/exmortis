@@ -1,5 +1,8 @@
-import React, { useState } from "react";
-import { Play } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Pause, Play } from "lucide-react";
+import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
+import { loadGlos } from "@/components/exmortis/glos/center/glosData";
+import { hasAudio, songItem, songPath, ytId } from "@/components/exmortis/glos/musicUtils";
 import useMarketingConsent from "@/lib/useMarketingConsent";
 import { Link } from "react-router-dom";
 import SafeImg from "../SafeImg";
@@ -14,7 +17,60 @@ import { nbsp } from "@/lib/nbsp";
 
 // Piosenka jako zwarta karta (25.11.2026): tytuł, podpis i przycisk odtwarzania. Odtwarzacz YouTube
 // ładuje się dopiero po kliknięciu (wcześniej nic nie idzie do YouTube) i ma szerokość karty.
+// 4.12.2026: jeśli utwór jest w Głosie z własnym plikiem audio (ten sam film YouTube albo ten sam tytuł),
+// gra z własnego pliku we wspólnym odtwarzaczu strony — bez YouTube. YouTube zostaje tylko jako zapas.
+const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim();
+function useOwnSong(url, tytul) {
+  const [s, setS] = useState(undefined); // undefined — sprawdzam, null — brak własnego pliku
+  useEffect(() => {
+    let off = false;
+    const id = ytId({ youtube_url: url });
+    loadGlos().then((d) => {
+      const list = (d?.songs || []).filter(hasAudio);
+      const hit = (id && list.find((x) => ytId(x) === id)) || (tytul && list.find((x) => norm(x.tytul) === norm(tytul))) || null;
+      if (!off) setS(hit);
+    }).catch(() => { if (!off) setS(null); });
+    return () => { off = true; };
+  }, [url, tytul]);
+  return s;
+}
+
+function OwnSong({ s, tytul, podpis }) {
+  const p = usePodcastPlayer();
+  const cur = p && String(p.ep?.id) === String(s.id);
+  const playing = cur && p.playing;
+  const click = () => {
+    if (!p) return;
+    if (cur) { p.toggle(); return; }
+    const it = songItem(s);
+    p.setQueue([it]); p.play(it, 0);
+  };
+  const name = tytul || s.tytul;
+  return (
+    <div className="flex min-w-0 flex-col">
+      <button type="button" onClick={click} aria-label={`${playing ? "Pauza" : "Odtwórz piosenkę"} ${name || ""}`.trim()}
+        className="group flex w-full flex-1 items-center gap-4 rounded-[var(--exm-r-card)] border border-exm-line bg-exm-bg/60 p-4 text-left transition-colors hover:border-exm-gold-line">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-exm-gold text-exm-bg transition-transform group-hover:scale-105">
+          {playing ? <Pause className="h-5 w-5" fill="currentColor" aria-hidden="true" /> : <Play className="ml-0.5 h-5 w-5" fill="currentColor" aria-hidden="true" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="technical block text-[10px] text-exm-gold">{playing ? "TERAZ GRA" : "PIOSENKA"}</span>
+          {name && <span className="mt-1 block truncate font-exm-serif text-[19px] leading-snug text-exm-ivory">{name}</span>}
+          {podpis && podpis !== name && <span className="mt-0.5 block text-[13px] leading-snug text-exm-muted">{podpis}</span>}
+        </span>
+      </button>
+      <Link to={songPath(s)} className="mt-2 self-start text-[12px] text-exm-muted hover:text-exm-gold">Tekst i więcej w Głosie →</Link>
+    </div>
+  );
+}
+
 function Song({ url, tytul, podpis }) {
+  const own = useOwnSong(url, tytul);
+  if (own) return <OwnSong s={own} tytul={tytul} podpis={podpis} />;
+  return <YtSong url={url} tytul={tytul} podpis={podpis} pending={own === undefined} />;
+}
+
+function YtSong({ url, tytul, podpis, pending }) {
   const e = embed(url);
   const consent = useMarketingConsent();
   const [on, setOn] = useState(false);
@@ -45,7 +101,7 @@ function Song({ url, tytul, podpis }) {
           {podpis && podpis !== tytul && <span className="mt-0.5 block text-[13px] leading-snug text-exm-muted">{podpis}</span>}
         </span>
       </button>
-      {!consent && e.src && <p className="mt-2 text-[11px] leading-snug text-exm-muted">Odtwarzacz YouTube wczyta się po kliknięciu (adres IP, pliki cookies).</p>}
+      {!consent && !pending && e.src && <p className="mt-2 text-[11px] leading-snug text-exm-muted">Odtwarzacz YouTube wczyta się po kliknięciu (adres IP, pliki cookies).</p>}
     </div>
   );
 }
