@@ -7,7 +7,6 @@ import useMarketingConsent from "@/lib/useMarketingConsent";
 import { Link } from "react-router-dom";
 import SafeImg from "../SafeImg";
 import { Buttons, Rich, SectionHead } from "../parts";
-import { ratioClass } from "../ratios";
 import { embed } from "./MediaBlocks";
 import { nbsp } from "@/lib/nbsp";
 
