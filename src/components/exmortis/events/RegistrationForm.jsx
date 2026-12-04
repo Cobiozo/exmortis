@@ -213,8 +213,10 @@ export default function RegistrationForm({ event: ev }) {
         onChange={(e) => setQuestion(e.target.value)}
         rows={3}
         placeholder="Czy jest pytanie, które chcesz mi zadać? (opcjonalnie)"
+        aria-describedby="reg-q-hint"
         className="min-h-[96px] w-full resize-none rounded-exm-field border border-exm-line bg-exm-bg px-4 py-3 text-[16px] text-exm-text placeholder:text-exm-muted focus:border-exm-gold focus:outline-none"
       />
+      <p id="reg-q-hint" className="-mt-3 text-[14px] leading-relaxed text-exm-muted">Odpowiem na nie podczas spotkania na żywo.</p>
       <label className="flex items-start gap-3 cursor-pointer group py-2 min-h-[44px]">
         <input
           type="checkbox"
