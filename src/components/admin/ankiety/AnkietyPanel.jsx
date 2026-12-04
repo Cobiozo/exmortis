@@ -316,7 +316,7 @@ function Results({ a, onClose }) {
                 <p className="text-sm text-[#F5EFE1]">{q.tresc}</p>
                 <p className="text-[11px] text-foreground/45">{q.n} odpowiedzi{q.srednia != null ? ` · średnia ${q.srednia}` : ""}{q.pominiete ? ` · pominięte: ${q.pominiete}` : ""}</p>
                 {q.typ === "skala" && q.rozklad && [5, 4, 3, 2, 1].map((s) => <Bar key={s} label={`${s}${s === 5 ? ` — ${q.max_l}` : s === 1 ? ` — ${q.min_l}` : ""}`} n={q.rozklad[s - 1]} max={Math.max(...q.rozklad)} total={q.n} />)}
-                {(q.typ === "jeden" || q.typ === "wiele" || q.typ === "zgoda") && q.rozklad && q.rozklad.map((o) => <Bar key={o.o} label={o.o} n={o.n} max={q.rozklad[0]?.n || 0} total={q.n} />)}
+                {(q.typ === "jeden" || q.typ === "wiele" || q.typ === "zgoda") && q.rozklad && q.rozklad.map((o) => <Bar key={o.o} label={o.o} n={o.n} max={Math.max(0, ...q.rozklad.map((x) => x.n))} total={q.n} />)}
                 {q.komentarze?.length > 0 && (
                   <ul className="space-y-1.5 border-t hairline pt-2 max-h-64 overflow-y-auto">
                     {q.komentarze.map((c, i) => <li key={i} className="text-sm text-foreground/80 whitespace-pre-line">„{c}”</li>)}
