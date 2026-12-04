@@ -19,7 +19,7 @@ import { nbsp } from "@/lib/nbsp";
 // ładuje się dopiero po kliknięciu (wcześniej nic nie idzie do YouTube) i ma szerokość karty.
 // 4.12.2026: jeśli utwór jest w Głosie z własnym plikiem audio (ten sam film YouTube albo ten sam tytuł),
 // gra z własnego pliku we wspólnym odtwarzaczu strony — bez YouTube. YouTube zostaje tylko jako zapas.
-const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim();
+const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim();
 function useOwnSong(url, tytul) {
   const [s, setS] = useState(undefined); // undefined — sprawdzam, null — brak własnego pliku
   useEffect(() => {
