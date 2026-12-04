@@ -190,6 +190,7 @@ export function AboutZdjecie({ d, label }) {
   const songs = [
     d.piosenka_url && { url: d.piosenka_url, tytul: d.piosenka_tytul, podpis: d.piosenka_podpis },
     d.piosenka2_url && { url: d.piosenka2_url, tytul: d.piosenka2_tytul, podpis: d.piosenka2_podpis },
+    d.piosenka3_url && { url: d.piosenka3_url, tytul: d.piosenka3_tytul, podpis: d.piosenka3_podpis },
   ].filter(Boolean);
   const cols = pion
     ? (prawo ? "md:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")

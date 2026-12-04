@@ -55,6 +55,8 @@ export const ABOUT_BLOCKS = [
     piosenka2_url: "https://youtu.be/3v6LAKA4XI8",
     piosenka2_tytul: "Obok",
     piosenka2_podpis: "Obok",
+    piosenka3_url: "https://youtu.be/-6tD1kuxxh0",
+    piosenka3_tytul: "Synu",
   }, { tlo: "surface" }),
 
   // 4. Jak powstało EXMORTIS — nazwa, znaczenie, własna historia jako źródło ostrożności.
