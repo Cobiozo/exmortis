@@ -1,0 +1,1 @@
+import"./rolldown-runtime-XKyaHtl9.js";import{Ar as e}from"./icons-BqkunRfQ.js";import{t}from"./jsx-runtime-DF3HfY9A.js";import{i as n}from"./legalRender-CAC4Qfzi.js";import{t as r}from"./LegalPage-D6giWHyr.js";e();var i=t();function a(){return(0,i.jsx)(r,{doc:n,docKey:`prywatnosc`})}export{a as default};

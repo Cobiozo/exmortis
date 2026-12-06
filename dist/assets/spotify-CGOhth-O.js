@@ -1,0 +1,1 @@
+var e=`https://open.spotify.com/artist/64ZkuPyMDXiDBkWmbBZpGW`,t=/open\.spotify\.com\/(artist|show|album|track|playlist|episode)\//i;function n(n,r=`show`){let i=String(n||``).trim();return t.test(i)?i.split(`?`)[0]:r===`artist`?e:`https://open.spotify.com/show/74P4ITuHxNfJSArFqIDJjF`}export{n,e as t};
