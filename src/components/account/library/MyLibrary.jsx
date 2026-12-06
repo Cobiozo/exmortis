@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { myLibrary, markCompleted, KIND } from "./libApi";
 import LibraryTile from "./LibraryTile";
 import MaterialSheet from "./MaterialSheet";
+import WieczoryShortcut from "./WieczoryShortcut";
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A24A]";
 const ORDER = ["AUDIO", "WIDEO", "PDF", "TEKST", "LINK"];
@@ -66,11 +67,14 @@ export default function MyLibrary({ initial, onGoToOrders }) {
 
   if (!items.length) {
     return (
+      <div className="space-y-6">
+      <WieczoryShortcut />
       <div className="py-16 text-center">
         <p className="shop-heading text-2xl text-[#F5EFE1]">Tu jeszcze nic nie ma.</p>
         <p className="font-body text-[15px] leading-relaxed text-foreground/55 mt-4 max-w-[46ch] mx-auto">
           Gdy pojawi się materiał dla Ciebie, znajdziesz go dokładnie w tym miejscu. Nie musisz nic robić.
         </p>
+      </div>
       </div>
     );
   }
@@ -80,6 +84,7 @@ export default function MyLibrary({ initial, onGoToOrders }) {
 
   return (
     <div className="space-y-10">
+      <WieczoryShortcut />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => setKind("all")}
           className={`min-h-[44px] px-4 border font-mono text-[11px] tracking-[0.14em] uppercase transition-colors ${kind === "all" ? "border-[#C9A24A] text-[#C9A24A]" : "hairline text-foreground/55 hover:text-[#F5EFE1]"} ${FOCUS}`}>
