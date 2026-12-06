@@ -165,8 +165,11 @@ const AuthenticatedApp = () => {
           <Route path="/glos/albumy" element={<GlosCenter view="albumy" />} />
           <Route path="/glos/podcast" element={<GlosCenter view="podcast" />} />
           <Route path="/glos/szukaj" element={<GlosCenter view="szukaj" />} />
-          <Route path="/glos/wieczory" element={<GlosCenter view="wieczory" />} />
-          <Route path="/glos/wieczory/:slug" element={<GlosCenter view="wieczor" />} />
+          <Route path="/glos/wideo" element={<GlosCenter view="wideo" />} />
+          <Route path="/glos/wideo/:slug" element={<GlosCenter view="film" />} />
+          {/* Stare adresy Wieczorów (do 6.12.2026) → Wideo; film sam poprawia adres spotkania na adres filmu. */}
+          <Route path="/glos/wieczory" element={<Navigate to="/glos/wideo" replace />} />
+          <Route path="/glos/wieczory/:slug" element={<GlosCenter view="film" />} />
           <Route path="/glos/biblioteka" element={<GlosCenter view="biblioteka" />} />
           <Route path="/glos/biblioteka/playlista/:ref" element={<GlosCenter view="playlista" />} />
           <Route path="/glos/:slug" element={<CmsRoutePage slug="_odcinek" />} />
