@@ -395,7 +395,9 @@ const handler = async function (req) {
         nowosc = await notifyNewProduct(base44, v.slug);
         if (nowosc.notify === "wyslano") await plog(base44, user?.email, "produkt_powiadomienie", p.id || "", `Powiadomienie o nowym produkcie „${String(p.name || "").slice(0, 120)}” do ${nowosc.odbiorcy} subskrybentów`);
       }
-      return Response.json({ ok: true, waitlist_auto: waitlistAuto, nowosc });
+      // id zapisanego produktu — edytor nowego kursu od razu pokazuje sekcję lekcji (6.12.2026).
+      const [saved] = await runSql(base44, `SELECT id FROM public.products WHERE slug = ${v.slug} LIMIT 1`, true).catch(() => []);
+      return Response.json({ ok: true, id: p.id || saved?.id || null, waitlist_auto: waitlistAuto, nowosc });
     }
 
     // Lista oczekujących produktu: kto, kiedy, czy już powiadomiony.

@@ -165,7 +165,10 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
     setDetailInput("");
   };
 
-  const save = async () => {
+  // Nowy kurs: „Zapisz i dodaj lekcje” zapisuje produkt i zostaje w edytorze z sekcją lekcji.
+  const [savedId, setSavedId] = useState(null);
+  const pid = product?.id || savedId;
+  const save = async (stay = false) => {
     setError("");
     if (!form.name.trim()) {
       setError("Produkt musi mieć nazwę.");
@@ -199,7 +202,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
         product: {
           ...form,
           ...extra,
-          id: product?.id,
+          id: pid || undefined,
           price: Number(form.price) || 0,
           old_price: form.old_price === "" ? null : Number(form.old_price),
           price_start: form.price_start === "" ? null : Number(form.price_start),
@@ -210,6 +213,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
           sort_order: form.sort_order === "" ? null : Number(form.sort_order),
         },
       });
+      if (stay === true && res.data?.id) { setSavedId(res.data.id); return; }
       onSaved(res.data || {});
     } catch (err) {
       setError(err?.response?.data?.error || "Nie udało się zapisać produktu.");
@@ -221,7 +225,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
   return (
     <div>
       <button
-        onClick={onCancel}
+        onClick={savedId ? () => onSaved({}) : onCancel}
         className="technical text-[10px] text-foreground/40 hover:gold-text flex items-center gap-2 transition-colors mb-8"
       >
         <ArrowLeft className="h-3 w-3" /> POWRÓT DO LISTY
@@ -533,10 +537,15 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
       <ProductAccessFields form={form} set={set} />
       {form.product_type === "pakiet" && <BundleItemsPicker form={form} set={set} onProducts={setCatalog} />}
       {["wideo", "kurs", "zestaw"].includes(form.product_type) && (
-        product?.id ? <LessonsManager productId={product.id} /> : (
-          <p className="mb-10 text-sm text-foreground/50">
-            {form.product_type === "zestaw" ? "Zapisz produkt, a potem dodasz nagrania audio i wideo." : "Zapisz produkt, a potem dodasz lekcje i wideo."}
-          </p>
+        pid ? <LessonsManager productId={pid} /> : (
+          <div className="mb-10 space-y-3">
+            <p className="technical text-[10px] gold-text">LEKCJE / WIDEO</p>
+            <p className="text-sm text-foreground/50">Lekcje dodasz po pierwszym zapisie produktu. Ustaw stan „Ukryty”, jeśli kurs nie ma się jeszcze pojawić w Skarbcu.</p>
+            <button type="button" onClick={() => save(true)} disabled={saving} className="btn-relic !px-4 !py-2 text-[12px]">
+              {saving ? "Zapisuję..." : form.product_type === "zestaw" ? "Zapisz i dodaj nagrania" : "Zapisz i dodaj lekcje"}
+            </button>
+            {error && <p className="text-xs text-[#E8C547]">{error}</p>}
+          </div>
         )
       )}
 
@@ -734,7 +743,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
       {error && <p className="text-sm blood-text mb-6">{error}</p>}
 
       <div className="flex gap-4 pb-10">
-        <button onClick={save} disabled={saving} className="btn-relic disabled:opacity-60">
+        <button onClick={() => save()} disabled={saving} className="btn-relic disabled:opacity-60">
           {saving ? "Zapisuję..." : "Zapisz produkt"}
         </button>
         <button onClick={onCancel} className="btn-ghost">

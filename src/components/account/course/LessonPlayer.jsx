@@ -3,6 +3,7 @@ import { Loader2, Check, Maximize, Minimize, ArrowRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import Watermark from "./Watermark";
+import LessonLinks from "./LessonLinks";
 import { watermarkOk } from "./watermarkGuard";
 
 const SESSION = crypto.randomUUID();
@@ -138,6 +139,7 @@ export default function LessonPlayer({ accessId, lesson, onDone, onNext, nextTit
         </button>
       )}
       {lesson.description && <p className="mt-4 text-foreground/65 leading-relaxed whitespace-pre-line">{lesson.description}</p>}
+      <LessonLinks accessId={accessId} lesson={lesson} />
     </div>
   );
 }

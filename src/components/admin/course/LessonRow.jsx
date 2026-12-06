@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Upload, Loader2, Trash2, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import LessonCover from "./LessonCover";
+import LessonButtons from "./LessonButtons";
 
 const inp = "w-full bg-[#0A0A0B] border hairline px-3 py-2 text-sm focus:border-[#C9A24A] focus:outline-none";
 
@@ -44,7 +45,9 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
       module: f.module || "", title: f.title, order: Number(f.order) || 0, description: f.description || "",
       duration_min: f.duration_min ? Number(f.duration_min) : null, published: !!f.published,
       media_kind: audio ? "audio" : "wideo",
-      video_url: audio ? "" : String(f.video_url || "").trim(), ...extra,
+      video_url: audio ? "" : String(f.video_url || "").trim(),
+      buttons: (f.buttons || []).filter((b) => (b.kind === "plik" ? b.file_uri : String(b.url || "").trim())),
+      ...extra,
     });
     setBusy(""); setMsg("Zapisano"); onChange();
   };
@@ -81,6 +84,7 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
       </div>
       {audio && <LessonCover value={f.cover || ""} onChange={(url) => { set("cover", url); save({ cover: url }); }} />}
       <textarea className={inp} rows={2} value={f.description || ""} onChange={(e) => set("description", e.target.value)} placeholder={audio ? "Opis / notatki pod nagraniem" : "Opis / notatki pod wideo"} />
+      <LessonButtons value={f.buttons} onChange={(v) => set("buttons", v)} />
       {!audio && <div className="space-y-1">
         <input className={inp} value={f.video_url || ""} onChange={(e) => set("video_url", e.target.value)}
           placeholder="Adres filmu z Twojego serwera, np. https://wideo.exmortis.pl/kurs/lekcja-1.mp4" aria-label="Adres wideo" />

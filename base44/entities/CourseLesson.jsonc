@@ -45,6 +45,35 @@
       "type": "string",
       "description": "Ok\u0142adka nagrania audio (adres obrazu) \u2014 widoczna w odtwarzaczu na koncie i na ekranie blokady"
     },
+    "buttons": {
+      "type": "array",
+      "description": "Przyciski pod lekcj\u0105: plik do pobrania (prywatny), utw\u00f3r z G\u0142osu albo link",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plik",
+              "utwor",
+              "link"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "file_uri": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "duration_min": {
       "type": "number"
     },

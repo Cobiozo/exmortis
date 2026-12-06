@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Check, ArrowRight, Headphones } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import AudioControls from "./AudioControls";
+import LessonLinks from "./LessonLinks";
 
 const SESSION = crypto.randomUUID();
 
@@ -112,6 +113,7 @@ export default function AudioLessonPlayer({ accessId, courseName, lesson, onDone
         </button>
       )}
       {lesson.description && <p className="mt-4 whitespace-pre-line leading-relaxed text-foreground/65">{lesson.description}</p>}
+      <LessonLinks accessId={accessId} lesson={lesson} />
     </div>
   );
 }

@@ -303,7 +303,8 @@ export default async function (req) {
           waitUntil(notifyAll(base44, String(p.id), "").catch((e) => console.error("lista: premiera", String(e?.message || e).slice(0, 200))));
         }
       }
-      return Response.json({ ok: true, waitlist_auto: waitlistAuto });
+      const [saved] = await runSql(base44, `SELECT id FROM public.products WHERE slug = ${v.slug} LIMIT 1`, true).catch(() => []);
+      return Response.json({ ok: true, id: p.id || saved?.id || null, waitlist_auto: waitlistAuto });
     }
 
     // Lista oczekujących produktu: kto, kiedy, czy już powiadomiony.

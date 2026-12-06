@@ -5,6 +5,7 @@ import { checkVideoAbuse } from "../../shared/videoGuard.ts";
 import { normalizeServerVideo, normalizeVideo } from "../../shared/libraryMedia.ts";
 import { libSettings } from "../../shared/libraryAccess.ts";
 import { signServerVideo } from "../../shared/videoSign.ts";
+import { publicButtons, buttonFile } from "../../shared/lessonButtons.ts";
 
 // Kurs klienta: spis lekcji, podpisany link do wideo (po sprawdzeniu dostępu), postęp.
 export default async function (req) {
@@ -34,6 +35,7 @@ export default async function (req) {
           id: l.id, module: l.module || "", title: l.title, description: l.description || "",
           duration_min: l.duration_min || null, has_video: !!(l.video_uri || l.video_url),
           cover: l.media_kind === "audio" ? (l.cover || "") : "",
+          buttons: publicButtons(l.buttons),
           position_s: byL.get(l.id)?.position_s || 0, completed: !!byL.get(l.id)?.completed,
         })),
       });
@@ -42,6 +44,13 @@ export default async function (req) {
     const lesson = await sr.CourseLesson.get(String(body.lesson_id || "")).catch(() => null);
     if (!lesson || lesson.product_id !== pid || lesson.published === false) {
       return Response.json({ error: "Nie ma takiej lekcji" }, { status: 404 });
+    }
+
+    if (body.action === "file") {
+      const uri = buttonFile(lesson.buttons, body.index);
+      if (!uri) return Response.json({ error: "Nie ma takiego pliku" }, { status: 404 });
+      const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: uri, expires_in: 300 });
+      return Response.json({ url: signed_url });
     }
 
     if (body.action === "play") {
