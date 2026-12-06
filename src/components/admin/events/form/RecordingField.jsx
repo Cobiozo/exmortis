@@ -19,38 +19,15 @@ const wawMs = (v) => {
   return ms;
 };
 
-// Głos → Wieczory (2.12.2026, etap 4b): to samo nagranie na stałe w bibliotece Głos, dla wszystkich zalogowanych.
-// Zapis od razu (bez „Zapisz spotkanie”), niezależnie od okna udostępnienia zapisanym.
-function GlosBox({ id, url }) {
-  const [st, setSt] = useState(null);
-  const [czesci, setCzesci] = useState("");
-  const [msg, setMsg] = useState("");
-  useEffect(() => {
-    if (!id) return;
-    base44.functions.invoke("glosWieczory", { action: "admin_get", event_id: id })
-      .then((r) => { setSt(!!r.data?.glos_publikacja); setCzesci(r.data?.glos_czesci || ""); })
-      .catch(() => setMsg("Nie udało się wczytać ustawień Głosu."));
-  }, [id]);
-  const save = async (pub, cz = czesci) => {
-    setMsg("Zapisywanie…");
-    try {
-      const r = await base44.functions.invoke("glosWieczory", { action: "admin_set", event_id: id, glos_publikacja: pub, glos_czesci: cz });
-      setSt(!!r.data?.glos_publikacja); setMsg("Zapisano.");
-    } catch (e) { setMsg(e?.response?.data?.error || "Nie udało się zapisać."); }
-  };
-  if (!id) return <p className="text-xs text-foreground/50">Głos → Wieczory: zapisz najpierw spotkanie, potem włączysz nagranie w Głosie.</p>;
+// Głos → Wideo (6.12.2026): nagranie trafia do zakładki Wideo jako osobny film, niezależnie od spotkania.
+// Formularz otwiera się w panelu Głosu, wypełniony tytułem, datą, okładką i plikiem spotkania.
+function GlosWideoBox({ id }) {
+  if (!id) return <p className="text-xs text-foreground/50">Głos → Wideo: zapisz najpierw spotkanie, potem dodasz jego nagranie do Wideo.</p>;
   return (
     <div className="border hairline p-4 space-y-3">
-      <p className="technical text-[10px] text-foreground/55">GŁOS → WIECZORY (BIBLIOTEKA NAGRAŃ)</p>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" className="mt-1 accent-[#C9A24A]" disabled={st === null || !url} checked={!!st} onChange={(e) => save(e.target.checked)} />
-        <span>Pokaż nagranie w Głosie → Wieczory — na stałe, dla wszystkich zalogowanych (nie tylko zapisanych). Lista nagrań jest publiczna, oglądanie po zalogowaniu, ze znakiem wodnym. Nagranie pojawi się po zakończeniu spotkania.</span>
-      </label>
-      <label className="block text-xs text-foreground/60 space-y-1.5"><span>Części nagrania (opcjonalnie) — jedna w linii: „07:00 — Część pierwsza”</span>
-        <textarea rows={4} value={czesci} onChange={(e) => setCzesci(e.target.value)} onBlur={() => st !== null && save(!!st, czesci)} className="w-full bg-transparent border hairline px-3 py-2 text-sm font-mono" placeholder={"00:00 — Powitanie\n07:00 — Część pierwsza\n47:00 — Pytania uczestników"} />
-      </label>
-      {!url && <p className="text-xs text-[#E8C547]">Najpierw wpisz plik nagrania powyżej i zapisz spotkanie.</p>}
-      {msg && <p className="text-xs text-foreground/60">{msg}</p>}
+      <p className="technical text-[10px] text-foreground/55">GŁOS → WIDEO (BIBLIOTEKA FILMÓW)</p>
+      <p className="text-sm text-foreground/70 leading-relaxed">Film w Głosie jest osobnym nagraniem — usunięcie albo archiwizacja spotkania go nie usuwa. Publikacja w Głosie wymaga potwierdzenia, że na nagraniu nie ma uczestników.</p>
+      <Link to={`/admin/glos?widok=wideo&tab=filmy&z_spotkania=${id}`} className="btn-ghost inline-flex !px-4 !py-2 text-[12px]">Dodaj jako wideo w Głosie</Link>
     </div>
   );
 }
@@ -133,7 +110,7 @@ export default function RecordingField(p) {
         </p>
         <p className="text-xs text-foreground/45 leading-relaxed">W tym oknie nagranie widzi tylko zalogowana osoba zapisana na to spotkanie (Moje konto → Spotkania), bez pobierania, ze znakiem wodnym z jej e-mailem. Kto nie ma konta, zakłada je na adres z zapisu. Mail z nagraniem nie zawiera linku do pliku.</p>
       </div>
-      <GlosBox id={f.id} url={url} />
+      <GlosWideoBox id={f.id} />
     </div>
   );
 }

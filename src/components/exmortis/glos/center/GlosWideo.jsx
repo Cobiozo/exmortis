@@ -12,33 +12,45 @@ import { datePl, fmt, minutes } from "./glosData";
 import { Empty, Skeleton } from "./ui";
 import { SaveButton } from "./libUi";
 
-// Głos → Wieczory (2.12.2026, etap 4b): nagrania Wieczorów powrotu do nadrobienia i powrotu w to samo miejsce.
-// Lista jest publiczna, oglądanie — po zalogowaniu (decyzja Dawida). Miejsce w nagraniu zapamiętuje ta przeglądarka
-// i (etap 5) konto osoby zalogowanej. Źródło: Panel → Spotkania → nagranie spotkania + „Pokaż w Głosie”.
+// Głos → Wideo (6.12.2026): filmy niezależne od spotkań. Lista publiczna, oglądanie po zalogowaniu.
+// Miejsce w filmie pamięta ta przeglądarka i konto osoby zalogowanej (etap 5 biblioteki).
 let cache = null;
-const loadWieczory = () => {
-  if (!cache) cache = base44.functions.invoke("glosWieczory", { action: "list" }).then((r) => ({ items: Array.isArray(r?.data?.items) ? r.data.items : [], next: r?.data?.next || null })).catch((e) => { cache = null; throw e; });
+const loadWideo = () => {
+  if (!cache) {
+    cache = base44.functions.invoke("glosWideo", { action: "list" })
+      .then((r) => ({
+        items: Array.isArray(r?.data?.items) ? r.data.items : [],
+        kolekcje: Array.isArray(r?.data?.kolekcje) ? r.data.kolekcje : [],
+        next: r?.data?.next || null,
+      }))
+      .catch((e) => { cache = null; throw e; });
+  }
   return cache;
 };
-export function useWieczory() {
+export function useWideo() {
   const [st, setSt] = useState({ data: null, error: false });
-  useEffect(() => { let off = false; loadWieczory().then((d) => !off && setSt({ data: d, error: false })).catch(() => !off && setSt({ data: null, error: true })); return () => { off = true; }; }, []);
+  useEffect(() => {
+    let off = false;
+    loadWideo().then((d) => !off && setSt({ data: d, error: false })).catch(() => !off && setSt({ data: null, error: true }));
+    return () => { off = true; };
+  }, []);
   return st;
 }
-const POS = (id) => `wiecz_pos_${id}`;
+const POS = (id) => `wideo_pos_${id}`;
 const libEvent = (name, detail) => { try { window.dispatchEvent(new CustomEvent(name, { detail })); } catch { /* */ } };
-const readPos = (id) => { try { return Number(localStorage.getItem(POS(id))) || 0; } catch { return 0; } };
-const lenOf = (v) => (v.duration_minutes || 60) * 60;
+export const readPos = (id) => { try { return Number(localStorage.getItem(POS(id))) || 0; } catch { return 0; } };
+const lenOf = (v) => v.dlugosc_s || 0;
+const dayOf = (v) => (v.data_nagrania ? datePl(v.data_nagrania) : v.opublikowano ? datePl(v.opublikowano) : "");
 const plTime = (iso) => new Date(iso).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 function Poster({ v, className = "" }) {
   return (
     <span className={`relative block aspect-video overflow-hidden bg-[radial-gradient(120%_90%_at_70%_20%,#5C1A1B_0%,#1a0b0b_45%,#070707_100%)] ${className}`}>
-      {v.cover_image && <img src={v.cover_image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
-      {!v.cover_image && (
+      {v.okladka && <img src={v.okladka} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
+      {!v.okladka && (
         <span className="absolute inset-0 flex flex-col justify-between p-[6%]">
-          <span className="font-exm-wordmark text-[11px] tracking-[0.24em] text-exm-gold">WIECZÓR POWROTU</span>
-          <span className="font-exm-serif text-[clamp(18px,3vw,30px)] leading-tight text-exm-ivory">{datePl(v.start_datetime)}</span>
+          <span className="font-exm-wordmark text-[11px] tracking-[0.24em] text-exm-gold">GŁOS · WIDEO</span>
+          <span className="font-exm-serif text-[clamp(18px,3vw,30px)] leading-tight text-exm-ivory">{dayOf(v)}</span>
         </span>
       )}
     </span>
@@ -61,45 +73,64 @@ export function NextEvening({ next }) {
   );
 }
 
-export function EveningCard({ v }) {
+export function VideoCard({ v }) {
   const pos = readPos(v.id);
   const len = lenOf(v);
   return (
-    <Link to={`/glos/wieczory/${v.slug}`} className="group block min-w-0">
+    <Link to={`/glos/wideo/${v.slug}`} className="group block min-w-0">
       <span className="relative block overflow-hidden rounded-[var(--exm-r-card)] shadow-[0_10px_28px_rgba(0,0,0,.55)]">
         <Poster v={v} />
-        <span className="absolute bottom-2 right-2 rounded bg-black/75 px-1.5 py-0.5 text-[12px] text-exm-ivory">{minutes(len)}</span>
+        {len > 0 && <span className="absolute bottom-2 right-2 rounded bg-black/75 px-1.5 py-0.5 text-[12px] text-exm-ivory">{minutes(len)}</span>}
         <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100"><span className="grid h-14 w-14 place-items-center rounded-full bg-exm-ivory/90 text-exm-bg"><Play className="ml-1 h-6 w-6" aria-hidden="true" /></span></span>
-        {pos > 30 && <span className="absolute inset-x-0 bottom-0 h-1 bg-white/15"><span className="block h-full bg-exm-gold" style={{ width: `${Math.min(100, (pos / len) * 100)}%` }} /></span>}
+        {pos > 30 && len > 0 && <span className="absolute inset-x-0 bottom-0 h-1 bg-white/15"><span className="block h-full bg-exm-gold" style={{ width: `${Math.min(100, (pos / len) * 100)}%` }} /></span>}
       </span>
-      <span className="mt-3 block truncate font-exm-serif text-[18px] text-exm-ivory group-hover:text-exm-gold">{v.title}</span>
-      <span className="block text-[12.5px] text-exm-muted">{datePl(v.start_datetime)}{pos > 30 ? ` · zostało ${minutes(Math.max(0, len - pos))}` : ""}</span>
+      <span className="mt-3 block truncate font-exm-serif text-[18px] text-exm-ivory group-hover:text-exm-gold">{v.tytul}</span>
+      <span className="block text-[12.5px] text-exm-muted">{dayOf(v)}{pos > 30 && len > 0 ? ` · zostało ${minutes(Math.max(0, len - pos))}` : ""}</span>
     </Link>
   );
 }
 
-export function GlosWieczoryList() {
-  const { data, error } = useWieczory();
+export function GlosWideoList() {
+  const { data, error } = useWideo();
+  const [kol, setKol] = useState("");
+  const items = (data?.items || []).filter((v) => !kol || v.kolekcja_id === kol);
+  const started = (data?.items || []).filter((v) => readPos(v.id) > 30).slice(0, 3);
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="exm-h2">Wieczory</h1>
-        <p className="mt-1 max-w-[62ch] text-[15px] text-exm-muted">Nagrania Wieczorów powrotu — nadrabiaj we własnym tempie i wracaj w to samo miejsce. Oglądanie z bezpłatnym kontem.</p>
+        <h1 className="exm-h2">Wideo</h1>
+        <p className="mt-1 max-w-[62ch] text-[15px] text-exm-muted">Filmy i nagrania wieczorów — oglądaj we własnym tempie i wracaj w to samo miejsce. Oglądanie z bezpłatnym kontem.</p>
       </div>
-      {error ? <Empty title="Nie udało się wczytać nagrań">Odśwież stronę za chwilę.</Empty> : !data ? <Skeleton rows={3} /> : (
+      {error ? <Empty title="Nie udało się wczytać filmów">Odśwież stronę za chwilę.</Empty> : !data ? <Skeleton rows={3} /> : (
         <>
+          {started.length > 0 && (
+            <section>
+              <h2 className="exm-h3 mb-4">Oglądaj dalej</h2>
+              <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">{started.map((v) => <VideoCard key={v.id} v={v} />)}</div>
+            </section>
+          )}
+          {data.kolekcje.length > 0 && (
+            <div role="group" aria-label="Kolekcje" className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setKol("")} aria-pressed={!kol}
+                className={`inline-flex min-h-[40px] items-center rounded-full border px-4 text-[14px] ${!kol ? "border-exm-ivory bg-exm-ivory text-exm-bg" : "border-exm-line-strong text-exm-text hover:border-exm-gold-line"}`}>Wszystkie</button>
+              {data.kolekcje.map((k) => (
+                <button key={k.id} type="button" onClick={() => setKol(k.id)} aria-pressed={kol === k.id}
+                  className={`inline-flex min-h-[40px] items-center rounded-full border px-4 text-[14px] ${kol === k.id ? "border-exm-ivory bg-exm-ivory text-exm-bg" : "border-exm-line-strong text-exm-text hover:border-exm-gold-line"}`}>{k.tytul}</button>
+              ))}
+            </div>
+          )}
+          {items.length ? (
+            <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">{items.map((v) => <VideoCard key={v.id} v={v} />)}</div>
+          ) : <Empty title={kol ? "Ta kolekcja jest jeszcze pusta" : "Pierwsze wideo wkrótce"}>Filmy pojawiają się tutaj po dodaniu w panelu Głosu.</Empty>}
           <NextEvening next={data.next} />
-          {data.items.length ? (
-            <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">{data.items.map((v) => <EveningCard key={v.id} v={v} />)}</div>
-          ) : <Empty title="Pierwsze nagranie wkrótce">Nagrania pojawiają się tutaj po każdym Wieczorze powrotu. Zapisz się na najbliższy, a nagranie będzie czekać w Głosie.</Empty>}
         </>
       )}
     </div>
   );
 }
 
-// Odtwarzacz nagrania: podpisany link (odświeżany), bez pobierania, znak wodny z e-mailem, zapis miejsca co 5 s.
-function EveningPlayer({ v, seek }) {
+// Odtwarzacz: podpisany link (odświeżany), bez pobierania, znak wodny z e-mailem, zapis miejsca co 5 s.
+function VideoPlayer({ v, seek }) {
   const { user } = useAuth();
   const audio = usePodcastPlayer();
   const ref = useRef(null);
@@ -111,7 +142,7 @@ function EveningPlayer({ v, seek }) {
   const [err, setErr] = useState("");
   const [full, setFull] = useState(false);
   const [stamp] = useState(() => new Date().toLocaleString("pl-PL"));
-  const call = (action) => base44.functions.invoke("glosWieczory", { action, event_id: v.id });
+  const call = (action) => base44.functions.invoke("glosWideo", { action, id: v.id });
   const load = () => call("play").then((r) => { setSrc(r.data); retried.current = false; })
     .catch((e) => setErr(e?.response?.data?.error || "Nagranie nie chce się wczytać. Spróbuj za chwilę."));
   useEffect(() => { load(); }, [v.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -124,12 +155,11 @@ function EveningPlayer({ v, seek }) {
     if (!src) return undefined;
     const t = setInterval(() => {
       const el = ref.current;
-      if (el && !el.paused) { try { localStorage.setItem(POS(v.id), String(Math.floor(el.currentTime))); } catch { /* */ } libEvent("exm:progress", { kind: "wieczor", id: v.id, pos: el.currentTime }); }
+      if (el && !el.paused) { try { localStorage.setItem(POS(v.id), String(Math.floor(el.currentTime))); } catch { /* */ } libEvent("exm:progress", { kind: "wideo", id: v.id, pos: el.currentTime }); }
       if (!watermarkOk(box.current) && el && !el.paused) { el.pause(); setErr("Odtwarzanie wstrzymane. Odśwież stronę."); call("violation"); }
     }, 5000);
     return () => clearInterval(t);
   }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Część nagrania z listy → przewinięcie (tylko plik z własnego serwera; YouTube/Vimeo mają własne sterowanie).
   useEffect(() => { if (seek && ref.current) { ref.current.currentTime = seek.t; ref.current.play().catch(() => {}); } }, [seek]);
   useEffect(() => {
     const h = () => setFull(document.fullscreenElement === box.current);
@@ -150,12 +180,12 @@ function EveningPlayer({ v, seek }) {
           {!/wstrzyman/i.test(err) && <button type="button" onClick={() => { setErr(""); setSrc(null); load(); }} className="btn-ghost !px-4 !py-2 text-[13px]">Spróbuj ponownie</button>}
         </div>
       ) : !src ? <Loader2 className="absolute inset-0 m-auto h-6 w-6 animate-spin text-exm-gold" />
-        : src.embed ? <iframe src={src.embed} title={v.title} className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        : src.embed ? <iframe src={src.embed} title={v.tytul} className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         : (
           <video ref={ref} src={src.url} controls controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture disableRemotePlayback playsInline preload="metadata" className="h-full w-full"
-            onPlay={() => { if (audio?.playing) audio.pause(); if (!started.current) { started.current = true; libEvent("exm:play-start", { kind: "wieczor", id: v.id }); } }}
-            onPause={(e) => { if (!e.currentTarget.ended) libEvent("exm:progress", { kind: "wieczor", id: v.id, pos: e.currentTarget.currentTime, now: true }); }}
-            onEnded={() => { try { localStorage.removeItem(POS(v.id)); } catch { /* */ } libEvent("exm:progress", { kind: "wieczor", id: v.id, pos: 0, done: true }); }}
+            onPlay={() => { if (audio?.playing) audio.pause(); if (!started.current) { started.current = true; libEvent("exm:play-start", { kind: "wideo", id: v.id }); } }}
+            onPause={(e) => { if (!e.currentTarget.ended) libEvent("exm:progress", { kind: "wideo", id: v.id, pos: e.currentTarget.currentTime, now: true }); }}
+            onEnded={() => { try { localStorage.removeItem(POS(v.id)); } catch { /* */ } libEvent("exm:progress", { kind: "wideo", id: v.id, pos: 0, done: true }); }}
             onLoadedMetadata={(e) => { if (resumeAt.current != null) { e.currentTarget.currentTime = resumeAt.current; resumeAt.current = null; } }}
             onError={() => {
               if (!retried.current) { retried.current = true; resumeAt.current = ref.current?.currentTime || 0; load(); return; }
@@ -172,23 +202,23 @@ function EveningPlayer({ v, seek }) {
   );
 }
 
-export function GlosWieczor() {
+export function GlosWideo() {
   const { slug } = useParams();
-  const { data, error } = useWieczory();
+  const { data, error } = useWideo();
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const [on, setOn] = useState(false);
   const [seek, setSeek] = useState(null);
   const v = data?.items.find((x) => x.slug === slug);
-  useEffect(() => { if (v) document.title = `${v.title} — nagranie | Głos exmortis`; }, [v]);
-  usePageMeta({ canonical: v ? `/glos/wieczory/${v.slug}` : undefined, ogImage: v?.cover_image || undefined });
+  useEffect(() => { if (v) document.title = `${v.tytul} — wideo | Głos exmortis`; }, [v]);
+  usePageMeta({ canonical: v ? `/glos/wideo/${v.slug}` : undefined, ogImage: v?.okladka || undefined });
   if (error) return <Empty title="Nie udało się wczytać nagrania">Odśwież stronę za chwilę.</Empty>;
   if (!data) return <Skeleton rows={4} />;
-  if (!v) return <Empty title="Nie ma takiego nagrania" action={<Link to="/glos/wieczory" className="btn-ghost">Wszystkie nagrania</Link>}>Nagranie mogło zostać zdjęte albo link jest niepełny.</Empty>;
+  if (!v) return <Empty title="Nie ma takiego nagrania" action={<Link to="/glos/wideo" className="btn-ghost">Wszystkie filmy</Link>}>Nagranie mogło zostać zdjęte albo link jest niepełny.</Empty>;
 
   const pos = readPos(v.id);
   const len = lenOf(v);
-  const parts = parseChapters(v.glos_czesci);
-  const back = encodeURIComponent(`/glos/wieczory/${v.slug}`);
+  const parts = parseChapters(v.czesci);
+  const back = encodeURIComponent(`/glos/wideo/${v.slug}`);
   const start = (t) => { setOn(true); if (t != null) setSeek({ t, k: Date.now() }); };
   const gate = (
     <div className="max-w-[360px] rounded-[var(--exm-r-card)] border border-exm-line bg-black/75 p-5 text-center backdrop-blur sm:border-0">
@@ -206,14 +236,14 @@ export function GlosWieczor() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="exm-eyebrow">Wieczór powrotu · nagranie</p>
-        <h1 className="exm-h2 mt-3 break-words">{v.title}</h1>
-        <p className="mt-1 text-[15px] text-exm-muted">{datePl(v.start_datetime)} · {minutes(len)}</p>
-        <div className="mt-4"><SaveButton typ="odcinek" id={`wieczor:${v.id}`} variant="wieczor" /></div>
+        <p className="exm-eyebrow">Głos · wideo</p>
+        <h1 className="exm-h2 mt-3 break-words">{v.tytul}</h1>
+        <p className="mt-1 text-[15px] text-exm-muted">{dayOf(v)}{len ? ` · ${minutes(len)}` : ""}</p>
+        <div className="mt-4"><SaveButton typ="odcinek" id={`wideo:${v.id}`} variant="wideo" /></div>
       </div>
       <div className={`grid items-start gap-6 ${parts.length ? "lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]" : ""}`}>
         <div className="min-w-0">
-          {on && isAuthenticated ? <EveningPlayer v={v} seek={seek} /> : (
+          {on && isAuthenticated ? <VideoPlayer v={v} seek={seek} /> : (
             <div className="relative overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line">
               <Poster v={v} />
               <div className={`absolute inset-0 place-items-center bg-black/35 p-4 text-center ${guest ? "hidden sm:grid" : "grid"}`}>
@@ -232,7 +262,7 @@ export function GlosWieczor() {
               </> : <button type="button" className="btn-relic" onClick={() => start(null)}><Video className="h-4 w-4" aria-hidden="true" /> Oglądaj</button>}
             </div>
           )}
-          {v.subtitle && <p className="mt-5 max-w-[70ch] text-[16px] leading-relaxed text-exm-text">{v.subtitle}</p>}
+          {v.opis && <p className="mt-5 max-w-[70ch] text-[16px] leading-relaxed text-exm-text">{v.opis}</p>}
         </div>
         {parts.length > 0 && (
           <aside className="rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-4">

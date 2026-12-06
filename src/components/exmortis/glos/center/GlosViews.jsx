@@ -10,7 +10,7 @@ import { forYou } from "./dlaCiebie";
 import { savedPos } from "@/components/exmortis/podcast/PlayerContext";
 import { useGlosNote } from "./GlosShell";
 import { AlbumCard, Cover, Empty, EpisodeRow, SectionHead, Skeleton, SongList, usePlayAlbum } from "./ui";
-import { EveningCard, NextEvening, useWieczory } from "./GlosWieczory";
+import { NextEvening, VideoCard, useWideo } from "./GlosWideo";
 
 // Widoki centrum Głosu (2.12.2026, etap 2): start, muzyka, albumy, szukaj. Dane wspólne (useGlos), jeden odtwarzacz.
 
@@ -34,7 +34,7 @@ export function GlosStart() {
   const p = usePodcastPlayer();
   const playAlbum = usePlayAlbum();
   const playEp = usePlayEpisodes(data?.eps || []);
-  const wiecz = useWieczory().data;
+  const wiecz = useWideo().data;
   const note = useGlosNote();
   const lib = useBiblioteka();
   const popKeys = usePopular();
@@ -133,8 +133,8 @@ export function GlosStart() {
 
       {wiecz && (wiecz.items.length > 0 || wiecz.next) && (
         <section>
-          <SectionHead title="Wieczory powrotu" to="/glos/wieczory" more="Wszystkie nagrania" />
-          {wiecz.items.length > 0 && <div className="mb-5 grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">{wiecz.items.slice(0, 3).map((x) => <EveningCard key={x.id} v={x} />)}</div>}
+          <SectionHead title="Wideo" to="/glos/wideo" more="Wszystkie filmy" />
+          {wiecz.items.length > 0 && <div className="mb-5 grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">{wiecz.items.slice(0, 3).map((x) => <VideoCard key={x.id} v={x} />)}</div>}
           <NextEvening next={wiecz.next} />
         </section>
       )}

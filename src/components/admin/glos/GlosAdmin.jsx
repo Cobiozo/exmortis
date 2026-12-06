@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ExternalLink, Mic, Music, PenLine, Settings } from "lucide-react";
+import { ExternalLink, Mic, Music, PenLine, Settings, Video } from "lucide-react";
 import EpisodesTab from "@/components/admin/podcast/EpisodesTab";
 import PlaylistsTab from "@/components/admin/podcast/PlaylistsTab";
 import GuestsTab from "@/components/admin/podcast/GuestsTab";
@@ -8,6 +8,8 @@ import SettingsTab from "@/components/admin/podcast/SettingsTab";
 import SongsTab from "@/components/admin/podcast/SongsTab";
 import MusicPlaylistsTab from "@/components/admin/podcast/MusicPlaylistsTab";
 import ApplicationsTab from "@/components/admin/applications/ApplicationsTab";
+import WideoAdmin from "@/components/admin/glos/video/WideoAdmin";
+import KolekcjeTab from "@/components/admin/glos/video/KolekcjeTab";
 import { APP } from "@/components/admin/applications/appUtils";
 import PlaysBox from "./PlaysBox";
 import { ViewTabs } from "@/components/admin/ui/kit";
@@ -25,6 +27,10 @@ const AREAS = [
   ["muzyka", "Muzyka", Music, [
     ["utwory", "Utwory", SongsTab],
     ["playlisty", "Playlisty muzyczne", MusicPlaylistsTab],
+  ]],
+  ["wideo", "Wideo", Video, [
+    ["filmy", "Filmy", WideoAdmin],
+    ["kolekcje", "Kolekcje", KolekcjeTab],
   ]],
   ["ustawienia", "Ustawienia", Settings, [
     ["podcast", "Podcast i RSS", SettingsTab],
@@ -52,7 +58,7 @@ export default function GlosAdmin() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div role="tablist" aria-label="Głos" className="grid grid-cols-3 gap-2 sm:inline-grid sm:w-auto">
+        <div role="tablist" aria-label="Głos" className="grid grid-cols-2 gap-2 sm:inline-grid sm:w-auto sm:grid-cols-4">
           {AREAS.map(([k, label, Icon]) => {
             const on = k === areaKey;
             return (

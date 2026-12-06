@@ -25,6 +25,8 @@ function mergeProgress(rows) {
         else if (r.dane?.pos && !localStorage.getItem(`pod_pos_${id}`)) localStorage.setItem(`pod_pos_${id}`, String(r.dane.pos));
       } else if (kind === "wieczor" && r.dane?.pos && !localStorage.getItem(`wiecz_pos_${id}`)) {
         localStorage.setItem(`wiecz_pos_${id}`, String(r.dane.pos));
+      } else if (kind === "wideo" && r.dane?.pos && !localStorage.getItem(`wideo_pos_${id}`)) {
+        localStorage.setItem(`wideo_pos_${id}`, String(r.dane.pos));
       }
     } catch { /* bez pamięci */ }
   });
@@ -132,7 +134,7 @@ const lastSent = new Map();
 if (typeof window !== "undefined") {
   window.addEventListener("exm:play-start", (e) => {
     const { kind, id } = e.detail || {};
-    if (!ready() || !id || !["utwor", "podcast", "wieczor"].includes(kind)) return;
+    if (!ready() || !id || !["utwor", "podcast", "wieczor", "wideo"].includes(kind)) return;
     const ref = `${kind}:${id}`;
     st.rows.set(key("historia", ref), { typ: "historia", ref, dane: { kind }, at: Date.now() }); emit();
     call({ action: "set", typ: "historia", ref, dane: { kind } }).catch(() => {});
@@ -140,7 +142,7 @@ if (typeof window !== "undefined") {
   // Miejsce w nagraniu: co najmniej 30 s między zapisami; od razu przy pauzie i po końcu.
   window.addEventListener("exm:progress", (e) => {
     const { kind, id, pos, done, now } = e.detail || {};
-    if (!ready() || !id || !["podcast", "wieczor"].includes(kind)) return;
+    if (!ready() || !id || !["podcast", "wieczor", "wideo"].includes(kind)) return;
     const ref = `${kind}:${id}`;
     const t = Date.now();
     if (!now && !done && t - (lastSent.get(ref) || 0) < 30000) return;
