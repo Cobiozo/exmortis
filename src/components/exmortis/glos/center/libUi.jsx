@@ -27,7 +27,7 @@ export function FavButton({ id, title = "", className = "", size = "h-5 w-5" }) 
 const SAVE = {
   album: ["Zapisz w bibliotece", "Zapisane", "Zaloguj się, aby zapisywać wydawnictwa w swojej bibliotece.", "Zapisano w bibliotece", "Usunięto z biblioteki"],
   odcinek: ["Zapisz odcinek", "Zapisany", "Zaloguj się, aby zapisywać odcinki na później.", "Zapisano odcinek", "Usunięto z zapisanych"],
-  wieczor: ["Zapisz nagranie", "Zapisane", "Zaloguj się, aby zapisywać nagrania wieczorów.", "Zapisano nagranie", "Usunięto z zapisanych"],
+  wieczor: ["Zapisz film", "Zapisane", "Zaloguj się, aby zapisywać filmy.", "Zapisano film", "Usunięto z zapisanych"],
 };
 
 // Zapis wydawnictwa / odcinka / nagrania wieczoru (typ „odcinek”, ref „wieczor:<id>”). compact — sama ikona.
