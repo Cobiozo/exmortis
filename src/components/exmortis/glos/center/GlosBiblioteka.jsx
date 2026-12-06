@@ -7,7 +7,7 @@ import { hasAudio, songItem, songPath } from "../musicUtils";
 import { datePl, plUtw, useGlos } from "./glosData";
 import { useGlosNote } from "./GlosShell";
 import { AlbumCard, Cover, Empty, EpisodeRow, Skeleton, SongList } from "./ui";
-import { EveningCard, useWieczory } from "./GlosWieczory";
+import { VideoCard, useWideo } from "./GlosWideo";
 import { libNote, openNewPlaylist, useBiblioteka } from "./biblioteka";
 
 // Moja biblioteka (2.12.2026, Głos — etap 5): /glos/biblioteka (zakładki) i /glos/biblioteka/playlista/<id>.
@@ -149,7 +149,7 @@ function Playlisty({ data, b }) {
 }
 
 function Zapisane({ data, b }) {
-  const wiecz = useWieczory().data;
+  const wiecz = useWideo().data;
   const p = usePodcastPlayer();
   const albums = b.list("album").map((r) => [...data.albums, ...data.collections].find((a) => a.id === r.ref)).filter(Boolean);
   const saved = b.list("odcinek");
@@ -157,7 +157,7 @@ function Zapisane({ data, b }) {
   const evenings = saved.filter((r) => r.ref.startsWith("wieczor:")).map((r) => wiecz?.items.find((v) => `wieczor:${v.id}` === r.ref)).filter(Boolean);
   const playEp = (e) => { p.setQueue(eps.filter((x) => x.audio)); p.play(e); };
   if (!albums.length && !eps.length && !evenings.length) {
-    return <Empty title="Nic jeszcze nie zapisano">Zapisuj wydawnictwa, odcinki podcastu i nagrania wieczorów przyciskiem z ikoną zakładki — wrócisz do nich tutaj.</Empty>;
+    return <Empty title="Nic jeszcze nie zapisano">Zapisuj wydawnictwa, odcinki podcastu i filmy przyciskiem z ikoną zakładki — wrócisz do nich tutaj.</Empty>;
   }
   return (
     <div className="space-y-10">
@@ -175,8 +175,8 @@ function Zapisane({ data, b }) {
       )}
       {evenings.length > 0 && (
         <section>
-          <h2 className="exm-h3 mb-4">Nagrania wieczorów</h2>
-          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{evenings.map((v) => <li key={v.id}><EveningCard v={v} /></li>)}</ul>
+          <h2 className="exm-h3 mb-4">Wideo</h2>
+          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{evenings.map((v) => <li key={v.id}><VideoCard v={v} /></li>)}</ul>
         </section>
       )}
     </div>
@@ -192,7 +192,7 @@ const ago = (t) => {
 };
 
 function Historia({ data, b }) {
-  const wiecz = useWieczory().data;
+  const wiecz = useWideo().data;
   const navigate = useNavigate();
   const p = usePodcastPlayer();
   const [confirm, setConfirm] = useState(false);
@@ -200,7 +200,7 @@ function Historia({ data, b }) {
     const [kind, id] = r.ref.split(":");
     if (kind === "utwor") { const s = data.byId.get(id); return s && { r, kind, title: s.tytul, sub: "Utwór · " + (s.autor || "EXMORTIS"), cover: s.okladka, Icon: Music, go: () => { const it = songItem(s); p.setQueue([it]); p.play(it, 0); }, href: songPath(s) }; }
     if (kind === "podcast") { const e = data.eps.find((x) => x.id === id); return e && { r, kind, title: e.tytul, sub: "Odcinek podcastu", cover: e.okladka, Icon: Mic, href: `/glos/${e.slug}` }; }
-    if (kind === "wieczor") { const v = wiecz?.items.find((x) => x.id === id); return v && { r, kind, title: v.title, sub: "Nagranie wieczoru", cover: v.cover_image, Icon: Video, href: `/glos/wieczory/${v.slug}` }; }
+    if (kind === "wieczor") { const v = wiecz?.items.find((x) => x.id === id); return v && { r, kind, title: v.tytul, sub: "Wideo", cover: v.okladka, Icon: Video, href: `/glos/wideo/${v.slug}` }; }
     return null;
   }).filter(Boolean), [b.v, data, wiecz]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows.length) return <Empty title="Historia jest pusta">Tu pojawi się to, czego słuchasz i co oglądasz (ostatnie 100 pozycji).</Empty>;
