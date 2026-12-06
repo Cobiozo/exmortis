@@ -64,6 +64,7 @@ const CmsPage = lazyPage(() => import('@/pages/CmsPage'));
 import CmsRoutePage from '@/components/cms/CmsRoutePage';
 import Listopad from '@/pages/Listopad';
 import ShopRedirect from '@/components/exmortis/shop/ShopRedirect';
+import WieczoryRedirect from '@/components/exmortis/glos/center/WieczoryRedirect';
 const ListyPotwierdz = lazyPage(() => import('@/pages/ListyPotwierdz'));
 const ListyWypis = lazyPage(() => import('@/pages/ListyWypis'));
 const ZmianaAdresu = lazyPage(() => import('@/pages/ZmianaAdresu'));
@@ -165,8 +166,11 @@ const AuthenticatedApp = () => {
           <Route path="/glos/albumy" element={<GlosCenter view="albumy" />} />
           <Route path="/glos/podcast" element={<GlosCenter view="podcast" />} />
           <Route path="/glos/szukaj" element={<GlosCenter view="szukaj" />} />
-          <Route path="/glos/wieczory" element={<GlosCenter view="wieczory" />} />
-          <Route path="/glos/wieczory/:slug" element={<GlosCenter view="wieczor" />} />
+          <Route path="/glos/wideo" element={<GlosCenter view="wideo" />} />
+          <Route path="/glos/wideo/:slug" element={<GlosCenter view="wideoFilm" />} />
+          {/* Stare adresy Wieczorów (do 6.12.2026) → Wideo. Linki z maili dalej działają. */}
+          <Route path="/glos/wieczory" element={<WieczoryRedirect />} />
+          <Route path="/glos/wieczory/:slug" element={<WieczoryRedirect />} />
           <Route path="/glos/biblioteka" element={<GlosCenter view="biblioteka" />} />
           <Route path="/glos/biblioteka/playlista/:ref" element={<GlosCenter view="playlista" />} />
           <Route path="/glos/:slug" element={<CmsRoutePage slug="_odcinek" />} />

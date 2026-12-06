@@ -18,7 +18,7 @@ function cleanDane(typ, d) {
     return { nazwa, utwory };
   }
   if (typ === "postep") return { pos: Math.max(0, Math.round(Number(d.pos) || 0)), done: !!d.done };
-  if (typ === "historia") return { kind: ["utwor", "podcast", "wieczor"].includes(d.kind) ? d.kind : "utwor" };
+  if (typ === "historia") return { kind: ["utwor", "podcast", "wieczor", "wideo"].includes(d.kind) ? d.kind : "utwor" };
   return {};
 }
 
