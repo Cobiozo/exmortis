@@ -3,7 +3,7 @@ import GlosShell from "@/components/exmortis/glos/center/GlosShell";
 import { GlosAlbumy, GlosMuzyka, GlosSzukaj } from "@/components/exmortis/glos/center/GlosViews";
 import GlosPodcast from "@/components/exmortis/glos/center/GlosPodcast";
 import GlosAlbum from "@/pages/GlosAlbum";
-import { GlosWieczor, GlosWieczoryList } from "@/components/exmortis/glos/center/GlosWieczory";
+import { GlosWideoFilm, GlosWideoList } from "@/components/exmortis/glos/center/GlosWideo";
 import { GlosBibliotekaView, GlosMojaPlaylista } from "@/components/exmortis/glos/center/GlosBiblioteka";
 
 // Podstrony centrum Głosu (2.12.2026, etap 2): /glos/muzyka, /glos/albumy, /glos/podcast, /glos/szukaj
@@ -15,8 +15,8 @@ const VIEWS = {
   szukaj: GlosSzukaj,
   album: GlosAlbum,
   podcast: GlosPodcast,
-  wieczory: GlosWieczoryList,
-  wieczor: GlosWieczor,
+  wideo: GlosWideoList,
+  film: GlosWideoFilm,
   biblioteka: GlosBibliotekaView,
   playlista: GlosMojaPlaylista,
 };
