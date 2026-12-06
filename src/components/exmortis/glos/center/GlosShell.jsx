@@ -12,7 +12,7 @@ const NAV = [
   ["/glos", "Strona główna", Home, true],
   ["/glos/muzyka", "Muzyka", Music],
   ["/glos/podcast", "Podcasty", Mic],
-  ["/glos/wieczory", "Wieczory", Video],
+  ["/glos/wideo", "Wideo", Video],
   ["/glos/albumy", "Albumy", Disc3],
   ["/glos/szukaj", "Szukaj", Search],
   ["/glos/biblioteka", "Moja biblioteka", Library],
