@@ -1,1 +1,0 @@
-import"./rolldown-runtime-XKyaHtl9.js";import{jr as e}from"./icons-BgIX266x.js";import{t}from"./jsx-runtime-BsojtuUq.js";import{a as n}from"./legalRender-B4cMHBYj.js";import{t as r}from"./LegalPage-BUgdmCjM.js";e();var i=t();function a(){return(0,i.jsx)(r,{doc:n,docKey:`regulamin`})}export{a as default};
