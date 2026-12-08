@@ -7,7 +7,6 @@ import ContentWarning from "@/components/exmortis/podcast/ContentWarning";
 import EpisodeMedia from "@/components/exmortis/podcast/EpisodeMedia";
 import ShareBox from "@/components/exmortis/podcast/ShareBox";
 import ShareButton from "@/components/exmortis/podcast/ShareButton";
-import SubscribeLinks from "@/components/exmortis/podcast/SubscribeLinks";
 import QuietSignup from "@/components/exmortis/podcast/QuietSignup";
 import EpisodeSeo from "@/components/exmortis/podcast/EpisodeSeo";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
@@ -61,7 +60,7 @@ export default function PodcastEpisode() {
           </div>
         </header>
         <ContentWarning topics={ep.ostrzezenia} />
-        <EpisodeMedia ep={ep} startAt={startAt} />
+        <EpisodeMedia ep={ep} startAt={startAt} settings={settings} />
         <ShareButton ep={ep} up={false} />
         {!!chapters.length && (
           <ol className="border-y hairline divide-y hairline">
@@ -81,7 +80,6 @@ export default function PodcastEpisode() {
           </div>
         )}
         <ShareBox ep={ep} />
-        <div className="space-y-3"><p className="technical text-[10px] text-foreground/55">SŁUCHAJ TEŻ NA</p><SubscribeLinks settings={{ spotify: ep.spotify || settings?.spotify, youtube: ep.youtube || settings?.youtube, apple: settings?.apple }} small /></div>
         {!!more.length && (
           <div className="space-y-3"><p className="technical text-[10px] text-foreground/55">KOLEJNE ODCINKI</p>
             {more.map((e) => <Link key={e.id} to={`/glos/${e.slug}`} className="block border hairline p-4 hover:border-[#C9A24A]"><span className="font-mono text-xs gold-text mr-3">#{e.numer}</span><span className="shop-heading text-lg text-[#F5EFE1]">{e.tytul}</span></Link>)}
