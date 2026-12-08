@@ -1,1 +1,0 @@
-import"./rolldown-runtime-XKyaHtl9.js";import{Mr as e}from"./icons-D0e9ZXrI.js";import{t}from"./jsx-runtime-BHx9-jne.js";import{t as n}from"./index-U3RWP3Q9.js";e();var r=t();function i(){return(0,r.jsx)(n,{slug:`sklep`})}export{i as default};
