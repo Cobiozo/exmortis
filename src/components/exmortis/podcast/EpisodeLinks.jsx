@@ -15,7 +15,7 @@ export default function EpisodeLinks({ spotify, youtube, apple }) {
       ))}
       <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer"
         className="inline-flex min-h-10 items-center gap-2 rounded-exm-pill bg-exm-gold px-4 text-[13px] font-semibold text-exm-bg transition-colors hover:bg-exm-gold-hover sm:ml-auto">
-        <Coffee className="h-4 w-4" aria-hidden="true" />Postaw kawę – wesprzyj
+        <Coffee className="h-4 w-4" aria-hidden="true" />Wesprzyj
       </a>
     </div>
   );

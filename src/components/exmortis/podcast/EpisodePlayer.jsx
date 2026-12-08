@@ -3,6 +3,7 @@ import { Pause, Play, RotateCcw, RotateCw, Loader2 } from "lucide-react";
 import { usePodcastPlayer, savedPos } from "./PlayerContext";
 import { fmtT } from "./podcastUtils";
 import SeekBar from "./SeekBar";
+import VolumeControl from "@/components/exmortis/glos/now/VolumeControl";
 
 const RATES = [0.8, 1, 1.25, 1.5, 2];
 
@@ -49,7 +50,8 @@ export default function EpisodePlayer({ ep, startAt, links }) {
               className={`rounded-exm-pill px-3 py-1 text-[13px] digits transition-colors ${p.rate === r ? "bg-exm-gold text-exm-bg font-semibold" : "text-exm-muted hover:text-exm-ivory"}`}>{r}×</button>
           ))}
         </div>
-        {resume > 0 && <button type="button" onClick={() => p.play(ep, resume)} className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-exm-pill border border-exm-gold-line px-4 text-[13px] font-medium text-exm-gold transition-colors hover:bg-exm-gold hover:text-exm-bg"><Play className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />Kontynuuj od {fmtT(resume)}</button>}
+        <div className="sm:ml-auto"><VolumeControl /></div>
+        {resume > 0 && <button type="button" onClick={() => p.play(ep, resume)} className="inline-flex min-h-10 items-center gap-2 rounded-exm-pill border border-exm-gold-line px-4 text-[13px] font-medium text-exm-gold transition-colors hover:bg-exm-gold hover:text-exm-bg"><Play className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />Kontynuuj od {fmtT(resume)}</button>}
       </div>
 
       {links && <div className="mt-6 border-t border-exm-line pt-5">{links}</div>}
