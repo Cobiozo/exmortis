@@ -76,7 +76,26 @@ export default function AeternumFocus() {
 
   const start = (from = null) => { setEnded(false); if (mine && from === null) { p.toggle(); return; } p.setQueue([item]); p.play(item, from || 0); };
   const toggleFull = () => { if (!document.fullscreenElement) root.current?.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); };
-  const close = () => { if (document.fullscreenElement) document.exitFullscreen?.(); navigate("/cisza/coram-deo#aeternum"); };
+  // Powrót zawsze do sekcji AETERNUM w Coram Deo, z zastąpieniem wpisu historii (bez pętli „Wróć” → pieśń).
+  const close = () => { if (document.fullscreenElement) document.exitFullscreen?.(); navigate("/cisza/coram-deo#aeternum", { replace: true }); };
+  // Okno trybu skupienia: fokus na początku, pętla Tab wewnątrz nakładki, Esc = powrót (poza pełnym ekranem — tam Esc zamyka pełny ekran).
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return undefined;
+    const first = el.querySelector("[data-autofocus]");
+    first?.focus({ preventScroll: true });
+    const onKey = (e) => {
+      if (e.key === "Escape" && !document.fullscreenElement) { e.preventDefault(); close(); return; }
+      if (e.key !== "Tab") return;
+      const f = [...el.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null);
+      if (!f.length) return;
+      const a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [slug, !!song]);
 
   if (error) return <Shell close={close}><p className="p-8 text-exm-muted">Nie udało się wczytać pieśni. Odśwież stronę za chwilę.</p></Shell>;
   if (!data) return <Shell close={close}><div className="grid min-h-[60vh] place-items-center"><Loader2 className="h-6 w-6 animate-spin text-exm-gold" /></div></Shell>;
@@ -93,7 +112,7 @@ export default function AeternumFocus() {
         <div className="mx-auto flex min-h-full max-w-[1280px] flex-col px-4 pb-[calc(16px+env(safe-area-inset-bottom))] pt-[calc(10px+env(safe-area-inset-top))] sm:px-8">
           {/* Górny pasek */}
           <div className="flex items-center justify-between gap-2">
-            <button type="button" onClick={close} className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[14px] text-exm-muted hover:text-exm-ivory"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Coram Deo</button>
+            <button type="button" data-autofocus onClick={close} className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[14px] text-exm-muted hover:text-exm-ivory"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Wróć do Coram Deo</button>
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => setHideImg((v) => !v)} aria-pressed={hideImg} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[13px] text-exm-muted hover:text-exm-ivory lg:hidden">
                 {hideImg ? <Eye className="h-4 w-4" aria-hidden="true" /> : <EyeOff className="h-4 w-4" aria-hidden="true" />}{hideImg ? "Pokaż obraz" : "Ukryj obraz"}
@@ -205,7 +224,7 @@ function Shell({ children, close }) {
   return (
     <div className="fixed inset-0 z-[75] overflow-y-auto bg-[#070707] text-exm-text">
       <div className="mx-auto max-w-3xl px-4 pt-4">
-        <button type="button" onClick={close} className="inline-flex min-h-11 items-center gap-2 text-[14px] text-exm-muted hover:text-exm-ivory"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Coram Deo</button>
+        <button type="button" onClick={close} className="inline-flex min-h-11 items-center gap-2 text-[14px] text-exm-muted hover:text-exm-ivory"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Wróć do Coram Deo</button>
         {children}
       </div>
     </div>

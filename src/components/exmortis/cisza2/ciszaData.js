@@ -50,6 +50,25 @@ export const PORA = { rano: "Rano", dzien: "W ciągu dnia", wieczor: "Wieczorem"
 export const RODZAJ = { tradycyjny: "Tekst tradycyjny", autorski: "Autorskie rozważanie" };
 export const treschPath = (t) => `/cisza/t/${t.slug}`;
 export const minutes = (s) => (s ? `${Math.max(1, Math.round(s / 60))} min` : "");
+// Format treści wyliczany z danych (poprawki po audycie 9.12.2026): nie obiecujemy nagrań, których nie ma.
+export const mmss = (s) => (s > 0 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : "");
+export const czytanieMin = (t) => { const w = String(t?.tekst || "").trim().split(/\s+/).filter(Boolean).length; return w ? Math.max(1, Math.ceil(w / 180)) : 0; };
+export const formatLabels = (t) => [
+  t.tekst ? `Do czytania · ok. ${czytanieMin(t)} min` : "",
+  t.audio_url ? (t.dlugosc_s ? `Nagranie · ${mmss(t.dlugosc_s)}` : "Nagranie") : "",
+].filter(Boolean);
+// Nazwa działu medytacji zależna od tego, co jest opublikowane.
+export const medNazwa = (list) => {
+  const a = list.some((t) => t.audio_url), x = list.some((t) => !t.audio_url && t.tekst);
+  return a && x ? "Medytacje i rozważania" : a ? "Medytacje prowadzone" : "Rozważania do czytania";
+};
+// „Dobre słowo na dziś”: ta sama pozycja przez całą dobę (czas polski), kolejna następnego dnia. Nic nie zapisujemy.
+export const dzisIndex = (n) => {
+  if (!n) return 0;
+  const [y, m, d] = todayWarsaw().split("-").map(Number);
+  const doy = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5);
+  return (doy + y) % n;
+};
 
 // Element dla wspólnego odtwarzacza (jedno audio na całą stronę). kind „cisza” nie trafia do historii Głosu.
 export const playItem = (t) => ({ id: `cisza-${t.id}`, kind: "cisza", tytul: t.tytul, autor: "CISZA · exmortis", audio: t.audio_url, okladka: "", href: treschPath(t), dlugosc_s: t.dlugosc_s || 0 });

@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ChevronDown, ExternalLink, Headphones, Maximize2, Music } from "lucide-react";
-import { useCisza, useWarsawDay, KATEGORIA, PORA, rozaniecDzis, treschPath, minutes } from "@/components/exmortis/cisza2/ciszaData";
+import { useCisza, useWarsawDay, KATEGORIA, PORA, rozaniecDzis, treschPath, formatLabels } from "@/components/exmortis/cisza2/ciszaData";
 import { Back, CiszaPage, Hero, PlayButton, Section, SectionHead, TrescRow, oprawa } from "@/components/exmortis/cisza2/ui";
 import Liturgia from "@/components/exmortis/cisza2/Liturgia";
 import { usePageMeta } from "@/lib/usePageMeta";
@@ -45,15 +45,15 @@ export default function CoramDeo() {
 
   return (
     <CiszaPage wide>
-      <Back label="Cisza" />
-      <Hero img={oprawa(data, "krzy")} eyebrow="Coram Deo · przestrzeń chrześcijańska" title="W obecności Boga" lead="Słowo na dziś, pieśń, modlitwa. Zatrzymaj się na tyle, na ile możesz.">
-        <a href="#dzisiaj" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><BookOpen className="h-4 w-4" aria-hidden="true" /> Słowo na dziś</a>
+      <Back />
+      <Hero img={oprawa(data, "krzy")} eyebrow="Coram Deo · przestrzeń chrześcijańska" title="W obecności Boga" lead="Ewangelia dnia, pieśń, modlitwa. Zatrzymaj się na tyle, na ile możesz.">
+        <a href="#dzisiaj" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><BookOpen className="h-4 w-4" aria-hidden="true" /> Ewangelia i liturgia dnia</a>
         {ae && <a href="#aeternum" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]"><Music className="h-4 w-4" aria-hidden="true" /> Pieśni AETERNUM</a>}
         {rozaniec.length > 0 && <a href="#rozaniec" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]">Różaniec</a>}
       </Hero>
 
       <section id="dzisiaj" aria-labelledby="dzisiaj-h" className="scroll-mt-[calc(var(--exm-header-h)+16px)]">
-        <SectionHead id="dzisiaj-h" title="Dzisiaj" lead="Czytania i liturgia dnia według kalendarza liturgicznego." />
+        <SectionHead id="dzisiaj-h" title="Ewangelia i liturgia dnia" lead="Czytania na dziś według kalendarza liturgicznego Kościoła w Polsce." />
         <div className="rounded-[var(--exm-r-card)] border border-exm-line bg-gradient-to-br from-exm-surface-2 to-exm-surface p-5 sm:p-7">
           <Liturgia day={day} wersja="skrot" widget={!!u.widget} />
           {u.widget && <Link to="/cisza/coram-deo/liturgia" className="mt-4 inline-flex min-h-11 items-center gap-2 text-[14px] font-medium text-exm-gold hover:underline">Pełne czytania i Ewangelia <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
@@ -108,12 +108,12 @@ export default function CoramDeo() {
           <ul className="grid gap-4 md:grid-cols-3">
             {medytacje.map((t) => (
               <li key={t.id} className="flex flex-col rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-5">
-                <p className="exm-eyebrow flex items-center gap-2">{t.audio_url ? <><Headphones className="h-4 w-4" aria-hidden="true" /> {minutes(t.dlugosc_s) || "Nagranie"}</> : <><BookOpen className="h-4 w-4" aria-hidden="true" /> Tekst</>}</p>
+                <p className="flex items-center gap-2 text-[13px] text-exm-muted">{t.audio_url ? <Headphones className="h-4 w-4 text-exm-gold" aria-hidden="true" /> : <BookOpen className="h-4 w-4 text-exm-gold" aria-hidden="true" />} {formatLabels(t).join(" · ")}</p>
                 <Link to={treschPath(t)} className="mt-2 font-exm-serif text-[20px] leading-snug text-exm-ivory hover:text-exm-gold">{t.tytul}</Link>
                 {t.opis && <p className="mt-1 text-[13.5px] text-exm-muted">{t.opis}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
                   {t.audio_url && <PlayButton t={t} />}
-                  <Link to={treschPath(t)} className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-exm-gold hover:underline">Czytaj <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+                  {t.tekst && <Link to={treschPath(t)} aria-label={`Przeczytaj: ${t.tytul}`} className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-exm-gold hover:underline">Przeczytaj <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
                 </div>
               </li>
             ))}
