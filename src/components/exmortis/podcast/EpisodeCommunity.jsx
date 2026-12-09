@@ -66,7 +66,7 @@ export default function EpisodeCommunity({ ep }) {
       setText("");
       setD((x) => ({ ...x, komentarze: [r.komentarz, ...x.komentarze] }));
       setNote(r.pilny
-        ? { kind: "pilny", text: "Dziękuję, że napisałeś(-aś). Twój komentarz nie jest publiczny — przeczytam go osobiście." }
+        ? { kind: "pilny", text: "Dziękuję za te słowa. Twój komentarz nie jest publiczny — przeczytam go osobiście." }
         : { kind: "ok", text: "Dziękuję. Komentarz jest widoczny pod odcinkiem." });
     } catch (x) { setNote({ kind: "err", text: x.message }); }
     setBusy("");
@@ -78,14 +78,13 @@ export default function EpisodeCommunity({ ep }) {
   };
 
   if (err) return null; // sekcja nie blokuje strony odcinka, gdy serwer chwilowo nie odpowiada
-  const visible = d ? d.komentarze.filter((c) => c.status === undefined || c.status === "widoczny") : [];
   const count = d ? d.komentarze.filter((c) => !c.mine || c.status === "widoczny").length : 0;
 
   return (
     <section id="komentarze" aria-labelledby="komentarze-h" className="scroll-mt-[calc(var(--exm-header-h)+16px)] space-y-6 rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-5 sm:p-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 id="komentarze-h" className="exm-h3">Jak odebrałeś(-aś) ten odcinek?</h2>
+          <h2 id="komentarze-h" className="exm-h3">Oceny i komentarze</h2>
           <p className="mt-1 text-[14px] text-exm-muted">
             {!d ? "Wczytywanie…" : d.ile ? <><span className="font-semibold text-exm-gold">{String(d.srednia).replace(".", ",")}</span> / 5 · {d.ile} {ocen(d.ile)}</> : "Nikt jeszcze nie ocenił tego odcinka."}
             {d && count > 0 && <> · {count} {kom(count)}</>}
@@ -165,7 +164,6 @@ export default function EpisodeCommunity({ ep }) {
           })}
         </ol>
       ) : <p className="text-[14.5px] text-exm-muted">{isAuthenticated ? "Bądź pierwszą osobą, która podzieli się refleksją." : "Nie ma jeszcze komentarzy."}</p>)}
-      {d && visible.length === 0 && d.komentarze.length > 0 && null}
     </section>
   );
 }
