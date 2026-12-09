@@ -74,6 +74,34 @@ export async function UploadPrivateFile({ file }) {
   return { file_uri: `cf/private/${j.name}`, size: j.size, pdf_js: j.pdf_js === true };
 }
 
+// Duże pliki (wideo do Głosu, 9.12.2026): to samo wgranie prywatne, ale z paskiem postępu (XHR) i możliwością przerwania.
+// onProgress(0–1); zwraca { promise, abort }.
+export function uploadPrivateWithProgress(file, onProgress) {
+  const xhr = new XMLHttpRequest();
+  const promise = (async () => {
+    if (!file) throw new Error("Nie wybrano pliku.");
+    const t = await token();
+    return new Promise((resolve, reject) => {
+      const body = new FormData();
+      body.append("file", file, file.name || "plik");
+      xhr.open("POST", `${API}/upload?scope=private`);
+      xhr.setRequestHeader("Authorization", `Bearer ${t}`);
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+      xhr.onerror = () => reject(new Error("Połączenie przerwane podczas wgrywania. Spróbuj ponownie."));
+      xhr.onabort = () => reject(Object.assign(new Error("Wgrywanie przerwane."), { aborted: true }));
+      xhr.onload = () => {
+        let j = null;
+        try { j = JSON.parse(xhr.responseText); } catch { j = null; }
+        if (xhr.status === 413) return reject(new Error("Plik jest większy niż limit magazynu (500 MB)."));
+        if (xhr.status < 200 || xhr.status >= 300 || !j?.name) return reject(new Error(`Nie udało się wgrać pliku: ${(j && (j.error || j.message)) || `błąd ${xhr.status}`}`));
+        resolve({ file_uri: `cf/private/${j.name}`, size: j.size });
+      };
+      xhr.send(body);
+    });
+  })();
+  return { promise, abort: () => xhr.abort() };
+}
+
 // Podpisany link do pliku prywatnego (podgląd w panelu). Adresy http zwracamy bez zmian.
 export async function CreateFileSignedUrl({ file_uri, expires_in = 300 }) {
   const uri = String(file_uri || "");
