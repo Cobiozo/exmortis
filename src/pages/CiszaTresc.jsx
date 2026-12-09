@@ -7,6 +7,31 @@ import { usePageMeta } from "@/lib/usePageMeta";
 
 // /cisza/t/<adres> — jedna treść: modlitwa, rozważanie, medytacja, dobre słowo, lectio divina.
 // Tekst tradycyjny i autorskie rozważanie są wyraźnie oznaczone; źródło i licencja pod tekstem.
+// Tekst jako akapity (pusta linia). Krótka pierwsza linia akapitu, która jest nagłówkiem części (np. „Wprowadzenie”,
+// „1. Zwiastowanie…”, „Lectio”), staje się śródtytułem; następna linia z siglum (np. „Łk 1,26–38”) — podpisem. Tylko tekst, bez HTML.
+const HEAD = /^(Wprowadzenie|Zakończenie|Koronka|Przygotowanie|Lectio|Meditatio|Oratio|Contemplatio|Actio|\d\.\s.{3,90})$/;
+const SIGLA = /^(Inspiracja:\s*)?[0-9]?\s?[A-ZŁŚŻ][a-ząćęłńóśźż]{0,4}\s\d+,\d/;
+function Tekst({ text }) {
+  return (
+    <div className="max-w-[62ch] space-y-5 font-exm-serif text-[19px] leading-[1.75] text-[#efe7d6] sm:text-[20px]">
+      {text.split(/\n\s*\n/).map((p, i) => {
+        const lines = p.split("\n");
+        if (HEAD.test(lines[0].trim()) && lines.length > 1) {
+          const sig = SIGLA.test((lines[1] || "").trim()) && lines.length > 2;
+          return (
+            <section key={i} className="space-y-1">
+              <h2 className="pt-2 font-exm-sans text-[13px] font-semibold uppercase tracking-[0.12em] text-exm-gold">{lines[0]}</h2>
+              {sig && <p className="text-[14px] italic text-exm-muted">{lines[1]}</p>}
+              <p className="whitespace-pre-line">{lines.slice(sig ? 2 : 1).join("\n")}</p>
+            </section>
+          );
+        }
+        return <p key={i} className="whitespace-pre-line">{p}</p>;
+      })}
+    </div>
+  );
+}
+
 export default function CiszaTresc() {
   const { slug } = useParams();
   const { data, error } = useCisza();
@@ -31,7 +56,7 @@ export default function CiszaTresc() {
             </header>
             {t.audio_url && <PlayButton t={t} />}
             {t.tekst && (
-              <div className="max-w-[62ch] whitespace-pre-line font-exm-serif text-[19px] leading-[1.75] text-[#efe7d6] sm:text-[20px]">{t.tekst}</div>
+              <Tekst text={t.tekst} />
             )}
             {(t.zrodlo || t.zrodlo_url) && (
               <p className="border-t border-exm-line pt-4 text-[13px] text-exm-muted">
