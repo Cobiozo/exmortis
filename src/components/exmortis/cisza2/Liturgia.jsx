@@ -48,7 +48,7 @@ export default function Liturgia({ day, wersja = "skrot", widget = false }) {
     window.addEventListener("message", onMsg);
     const t = setTimeout(() => setState((s) => (s === "load" ? "fail" : s)), 9000);
     return () => { window.removeEventListener("message", onMsg); clearTimeout(t); };
-  }, [show, day, wersja]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, day, wersja]);
 
   if (!widget) return <Fallback day={day} />;
   if (!show) {
