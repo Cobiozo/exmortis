@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, BookOpen, Headphones, Pause, Play } from "lucide-react";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
@@ -22,6 +22,40 @@ export function Back({ to = "/cisza", label = "CISZA" }) {
     ? <button type="button" onClick={() => navigate(-1)} className={cls}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Wróć</button>
     : <Link to={to} className={cls}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> {label}</Link>;
 }
+
+// Baner wejściowy w stylu Głosu (9.12.2026): obraz z biblioteki opraw przygaszony gradientem, tytuł, akcje.
+export function Hero({ img, eyebrow, title, lead, children, compact = false }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <section aria-label={typeof title === "string" ? title : undefined} className={`relative isolate overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface ${compact ? "px-5 py-6 sm:px-10 sm:py-9" : "px-5 py-8 sm:px-10 sm:py-14"}`}>
+      {img && <img src={img} alt="" aria-hidden="true" onLoad={() => setOk(true)} className={`absolute inset-0 -z-20 h-full w-full object-cover object-[75%_center] transition-opacity duration-700 ${ok ? "opacity-40 sm:opacity-60" : "opacity-0"}`} />}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-exm-bg via-exm-bg/85 to-exm-bg/10" aria-hidden="true" />
+      {eyebrow && <p className="exm-eyebrow">{eyebrow}</p>}
+      <h1 className="mt-2 max-w-[18ch] font-exm-serif text-[36px] leading-[1.05] text-exm-ivory sm:text-[54px]" style={{ textWrap: "balance" }}>{title}</h1>
+      {lead && <p className="mt-3 max-w-[46ch] text-[16px] leading-relaxed text-[#d9d2c3] sm:text-[18px]">{lead}</p>}
+      {children && <div className="mt-6 flex flex-wrap items-center gap-3">{children}</div>}
+    </section>
+  );
+}
+
+export function SectionHead({ title, to, more = "Wszystkie", lead, id }) {
+  return (
+    <div className="mb-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id={id} className="exm-h3">{title}</h2>
+        {to && <Link to={to} className="shrink-0 text-[13px] text-exm-muted hover:text-exm-gold">{more}</Link>}
+      </div>
+      {lead && <p className="mt-1 max-w-[60ch] text-[15px] leading-relaxed text-exm-muted">{lead}</p>}
+    </div>
+  );
+}
+
+// Obraz oprawy po fragmencie nazwy (np. "krzy", "świec") — gdy brak, pierwsza aktywna.
+export const oprawa = (data, ...keys) => {
+  const l = data?.oprawy || [];
+  for (const k of keys) { const o = l.find((x) => (x.nazwa || "").toLowerCase().includes(k)); if (o) return o.obraz; }
+  return l[0]?.obraz || "";
+};
 
 export function Head({ eyebrow, title, lead }) {
   return (
