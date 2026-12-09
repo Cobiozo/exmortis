@@ -20,7 +20,7 @@ function Tekst({ text }) {
           const sig = SIGLA.test((lines[1] || "").trim()) && lines.length > 2;
           return (
             <section key={i} className="space-y-1">
-              <h2 className="pt-2 font-exm-sans text-[13px] font-semibold uppercase tracking-[0.12em] text-exm-gold">{lines[0]}</h2>
+              <h2 className="pt-2 font-sans text-[13px] font-semibold uppercase tracking-[0.12em] text-exm-gold">{lines[0]}</h2>
               {sig && <p className="text-[14px] italic text-exm-muted">{lines[1]}</p>}
               <p className="whitespace-pre-line">{lines.slice(sig ? 2 : 1).join("\n")}</p>
             </section>
