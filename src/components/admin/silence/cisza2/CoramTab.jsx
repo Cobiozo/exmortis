@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Pencil, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Notice, SkeletonList } from "@/components/admin/ui/kit";
 import { loadGlos } from "@/components/exmortis/glos/center/glosData";
