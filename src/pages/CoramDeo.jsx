@@ -1,14 +1,32 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, ExternalLink, Maximize2, Music } from "lucide-react";
-import { useCisza, useWarsawDay, KATEGORIA, PORA } from "@/components/exmortis/cisza2/ciszaData";
-import { Back, CiszaPage, Hero, Section, SectionHead, TrescRow, oprawa } from "@/components/exmortis/cisza2/ui";
+import { ArrowRight, BookOpen, ChevronDown, ExternalLink, Headphones, Maximize2, Music } from "lucide-react";
+import { useCisza, useWarsawDay, KATEGORIA, PORA, rozaniecDzis, treschPath, minutes } from "@/components/exmortis/cisza2/ciszaData";
+import { Back, CiszaPage, Hero, PlayButton, Section, SectionHead, TrescRow, oprawa } from "@/components/exmortis/cisza2/ui";
 import Liturgia from "@/components/exmortis/cisza2/Liturgia";
 import { usePageMeta } from "@/lib/usePageMeta";
 
 // /cisza/coram-deo — chrześcijańska część CISZY (9.12.2026; wygląd jak w Głosie: baner, okładki w siatce). Sekcje pokazują się tylko, gdy mają opublikowaną treść.
-// Kolejność: Dzisiaj (liturgia) → AETERNUM (tryb skupienia) → Rytm dnia → Modlitwy → Lectio divina → Liturgia Godzin.
-const ORDER_KAT = ["rozaniec", "koronka", "apel", "tematyczna", "rozwazanie", "inne", ""];
+// Kolejność: Dzisiaj (liturgia) → AETERNUM → Rytm dnia → Różaniec → Medytacje chrześcijańskie → Modlitwy → Lectio divina → Liturgia Godzin.
+// Każda pozycja może mieć nagranie (Panel → Cisza → Treści) — wtedy obok tytułu pojawia się przycisk odtwarzania.
+const ORDER_KAT = ["koronka", "apel", "tematyczna", "tradycyjne", "rozwazanie", "inne", ""];
+
+// Karta części Różańca: tytuł, sugerowane dni, „Na dziś”, odtwarzanie nagrania (gdy jest) i przejście do tekstu.
+function RozaniecCard({ t, dzis }) {
+  return (
+    <li className={`flex flex-col rounded-[var(--exm-r-card)] border p-5 ${dzis ? "border-exm-gold-line bg-gradient-to-br from-exm-surface-2 to-exm-surface" : "border-exm-line bg-exm-surface"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="font-exm-serif text-[22px] leading-snug text-exm-ivory">{t.tytul}</h3>
+        {dzis && <span className="shrink-0 rounded-exm-pill bg-exm-gold px-2.5 py-1 text-[12px] font-medium text-exm-bg">Na dziś</span>}
+      </div>
+      {t.opis && <p className="mt-1 text-[13.5px] text-exm-muted">{t.opis}</p>}
+      <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+        {t.audio_url && <PlayButton t={t} />}
+        <Link to={treschPath(t)} className={`${t.audio_url ? "btn-ghost" : "btn-relic"} inline-flex !min-h-11 items-center gap-2 !px-4 !py-2 text-[14px]`}>Módl się z tekstem <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+      </div>
+    </li>
+  );
+}
 
 export default function CoramDeo() {
   const { data } = useCisza();
@@ -16,7 +34,10 @@ export default function CoramDeo() {
   usePageMeta({ canonical: "/cisza/coram-deo" });
   const coram = (data?.tresci || []).filter((t) => t.przestrzen === "coram");
   const rytm = Object.keys(PORA).map((p) => [p, coram.filter((t) => t.pora === p)]).filter(([, l]) => l.length);
-  const modlitwy = coram.filter((t) => ["modlitwa", "rozwazanie"].includes(t.typ) && !t.pora);
+  const modlitwy = coram.filter((t) => ["modlitwa", "rozwazanie"].includes(t.typ) && !t.pora && t.kategoria !== "rozaniec");
+  const rozaniec = coram.filter((t) => t.kategoria === "rozaniec" && !t.pora);
+  const dzis = rozaniecDzis();
+  const medytacje = coram.filter((t) => t.typ === "medytacja");
   const grupy = ORDER_KAT.map((k) => [k, modlitwy.filter((t) => (t.kategoria || "") === k)]).filter(([, l]) => l.length);
   const lectio = coram.filter((t) => t.typ === "lectio");
   const ae = data?.aeternum;
@@ -28,6 +49,7 @@ export default function CoramDeo() {
       <Hero img={oprawa(data, "krzy")} eyebrow="Coram Deo · przestrzeń chrześcijańska" title="W obecności Boga" lead="Słowo na dziś, pieśń, modlitwa. Zatrzymaj się na tyle, na ile możesz.">
         <a href="#dzisiaj" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><BookOpen className="h-4 w-4" aria-hidden="true" /> Słowo na dziś</a>
         {ae && <a href="#aeternum" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]"><Music className="h-4 w-4" aria-hidden="true" /> Pieśni AETERNUM</a>}
+        {rozaniec.length > 0 && <a href="#rozaniec" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]">Różaniec</a>}
       </Hero>
 
       <section id="dzisiaj" aria-labelledby="dzisiaj-h" className="scroll-mt-[calc(var(--exm-header-h)+16px)]">
@@ -63,7 +85,7 @@ export default function CoramDeo() {
       )}
 
       {rytm.length > 0 && (
-        <Section id="rytm" title="Rytm dnia" lead="Krótko rano, w ciągu dnia i wieczorem.">
+        <Section id="rytm" title="Rytm dnia" lead="Krótko rano, w ciągu dnia i wieczorem. Modlitwy autorskie pomagają uświęcać czas; nie zastępują Liturgii Godzin.">
           <div className="grid gap-4 md:grid-cols-3">
             {rytm.map(([p, l]) => (
               <div key={p} className="rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-4">
@@ -75,19 +97,51 @@ export default function CoramDeo() {
         </Section>
       )}
 
+      {rozaniec.length > 0 && (
+        <Section id="rozaniec" title="Różaniec" lead="Kontemplacja tajemnic Chrystusa wraz z Maryją. Wybór części według dni jest wskazaniem, nie obowiązkiem.">
+          <ul className="grid gap-4 sm:grid-cols-2">{rozaniec.map((t) => <RozaniecCard key={t.id} t={t} dzis={t.slug.endsWith("-" + dzis)} />)}</ul>
+        </Section>
+      )}
+
+      {medytacje.length > 0 && (
+        <Section id="medytacje" title="Medytacje chrześcijańskie" lead="Modlitewne spotkanie z Bogiem przez Chrystusa w Duchu Świętym — przy Piśmie Świętym, bez wymuszania emocji ani znaków.">
+          <ul className="grid gap-4 md:grid-cols-3">
+            {medytacje.map((t) => (
+              <li key={t.id} className="flex flex-col rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-5">
+                <p className="exm-eyebrow flex items-center gap-2"><Headphones className="h-4 w-4" aria-hidden="true" /> {t.audio_url ? minutes(t.dlugosc_s) || "Nagranie" : "Tekst"}</p>
+                <Link to={treschPath(t)} className="mt-2 font-exm-serif text-[20px] leading-snug text-exm-ivory hover:text-exm-gold">{t.tytul}</Link>
+                {t.opis && <p className="mt-1 text-[13.5px] text-exm-muted">{t.opis}</p>}
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
+                  {t.audio_url && <PlayButton t={t} />}
+                  <Link to={treschPath(t)} className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-exm-gold hover:underline">Czytaj <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       {grupy.length > 0 && (
         <Section id="modlitwy" title="Modlitwy i rozważania" lead="Teksty tradycyjne i autorskie rozważania są oznaczone przy każdej pozycji.">
-          {grupy.map(([k, l]) => (
-            <div key={k || "bez"} className="space-y-1">
-              {grupy.length > 1 && <h3 className="text-[15px] font-semibold text-exm-ivory">{KATEGORIA[k] || "Pozostałe"}</h3>}
+          {grupy.map(([k, l]) => (l.length > 3 ? (
+            <details key={k || "bez"} className="group rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface px-5">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
+                <span className="font-exm-serif text-[20px] text-exm-ivory">{KATEGORIA[k] || "Pozostałe"} <span className="ml-1 text-[14px] text-exm-muted">· {l.length}</span></span>
+                <ChevronDown className="h-5 w-5 text-exm-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <ul className="divide-y divide-exm-line border-t border-exm-line">{l.map((t) => <TrescRow key={t.id} t={t} />)}</ul>
+            </details>
+          ) : (
+            <div key={k || "bez"} className="rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface px-5 pt-3">
+              <h3 className="font-exm-serif text-[20px] text-exm-ivory">{KATEGORIA[k] || "Pozostałe"}</h3>
               <ul className="divide-y divide-exm-line">{l.map((t) => <TrescRow key={t.id} t={t} />)}</ul>
             </div>
-          ))}
+          )))}
         </Section>
       )}
 
       {lectio.length > 0 && (
-        <Section id="lectio" title="Lectio divina" lead="Czytanie, rozważanie, modlitwa i kontemplacja — z jednym krokiem na dziś. Twoje myśli zostają przy Tobie.">
+        <Section id="lectio" title="Lectio divina" lead="Modlitewne słuchanie Pisma Świętego w wierze Kościoła: lectio — czytanie, meditatio — rozważanie, oratio — modlitwa, contemplatio — trwanie przed Bogiem, actio — życie słowem.">
           <ul className="divide-y divide-exm-line">{lectio.map((t) => <TrescRow key={t.id} t={t} />)}</ul>
         </Section>
       )}
@@ -100,6 +154,10 @@ export default function CoramDeo() {
         </span>
         <ExternalLink className="h-4 w-4 shrink-0 text-exm-muted group-hover:text-exm-gold" aria-hidden="true" />
       </a>
+
+      <p className="border-t border-exm-line pt-6 text-[13.5px] leading-relaxed text-exm-muted">
+        Coram Deo jest bezpłatną przestrzenią osobistej modlitwy chrześcijańskiej. Pomaga w modlitwie, ale nie zastępuje Mszy Świętej, sakramentów, Liturgii Godzin ani adoracji Najświętszego Sakramentu. Fotografie są pomocą wizualną.
+      </p>
 
       {coram.length === 0 && (
         <p className="text-[14px] text-exm-muted">Modlitwy i rozważania w nagraniach pojawią się tu stopniowo.</p>
