@@ -95,7 +95,7 @@ export default function AeternumFocus() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [slug, !!song]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [slug, !!song]);
 
   if (error) return <Shell close={close}><p className="p-8 text-exm-muted">Nie udało się wczytać pieśni. Odśwież stronę za chwilę.</p></Shell>;
   if (!data) return <Shell close={close}><div className="grid min-h-[60vh] place-items-center"><Loader2 className="h-6 w-6 animate-spin text-exm-gold" /></div></Shell>;
