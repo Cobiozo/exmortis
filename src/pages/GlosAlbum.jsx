@@ -117,6 +117,10 @@ export default function GlosAlbum() {
             )}
             <SaveButton typ="album" id={album.id} />
             <ShareButton path={albumPath(album)} title={`${album.nazwa} — EXMORTIS`} what={rodzaj === "tematyczna" ? "kolekcję" : "wydawnictwo"} up={false} />
+            {/* AETERNUM (9.12.2026): te same pieśni w CISZY — tryb skupienia z tekstem i wybranym obrazem. */}
+            {/aeternum/i.test(album.nazwa || "") && (
+              <Link to="/cisza/coram-deo#aeternum" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--exm-r-field)] border border-exm-gold-line px-4 text-[14px] text-exm-gold hover:bg-exm-gold hover:text-exm-bg">Tryb skupienia w Ciszy</Link>
+            )}
           </div>
         </div>
       </header>
