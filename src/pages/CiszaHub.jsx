@@ -1,14 +1,16 @@
 import React from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { ArrowRight, BookOpen, Church, Headphones, Hourglass } from "lucide-react";
-import { useCisza, TYP, treschPath } from "@/components/exmortis/cisza2/ciszaData";
+import { useCisza, treschPath, medNazwa, dzisIndex, czytanieMin } from "@/components/exmortis/cisza2/ciszaData";
 import { CiszaPage, Hero, oprawa } from "@/components/exmortis/cisza2/ui";
 import { usePageMeta } from "@/lib/usePageMeta";
 
-// /cisza — wejście do przestrzeni CISZA (9.12.2026, warstwa wizualna jak w Głosie).
-// Baner + 4 kafelki (Chwila ciszy, Coram Deo, Medytacje, Dobre słowo) z grafikami wygenerowanymi w Base44 (4:3, kadr = proporcje grafiki, bez obcinania).
-// Kafelek bez opublikowanej treści pokazuje „Wkrótce” i nie prowadzi do pustej strony.
-// Stare linki do minutnika (/cisza?min=…) prowadzą wprost do Chwili ciszy.
+// /cisza — wejście do przestrzeni CISZA. Bezpłatna, bez konta, bez dźwięku na wejściu i bez sprzedaży.
+// Poprawki po audycie (9.12.2026):
+// - krótszy baner i zwarte kafelki: na laptopie (1366×768) wszystkie 4 wejścia widać w pierwszym ekranie;
+// - „Otwórz minutnik” + „Wybierz czas: 3 / 5 / 10 min” (skróty ustawiają czas, start po „Zacznij” w minutniku);
+// - opisy i nazwy wyliczane z danych (bez obiecywania nagrań); podczas wczytywania szkielet, nie „Wkrótce”.
+// Grafiki 4:3 z motywem w centrum — kadr 16:9 (desktop) i 1:1 (telefon) nie obcina obiektu.
 const IMG = "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/";
 const TILE = {
   chwila: IMG + "fecb4714ac7f462cc0fc7f85b57e0d37_generated_4e19f56f.jpg",
@@ -17,29 +19,28 @@ const TILE = {
   slowo: IMG + "760ca9fa9204b2fcd9c12bd473cf4ec3_generated_38d1bc59.jpg",
 };
 
-function Tile({ to, img, icon: Icon, eyebrow, title, children, cta = "Wejdź" }) {
-  const body = (
-    <>
-      <span className="relative block aspect-[4/3] overflow-hidden bg-exm-surface-2">
-        <img src={img} alt="" loading="lazy" width="1200" height="896" className={`h-full w-full object-cover transition-transform duration-700 ${to ? "group-hover:scale-[1.03]" : "opacity-60 grayscale-[30%]"}`} />
-        <span className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-exm-surface to-transparent" aria-hidden="true" />
-      </span>
-      <span className="flex flex-1 flex-col p-5 sm:p-6">
-        <span className="exm-eyebrow flex items-center gap-2"><Icon className="h-4 w-4" aria-hidden="true" /> {eyebrow}</span>
-        <span className="mt-2 block font-exm-serif text-[24px] leading-snug text-exm-ivory">{title}</span>
-        <span className="mt-2 line-clamp-3 block text-[15px] leading-relaxed text-exm-muted">{children}</span>
-        <span className="mt-auto pt-5">
-          {to
-            ? <span className="btn-relic inline-flex !min-h-11 items-center gap-2 !px-5 !py-2 text-[14px]">{cta} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
-            : <span className="inline-flex min-h-11 items-center rounded-exm-pill border border-exm-line px-5 text-[14px] text-exm-muted">Wkrótce</span>}
-        </span>
-      </span>
-    </>
+function Tile({ to, img, icon: Icon, title, desc, cta, loading }) {
+  const media = (
+    <span className="relative block aspect-square w-24 shrink-0 overflow-hidden bg-exm-surface-2 sm:aspect-video sm:w-full">
+      <img src={img} alt="" loading="lazy" width="1200" height="896" className={`h-full w-full object-cover transition-transform duration-700 ${to ? "group-hover:scale-[1.03]" : "opacity-60"}`} />
+    </span>
   );
-  const cls = "group flex h-full flex-col overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface";
-  return to
-    ? <Link to={to} className={`${cls} transition-colors hover:border-exm-gold-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exm-gold`}>{body}</Link>
-    : <div className={cls} aria-disabled="true">{body}</div>;
+  const body = (
+    <span className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+      <span className="flex items-center gap-2 font-exm-serif text-[20px] leading-snug text-exm-ivory"><Icon className="h-4 w-4 shrink-0 text-exm-gold" aria-hidden="true" /> {title}</span>
+      {loading ? <span className="mt-2 block h-4 w-4/5 animate-pulse rounded bg-exm-surface-2" />
+        : <span className="mt-1.5 line-clamp-2 block text-[14px] leading-relaxed text-exm-muted">{desc}</span>}
+      <span className="mt-auto pt-3">
+        {loading ? <span className="block h-9 w-28 animate-pulse rounded-exm-pill bg-exm-surface-2" />
+          : to ? <span className="inline-flex min-h-10 items-center gap-1.5 rounded-exm-pill border border-exm-gold-line px-4 text-[14px] font-medium text-exm-gold group-hover:bg-exm-gold group-hover:text-exm-bg">{cta} <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+            : <span className="inline-flex min-h-10 items-center rounded-exm-pill border border-exm-line px-4 text-[14px] text-exm-muted">Wkrótce</span>}
+      </span>
+    </span>
+  );
+  const cls = "group flex h-full overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface sm:flex-col";
+  return to && !loading
+    ? <Link to={to} className={`${cls} transition-colors hover:border-exm-gold-line`}>{media}{body}</Link>
+    : <div className={cls} aria-busy={loading || undefined}>{media}{body}</div>;
 }
 
 export default function CiszaHub() {
@@ -48,35 +49,40 @@ export default function CiszaHub() {
   usePageMeta({ canonical: "/cisza" });
   if (new URLSearchParams(location.search).has("min")) return <Navigate to={`/cisza/chwila${location.search}`} replace />;
 
+  const loading = !data;
   const tresci = data?.tresci || [];
   const med = tresci.filter((t) => t.typ === "medytacja" && t.przestrzen !== "coram");
   const slowa = tresci.filter((t) => t.typ === "dobre_slowo" && t.przestrzen !== "coram");
+  const slowo = slowa.length ? slowa[dzisIndex(slowa.length)] : null;
+  const medN = medNazwa(med);
+  const medAudio = med.filter((t) => t.audio_url).length;
+  const medMin = med.length ? Math.min(...med.map((t) => (t.audio_url && t.dlugosc_s ? Math.max(1, Math.round(t.dlugosc_s / 60)) : czytanieMin(t)) || 1)) : 0;
+  const medMax = med.length ? Math.max(...med.map((t) => (t.audio_url && t.dlugosc_s ? Math.max(1, Math.round(t.dlugosc_s / 60)) : czytanieMin(t)) || 1)) : 0;
+  const medDesc = !med.length ? "Krótkie rozważania i medytacje prowadzone głosem." :
+    `${med.length} ${med.length === 1 ? "pozycja" : med.length < 5 ? "pozycje" : "pozycji"}${medAudio ? `, w tym ${medAudio} z nagraniem` : " do czytania"} · ${medMin === medMax ? `ok. ${medMin}` : `${medMin}–${medMax}`} min.`;
   const pill = "inline-flex min-h-11 items-center rounded-exm-pill border border-exm-line-strong bg-exm-bg/40 px-4 text-[14px] text-exm-ivory backdrop-blur-sm hover:border-exm-gold-line hover:text-exm-gold";
 
   return (
     <CiszaPage wide>
-      <Hero img={oprawa(data, "świec", "swiec")} eyebrow="Cisza" title="Zatrzymaj się na chwilę."
-        lead="Bezpłatna przestrzeń, bez konta i bez pośpiechu. Wybierz to, czego teraz potrzebujesz.">
-        <Link to="/cisza/chwila" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><Hourglass className="h-4 w-4" aria-hidden="true" /> Zacznij chwilę ciszy</Link>
-        <span className="flex gap-2" aria-label="Szybki start">
-          {[3, 5, 10].map((m) => <Link key={m} to={`/cisza/chwila?min=${m}&src=cisza`} className={pill} aria-label={`Chwila ciszy, ${m} minut`}>{m} min</Link>)}
+      <Hero compact img={oprawa(data, "świec", "swiec")} eyebrow="Cisza" title="Zatrzymaj się na chwilę."
+        lead="Wybierz kilka minut ciszy, krótkie rozważanie albo modlitwę w Coram Deo.">
+        <Link to="/cisza/chwila" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><Hourglass className="h-4 w-4" aria-hidden="true" /> Otwórz minutnik</Link>
+        <span className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="wybierz-czas">
+          <span id="wybierz-czas" className="text-[13px] text-exm-muted">Wybierz czas:</span>
+          {[3, 5, 10].map((m) => <Link key={m} to={`/cisza/chwila?min=${m}&src=cisza`} className={pill} aria-label={`Minutnik ustawiony na ${m} minut`}>{m} min</Link>)}
         </span>
       </Hero>
 
       <section aria-label="Przestrzenie Ciszy">
-        <ul className="grid gap-5 sm:grid-cols-2">
-          <li><Tile to="/cisza/chwila" img={TILE.chwila} icon={Hourglass} eyebrow="Chwila ciszy" title="Kilka minut tylko dla Ciebie">
-            Minutnik bez muzyki i bez powiadomień. Wybierz czas, usiądź wygodnie, oddychaj.
-          </Tile></li>
-          <li><Tile to="/cisza/coram-deo" img={TILE.coram} icon={Church} eyebrow="Coram Deo" title="W obecności Boga">
-            Przestrzeń chrześcijańska: liturgia dnia, pieśni AETERNUM w trybie skupienia{tresci.some((t) => t.przestrzen === "coram") ? ", modlitwy i rozważania" : ""}.
-          </Tile></li>
-          <li><Tile to={med.length ? "/cisza/medytacje" : null} img={TILE.medytacje} icon={Headphones} eyebrow={TYP.medytacja.lista} title="Posłuchaj i odetchnij">
-            {med.length ? `${med.length === 1 ? "Jedno nagranie prowadzone" : `${med.length} nagrania prowadzone`} głosem — od kilku do kilkunastu minut.` : "Nagrania prowadzone głosem — od kilku do kilkunastu minut. Pierwsze już wkrótce."}
-          </Tile></li>
-          <li><Tile to={slowa.length ? (slowa.length > 1 ? "/cisza/dobre-slowo" : treschPath(slowa[0])) : null} img={TILE.slowo} icon={BookOpen} eyebrow={TYP.dobre_slowo.lista} title="Słowo na dziś" cta={slowa.length > 1 ? "Wejdź" : "Czytaj"}>
-            {slowa.length ? (slowa[0].opis || "Krótkie słowa na dziś i na później.") : "Krótkie słowa na dziś i na później. Pierwsze już wkrótce."}
-          </Tile></li>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <li><Tile to="/cisza/chwila" img={TILE.chwila} icon={Hourglass} title="Chwila ciszy" cta="Otwórz minutnik"
+            desc="Minutnik bez muzyki i powiadomień. Wybierz czas i oddychaj." /></li>
+          <li><Tile to="/cisza/coram-deo" img={TILE.coram} icon={Church} title="Coram Deo" cta="Pomódl się"
+            desc="Przestrzeń chrześcijańska: Ewangelia dnia, Różaniec, modlitwy i pieśni AETERNUM." /></li>
+          <li><Tile loading={loading} to={med.length ? "/cisza/medytacje" : null} img={TILE.medytacje} icon={med.some((t) => t.audio_url) ? Headphones : BookOpen}
+            title={loading ? "Rozważania" : medN} cta={medAudio && medAudio === med.length ? "Posłuchaj" : "Przeczytaj"} desc={medDesc} /></li>
+          <li><Tile loading={loading} to={slowo ? "/cisza/dobre-slowo" : null} img={TILE.slowo} icon={BookOpen} title="Dobre słowo" cta="Przeczytaj"
+            desc={slowo ? `Na dziś: „${slowo.tytul}”.` : "Krótkie słowa na dziś i na później."} /></li>
         </ul>
       </section>
 
