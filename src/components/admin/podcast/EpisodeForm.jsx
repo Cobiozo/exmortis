@@ -45,7 +45,7 @@ export default function EpisodeForm({ ep, guests, nextNum, onDone, onCancel }) {
         <label className={lbl}>Adres (slug)<input className={inp} value={f.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} /></label>
       </div>
       <label className={lbl}>Krótki opis ({(f.opis_krotki || "").length}/200)<textarea maxLength={200} rows={2} className={inp} value={f.opis_krotki || ""} onChange={(e) => set({ opis_krotki: e.target.value })} /></label>
-      <div className={lbl}>Opis odcinka (pod odtwarzaczem) — akapity, pogrubienia, listy i linki ustawisz paskiem narzędzi; pusta linia = nowy akapit
+      <div className={lbl}>Opis odcinka (pod odtwarzaczem) — akapity, pogrubienia, listy i linki ustawisz paskiem narzędzi; Enter = nowy akapit
         <div className="rich-admin"><RichTextEditor value={f.notatki} onChange={(v) => set({ notatki: v })} /></div></div>
       <div className="grid sm:grid-cols-3 gap-4">
         <label className={lbl}>Status<select className={inp} value={f.status} onChange={(e) => set({ status: e.target.value })}>{Object.entries(STATUS).map(([v, l]) => <option key={v} value={v} className="bg-black">{l}</option>)}</select></label>
