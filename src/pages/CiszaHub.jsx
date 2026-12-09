@@ -21,18 +21,18 @@ const TILE = {
 
 function Tile({ to, img, icon: Icon, title, desc, cta, loading }) {
   const media = (
-    <span className="relative block aspect-square w-24 shrink-0 overflow-hidden bg-exm-surface-2 sm:aspect-[2/1] sm:w-full">
+    <span className="relative block aspect-square w-20 shrink-0 overflow-hidden bg-exm-surface-2 sm:aspect-[5/2] sm:w-full">
       <img src={img} alt="" loading="lazy" width="1200" height="896" className={`h-full w-full object-cover transition-transform duration-700 ${to ? "group-hover:scale-[1.03]" : "opacity-60"}`} />
     </span>
   );
   const body = (
-    <span className="flex min-w-0 flex-1 flex-col p-4">
+    <span className="flex min-w-0 flex-1 flex-col px-4 py-3">
       <span className="flex items-center gap-2 font-exm-serif text-[19px] leading-snug text-exm-ivory"><Icon className="h-4 w-4 shrink-0 text-exm-gold" aria-hidden="true" /> {title}</span>
       {loading ? <span className="mt-2 block h-4 w-4/5 animate-pulse rounded bg-exm-surface-2" />
-        : <span className="mt-1.5 line-clamp-2 block text-[14px] leading-relaxed text-exm-muted">{desc}</span>}
-      <span className="mt-auto pt-3">
+        : <span className="mt-1 line-clamp-2 block text-[13.5px] leading-snug text-exm-muted">{desc}</span>}
+      <span className="mt-auto pt-2.5">
         {loading ? <span className="block h-9 w-28 animate-pulse rounded-exm-pill bg-exm-surface-2" />
-          : to ? <span className="inline-flex min-h-10 items-center gap-1.5 rounded-exm-pill border border-exm-gold-line px-4 text-[14px] font-medium text-exm-gold group-hover:bg-exm-gold group-hover:text-exm-bg">{cta} <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+          : to ? <span className="inline-flex min-h-9 items-center gap-1.5 rounded-exm-pill border border-exm-gold-line px-3.5 text-[13.5px] font-medium text-exm-gold group-hover:bg-exm-gold group-hover:text-exm-bg">{cta} <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
             : <span className="inline-flex min-h-10 items-center rounded-exm-pill border border-exm-line px-4 text-[14px] text-exm-muted">Wkrótce</span>}
       </span>
     </span>
@@ -65,7 +65,7 @@ export default function CiszaHub() {
   return (
     <CiszaPage wide>
       <Hero compact img={oprawa(data, "świec", "swiec")} eyebrow="Cisza" title="Zatrzymaj się na chwilę."
-        lead="Wybierz kilka minut ciszy, krótkie rozważanie albo modlitwę w Coram Deo.">
+        lead={<>Bezpłatna przestrzeń, bez konta i bez pośpiechu.<br />Wybierz kilka minut ciszy, krótkie rozważanie albo modlitwę w Coram Deo.</>}>
         <Link to="/cisza/chwila" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><Hourglass className="h-4 w-4" aria-hidden="true" /> Otwórz minutnik</Link>
         <span className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-labelledby="wybierz-czas">
           <span id="wybierz-czas" className="w-full text-[13px] text-exm-muted sm:w-auto">Wybierz czas:</span>

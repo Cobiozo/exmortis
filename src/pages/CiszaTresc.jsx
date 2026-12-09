@@ -51,7 +51,7 @@ export default function CiszaTresc() {
             <header className="space-y-3">
               <p className="exm-eyebrow">{[coram ? "Coram Deo" : "Cisza", TYP[t.typ]?.label, t.kategoria && KATEGORIA[t.kategoria], t.pora && PORA[t.pora]].filter(Boolean).join(" · ")}</p>
               <h1 className="exm-h1 break-words" style={{ textWrap: "balance" }}>{t.tytul}</h1>
-              {t.rodzaj_tekstu && <p className="inline-flex rounded-exm-pill border border-exm-line px-3 py-1 text-[12.5px] text-exm-muted">{RODZAJ[t.rodzaj_tekstu]}</p>}
+              {t.rodzaj_tekstu === "tradycyjny" && <p className="inline-flex rounded-exm-pill border border-exm-line px-3 py-1 text-[12.5px] text-exm-muted">{RODZAJ[t.rodzaj_tekstu]}</p>}
               {t.opis && <p className="exm-lead max-w-[56ch] text-exm-muted">{t.opis}</p>}
             </header>
             {t.audio_url && <PlayButton t={t} />}

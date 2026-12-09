@@ -23,18 +23,14 @@ function Skeleton() {
   );
 }
 
+// Pełny tekst na miejscu — Dobre słowo jest krótkie, więc nie ma czego „otwierać”.
 function NaDzis({ t }) {
-  const fragment = t.opis || String(t.tekst || "").split("\n")[0];
   return (
     <section aria-labelledby="na-dzis-h" className="rounded-[var(--exm-r-card)] border border-exm-gold-line bg-gradient-to-br from-exm-surface-2 to-exm-surface p-6 sm:p-8">
       <p className="exm-eyebrow">Dobre słowo na dziś</p>
       <h2 id="na-dzis-h" className="mt-2 font-exm-serif text-[28px] leading-tight text-exm-ivory">{t.tytul}</h2>
-      {fragment && <p className="mt-3 line-clamp-3 max-w-[56ch] font-exm-serif text-[18px] italic leading-relaxed text-[#efe7d6]">{fragment}</p>}
-      <p className="mt-3 text-[13px] text-exm-muted">{formatLabels(t).join(" · ")}</p>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        {t.tekst && <Link to={treschPath(t)} className="btn-relic inline-flex !min-h-11 items-center gap-2 !px-5 !py-2 text-[14px]">Przeczytaj <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
-        {t.audio_url && <PlayButton t={t} />}
-      </div>
+      {t.tekst && <div className="mt-4 max-w-[60ch] space-y-3 font-exm-serif text-[19px] leading-relaxed text-[#efe7d6] sm:text-[20px]">{t.tekst.split(/\n\s*\n/).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}</div>}
+      {t.audio_url && <div className="mt-5"><PlayButton t={t} /></div>}
     </section>
   );
 }

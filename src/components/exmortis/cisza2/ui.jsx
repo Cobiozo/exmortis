@@ -101,13 +101,14 @@ export function PlayButton({ t, compact = false }) {
 // Wiersz treści: tytuł, rodzaj i format wyliczony z danych („Do czytania · ok. N min” / „Nagranie · m:ss”),
 // działania „Przeczytaj” i „Posłuchaj” — tylko te, które są naprawdę dostępne.
 export function TrescRow({ t }) {
-  const meta = [TYP[t.typ]?.label, t.rodzaj_tekstu && RODZAJ[t.rodzaj_tekstu], ...formatLabels(t)].filter(Boolean);
+  // Bez „Autorskie rozważanie” (źródło jest pod tekstem); przy Dobrym słowie sam tytuł — teksty są krótkie.
+  const meta = t.typ === "dobre_slowo" ? [] : [TYP[t.typ]?.label, t.rodzaj_tekstu === "tradycyjny" && RODZAJ.tradycyjny, ...formatLabels(t)].filter(Boolean);
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-exm-line text-exm-gold">{t.audio_url ? <Headphones className="h-5 w-5" aria-hidden="true" /> : <BookOpen className="h-5 w-5" aria-hidden="true" />}</span>
       <div className="min-w-0 flex-1 basis-[200px]">
         <Link to={treschPath(t)} className="block font-exm-serif text-[19px] leading-snug text-exm-ivory hover:text-exm-gold">{t.tytul}</Link>
-        <p className="mt-0.5 text-[13px] text-exm-muted">{meta.join(" · ")}</p>
+        {meta.length > 0 && <p className="mt-0.5 text-[13px] text-exm-muted">{meta.join(" · ")}</p>}
         {t.opis && <p className="mt-1 line-clamp-2 text-[14.5px] text-exm-text">{t.opis}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-2 pl-[60px] sm:pl-0">
