@@ -43,8 +43,8 @@ export default function AeternumFocus() {
   const item = song ? songItem(song) : null;
   const mine = !!song && p?.ep?.id === song.id;
   const playing = mine && p.playing;
-  const t = mine ? p.t : 0;
   const dur = (mine && p.dur) || song?.dlugosc_s || 0;
+  const t = mine ? (dur ? Math.min(p.t, dur) : p.t) : 0;
 
   usePageMeta({ canonical: song ? `/cisza/coram-deo/aeternum/${song.slug}` : undefined, ogImage: song?.okladka || undefined });
   useEffect(() => { if (song) document.title = `${song.tytul} — tryb skupienia | Coram Deo`; }, [song]);
@@ -107,12 +107,12 @@ export default function AeternumFocus() {
           <div className="mt-3 grid flex-1 items-start gap-6 lg:grid-cols-2 lg:gap-12">
             {/* Obraz + „Wybierz obraz” */}
             <div className={`${hideImg ? "hidden lg:block" : ""} lg:sticky lg:top-4`}>
-              <div className="relative mx-auto aspect-[3/4] w-full max-w-[min(100%,52vh)] overflow-hidden rounded-xl bg-[#0d0d0e] shadow-[0_30px_80px_rgba(0,0,0,.8)] lg:max-w-[min(100%,72vh)]">
+              <div className="relative mx-auto aspect-[3/4] w-full max-w-[min(100%,52vh)] overflow-hidden rounded-xl bg-[#0d0d0e] shadow-[0_30px_80px_rgba(0,0,0,.8)] lg:max-w-[min(100%,52vh)]">
                 {img ? <img key={img.id} src={img.obraz} alt={img.alt} onError={() => setImgFailed((f) => ({ ...f, [img.id]: true }))}
                   className="h-full w-full object-cover motion-safe:animate-[fadeIn_.6s_ease]" /> : <span className="absolute inset-0 bg-gradient-to-b from-[#141416] to-[#070707]" aria-hidden="true" />}
               </div>
               {options.length > 1 && (
-                <div className="mx-auto mt-3 max-w-[min(100%,72vh)]">
+                <div className="mx-auto mt-3 max-w-[min(100%,52vh)]">
                   <p id="wybierz-obraz" className="mb-2 text-[13px] text-exm-muted">Wybierz obraz</p>
                   <div role="radiogroup" aria-labelledby="wybierz-obraz" className="flex gap-2 overflow-x-auto pb-1">
                     {options.map((o) => (
