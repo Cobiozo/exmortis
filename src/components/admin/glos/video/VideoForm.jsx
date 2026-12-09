@@ -77,7 +77,9 @@ export default function VideoForm({ id, initial, kolekcje, onDone, onCancel }) {
       const { file_uri } = await job.promise;
       const dl = await dlP;
       set({ plik_uri: file_uri, plik_nazwa: file.name, dlugosc_s: dl || f.dlugosc_s || 0, zrodlo_url: "" });
-      setMsg(`Wgrano ${file.name}. Zapisz film, żeby zachować zmianę.`);
+      setMsg(/\.mov$/i.test(file.name)
+        ? `Wgrano ${file.name}. Uwaga: plik MOV (np. z iPhone’a) często nie odtwarza się w Chrome i na Androidzie — bezpieczniej wyeksportować MP4 (H.264 + AAC). Zapisz film, żeby zachować zmianę.`
+        : `Wgrano ${file.name}. Zapisz film, żeby zachować zmianę.`);
     } catch (err) { if (!err?.aborted) setMsg(err?.message || "Nie udało się wgrać pliku."); }
     setUp(null); setBusy("");
   };
