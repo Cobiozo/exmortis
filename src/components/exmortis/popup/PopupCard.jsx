@@ -66,12 +66,20 @@ export default function PopupCard({ k, close, clicked, copy, copied = false, clo
           )}
           {k.tresc && <p className="text-sm text-foreground/75 leading-relaxed whitespace-pre-line">{k.tresc}</p>}
           {prod && (k.rodzaj === "produkt" || k.rodzaj === "rabat") && (
+            <div className="flex items-center gap-3">
+            {k.rodzaj === "rabat" && prod.obraz && (
+              <img src={prod.obraz} alt={prod.nazwa ? `Okładka: ${prod.nazwa}` : ""} className="h-16 w-16 flex-none rounded-lg border border-white/10 object-cover" loading="lazy" />
+            )}
+            <span className="flex min-w-0 flex-col">
+            {k.rodzaj === "rabat" && prod.obraz && prod.nazwa && <span className="truncate text-xs text-foreground/60">{prod.nazwa}</span>}
             <p className="flex items-baseline gap-2.5">
               <span className="relic-heading text-[1.7rem] text-[#F1EDE3]">{zl(prod.cena_po ?? prod.cena)}</span>
               {(prod.cena_po != null ? prod.cena : prod.cena_regularna) > (prod.cena_po ?? prod.cena) && (
                 <span className="text-sm text-foreground/50 line-through">{zl(prod.cena_po != null ? prod.cena : prod.cena_regularna)}</span>
               )}
             </p>
+            </span>
+            </div>
           )}
           {k.kod && (
             <button type="button" onClick={copy} className="w-full min-h-[44px] flex items-center justify-between gap-3 rounded-lg border border-dashed border-[#C9A24A]/70 px-4 hover:bg-[#C9A24A]/5" aria-label={`Skopiuj kod ${k.kod}`}>
