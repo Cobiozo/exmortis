@@ -7,9 +7,9 @@ import { RODZAJ, TYP, minutes, playItem, treschPath } from "./ciszaData";
 // Wspólne elementy przestrzeni CISZA (9.12.2026): spokojny układ, jedna kolumna czytania, duże cele dotyku.
 export function CiszaPage({ children, wide = false }) {
   return (
-    <main className="min-h-screen bg-[#0A0A0B] pb-[calc(var(--exm-section-y)+72px)] pt-[calc(var(--exm-header-h)+16px)] md:pt-[calc(var(--exm-header-h)+40px)]">
+    <div className="cisza-page min-h-screen bg-[#0A0A0B] pb-[calc(var(--exm-section-y)+72px)] pt-[calc(var(--exm-header-h)+16px)] md:pt-[calc(var(--exm-header-h)+40px)]">
       <div className={`container-exm mx-auto ${wide ? "max-w-5xl" : "max-w-3xl"} space-y-10`}>{children}</div>
-    </main>
+    </div>
   );
 }
 
