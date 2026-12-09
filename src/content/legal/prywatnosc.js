@@ -2,6 +2,7 @@
 // 3.12.2026 (zatwierdzone przez Dawida 23:41): §2 ust. 7 — nagrywana wyłącznie część prowadzącego; obowiązuje od 18.12.2026 (powiadomienie 4.12).
 // Wcześniej: wersja z 17.11.2026 (okresy przechowywania: kontakt 12 mies., wydarzenia 12 mies.; zabezpieczenia po audycie); wcześniej 16.11.2026 (zakup bez konta); wcześniej 9.11.2026 (opis zgodny z działaniem kodu; RODO art. 13; wymagania PayU 08.2026).
 // Dane firmy w nawiasach kwadratowych wstawia src/lib/firma.js z Ustawień → Dane firmy.
+// 9.12.2026 (zatwierdzone przez Dawida 13:49): §3 pkt 13a — oceny i komentarze pod odcinkami podcastu.
 export const PRYWATNOSC = {
   title: "Polityka prywatności exmortis.pl",
   sections: [
@@ -27,6 +28,7 @@ export const PRYWATNOSC = {
       "11. Zgłoszenia gości podcastu — imię, e-mail, telefon, historia, wybrana forma publikacji, profile w mediach społecznościowych. Podstawa: przygotowanie umowy z gościem (art. 6 ust. 1 lit. b); treści o zdrowiu lub przekonaniach — wyraźna zgoda (art. 9 ust. 2 lit. a). Okres: 6 miesięcy, jeśli nie dojdzie do nagrania; po nagraniu — według umowy z gościem.",
       "12. Nagrania z udziałem zaproszonych gości — głos, wizerunek i wypowiedzi gościa. Podstawa: umowa z gościem (art. 6 ust. 1 lit. b) i zezwolenie na rozpowszechnianie wizerunku (art. 81 ustawy o prawie autorskim i prawach pokrewnych); treści o zdrowiu lub przekonaniach — art. 9 ust. 2 lit. a. Okres: według umowy z gościem.",
       "13. Opinie o produktach — podpis, ocena, treść (publiczne) i powiązanie z zakupem. Podstawa: umowa o usługę elektroniczną (art. 6 ust. 1 lit. b); weryfikacja zakupu i moderacja — prawnie uzasadniony interes (art. 6 ust. 1 lit. f). Okres: do usunięcia opinii.",
+      "13a. Oceny i komentarze pod odcinkami podcastu — e-mail Konta (niepubliczny), podpis, ocena, treść i data; publiczne są podpis, treść komentarza i średnia ocen. Podstawa: umowa o usługę elektroniczną (art. 6 ust. 1 lit. b RODO); moderacja, limity i bezpieczeństwo, w tym rozpoznawanie treści wskazujących na zagrożenie życia — prawnie uzasadniony interes (art. 6 ust. 1 lit. f); w sytuacji bezpośredniego zagrożenia życia — ochrona żywotnych interesów (art. 6 ust. 1 lit. d i art. 9 ust. 2 lit. c). Okres: do usunięcia komentarza lub oceny albo Konta.",
       "14. Powiadomienia o dostępności produktu — e-mail i produkt. Podstawa: art. 6 ust. 1 lit. b. Okres: do wysłania powiadomienia, najdłużej 12 miesięcy.",
       "15. Bezpieczeństwo Serwisu i ochrona Treści cyfrowych — adres IP, dane urządzenia i przeglądarki, dziennik logowań i odtworzeń, identyfikator licencji, znak wodny z e-mailem na filmach i w plikach PDF. Podstawa: prawnie uzasadniony interes w zapewnieniu bezpieczeństwa i ochronie praw autorskich (art. 6 ust. 1 lit. f). Okres: dzienniki — 90 dni; identyfikator licencji — jak dane Zamówienia.",
       "16. Adres IP przy zapisach i formularzach — ochrona przed nadużyciami i spamem (np. limit zapisów z jednego adresu). Podstawa: art. 6 ust. 1 lit. f. Okres: 90 dni.",

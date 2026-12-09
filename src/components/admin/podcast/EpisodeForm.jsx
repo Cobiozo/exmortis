@@ -2,14 +2,15 @@ import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { uploadAudio } from "@/components/admin/silence/library/libUtils";
-import { TEMATY, TRUDNE, slugify } from "@/components/exmortis/podcast/podcastUtils";
+import { TEMATY, TRUDNE, slugify, notesHtml } from "@/components/exmortis/podcast/podcastUtils";
 import { EP, inp, lbl, STATUS, uploadImage, publishErrors } from "./podAdmin";
 import ListField from "./ListField";
 
 const toLocal = (iso) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
 
 export default function EpisodeForm({ ep, guests, nextNum, onDone, onCancel }) {
-  const [f, setF] = useState(ep || { numer: nextNum, tytul: "", slug: "", status: "szkic", tematy: [], ostrzezenia: [], goscie: [], cytaty: [], materialy: [] });
+  // Opis wklejony jako zwykły tekst otwiera się w edytorze już podzielony na akapity (9.12.2026).
+  const [f, setF] = useState(ep ? { ...ep, notatki: notesHtml(ep.notatki) } : { numer: nextNum, tytul: "", slug: "", status: "szkic", tematy: [], ostrzezenia: [], goscie: [], cytaty: [], materialy: [] });
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const set = (p) => setF((v) => ({ ...v, ...p }));
@@ -44,7 +45,8 @@ export default function EpisodeForm({ ep, guests, nextNum, onDone, onCancel }) {
         <label className={lbl}>Adres (slug)<input className={inp} value={f.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} /></label>
       </div>
       <label className={lbl}>Krótki opis ({(f.opis_krotki || "").length}/200)<textarea maxLength={200} rows={2} className={inp} value={f.opis_krotki || ""} onChange={(e) => set({ opis_krotki: e.target.value })} /></label>
-      <div className={lbl}>Notatki<div className="rich-admin"><RichTextEditor value={f.notatki} onChange={(v) => set({ notatki: v })} /></div></div>
+      <div className={lbl}>Opis odcinka (pod odtwarzaczem) — akapity, pogrubienia, listy i linki ustawisz paskiem narzędzi; Enter = nowy akapit
+        <div className="rich-admin"><RichTextEditor value={f.notatki} onChange={(v) => set({ notatki: v })} /></div></div>
       <div className="grid sm:grid-cols-3 gap-4">
         <label className={lbl}>Status<select className={inp} value={f.status} onChange={(e) => set({ status: e.target.value })}>{Object.entries(STATUS).map(([v, l]) => <option key={v} value={v} className="bg-black">{l}</option>)}</select></label>
         <label className={lbl}>Publikacja (data i godzina)<input type="datetime-local" className={inp} value={toLocal(f.publikacja)} onChange={(e) => set({ publikacja: e.target.value ? new Date(e.target.value).toISOString() : "" })} /></label>

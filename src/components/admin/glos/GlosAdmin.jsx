@@ -4,6 +4,7 @@ import { ExternalLink, Mic, Music, PenLine, Settings, Video } from "lucide-react
 import EpisodesTab from "@/components/admin/podcast/EpisodesTab";
 import PlaylistsTab from "@/components/admin/podcast/PlaylistsTab";
 import GuestsTab from "@/components/admin/podcast/GuestsTab";
+import KomentarzeTab from "@/components/admin/podcast/KomentarzeTab";
 import SettingsTab from "@/components/admin/podcast/SettingsTab";
 import SongsTab from "@/components/admin/podcast/SongsTab";
 import MusicPlaylistsTab from "@/components/admin/podcast/MusicPlaylistsTab";
@@ -21,6 +22,7 @@ const AREAS = [
   ["podcast", "Podcast", Mic, [
     ["odcinki", "Odcinki", EpisodesTab],
     ["sezony", "Sezony i serie", PlaylistsTab],
+    ["komentarze", "Komentarze", KomentarzeTab],
     ["goscie", "Goście", GuestsTab],
     ["zgloszenia", "Zgłoszenia gości", ApplicationsTab],
   ]],
