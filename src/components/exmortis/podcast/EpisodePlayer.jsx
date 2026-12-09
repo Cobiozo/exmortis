@@ -21,15 +21,12 @@ export default function EpisodePlayer({ ep, startAt, links }) {
   const loading = mine && p.buffering;
   const start = () => (mine ? p.toggle() : p.play(ep, startAt || resume || 0));
   const skip = "grid h-12 w-12 place-items-center rounded-full text-exm-ivory transition-colors hover:bg-exm-surface-2 hover:text-exm-gold disabled:opacity-30";
-  const state = playing ? "Teraz słuchasz" : mine ? "Wstrzymane" : resume ? `Skończono na ${fmtT(resume)}` : "Odcinek";
+  const state = playing ? "Teraz słuchasz" : mine ? "Wstrzymane" : resume ? `Skończono na ${fmtT(resume)}` : "Posłuchaj odcinka";
 
   return (
     <TooltipProvider delayDuration={300}>
       <div className="rounded-exm-card border border-exm-line bg-gradient-to-b from-exm-surface-2 to-exm-surface p-5 md:p-7">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="exm-eyebrow">{state}</p>
-          {ep.numer ? <p className="text-[12.5px] text-exm-muted">Odcinek #{ep.numer}</p> : null}
-        </div>
+        <p className="exm-eyebrow">{state}</p>
 
         <div className="mt-4">
           <SeekBar t={t} dur={dur} buffered={mine ? p.buffered : 0} onSeek={(s) => (mine ? p.seek(s) : p.play(ep, s))} thick />
