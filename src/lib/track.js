@@ -13,7 +13,7 @@ let lastPage = "";
 // Jeśli GA/Pixel były już wczytane wcześniej w tej wizycie, wyłączamy je oficjalnymi przełącznikami
 // (ga-disable-<id>, fbq consent revoke) na czas pobytu na teście i przywracamy po wyjściu.
 let quiet = false;
-const isQuiet = () => quiet || (typeof window !== "undefined" && /^\/test\/?$/.test(window.location.pathname));
+const isQuiet = () => quiet || (typeof window !== "undefined" && (/^\/test\/?$/.test(window.location.pathname) || /^\/cisza(\/|$)/.test(window.location.pathname)));
 export function setTrackingQuiet(on) {
   quiet = !!on;
   if (cfg.ga4_id) window[`ga-disable-${cfg.ga4_id}`] = quiet;
