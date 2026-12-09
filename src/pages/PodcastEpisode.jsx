@@ -95,6 +95,14 @@ export default function PodcastEpisode() {
         <ContentWarning topics={ep.ostrzezenia} />
         <EpisodeMedia ep={ep} startAt={startAt} settings={settings} />
 
+        {ep.notatki && (
+          <section aria-labelledby="o-odcinku">
+            <h2 id="o-odcinku" className="exm-h3 mb-4">O odcinku</h2>
+            <div className="rich-content max-w-[68ch] text-[16px] text-exm-text [&_li]:mb-1.5 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-6"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(notesHtml(ep.notatki)) }} />
+          </section>
+        )}
+
         {!!chapters.length && (
           <section aria-labelledby="czesci" className="rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-4">
             <h2 id="czesci" className="exm-h3 mb-2 px-2">Części odcinka</h2>
@@ -115,13 +123,6 @@ export default function PodcastEpisode() {
           <section className="border-l-2 border-exm-gold-line pl-5">
             <p className="exm-eyebrow mb-2">Gość{ep.gosc_nazwa ? ` · ${ep.gosc_nazwa}` : ""}</p>
             <p className="text-[15px] leading-relaxed text-exm-text">{ep.gosc_bio}</p>
-          </section>
-        )}
-        {ep.notatki && (
-          <section aria-labelledby="o-odcinku">
-            <h2 id="o-odcinku" className="exm-h3 mb-4">O odcinku</h2>
-            <div className="rich-content max-w-[68ch] text-[16px] text-exm-text [&_li]:mb-1.5 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-6"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(notesHtml(ep.notatki)) }} />
           </section>
         )}
         {!!ep.materialy?.length && (
