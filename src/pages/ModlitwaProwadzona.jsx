@@ -102,7 +102,7 @@ export default function ModlitwaProwadzona({ typ }) {
     const s = ls.get(key, null);
     if (s && s.i > 0 && s.i < kroki.length) setResume(s.i); else setResume(null);
     setIdx(0);
-  }, [key, kroki.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, kroki.length]);
   useEffect(() => { if (kroki.length && idx > 0 && idx < kroki.length) ls.set(key, { i: idx }); if (idx >= kroki.length && kroki.length) ls.del(key); }, [idx, key, kroki.length]);
   useEffect(() => { document.title = `${tytul || "Modlitwa"} — modlitwa prowadzona | Coram Deo`; }, [tytul]);
 
@@ -131,7 +131,7 @@ export default function ModlitwaProwadzona({ typ }) {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [kroki.length, done, menu]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kroki.length, done, menu]);
 
   const shell = (children) => (
     <div ref={root} role="dialog" aria-modal="true" aria-label={`Modlitwa prowadzona: ${tytul || ""}`} className="fixed inset-0 z-[75] flex flex-col bg-[#070707] text-exm-text">{children}</div>
