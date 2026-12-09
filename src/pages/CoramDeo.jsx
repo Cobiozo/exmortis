@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ExternalLink, Music } from "lucide-react";
-import { useCisza, useWarsawDay, KATEGORIA, PORA, treschPath } from "@/components/exmortis/cisza2/ciszaData";
+import { useCisza, useWarsawDay, KATEGORIA, PORA } from "@/components/exmortis/cisza2/ciszaData";
 import { Back, CiszaPage, Head, Section, TrescRow } from "@/components/exmortis/cisza2/ui";
 import Liturgia from "@/components/exmortis/cisza2/Liturgia";
 import { usePageMeta } from "@/lib/usePageMeta";
@@ -92,7 +92,6 @@ export default function CoramDeo() {
       {coram.length === 0 && (
         <p className="text-[14px] text-exm-muted">Modlitwy i rozważania w nagraniach pojawią się tu stopniowo.</p>
       )}
-      {false && treschPath}
     </CiszaPage>
   );
 }
