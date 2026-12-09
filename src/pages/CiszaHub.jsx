@@ -69,7 +69,7 @@ export default function CiszaHub() {
         <Link to="/cisza/chwila" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><Hourglass className="h-4 w-4" aria-hidden="true" /> Otwórz minutnik</Link>
         <span className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="wybierz-czas">
           <span id="wybierz-czas" className="text-[13px] text-exm-muted">Wybierz czas:</span>
-          {[3, 5, 10].map((m) => <Link key={m} to={`/cisza/chwila?min=${m}&src=cisza`} className={pill} aria-label={`Minutnik ustawiony na ${m} minut`}>{m} min</Link>)}
+          {[3, 5, 10].map((m) => <Link key={m} to={`/cisza/chwila?min=${m}&src=cisza`} className={pill} aria-label={`Minutnik ustawiony na ${m} ${m === 3 ? "minuty" : "minut"}`}>{m} min</Link>)}
         </span>
       </Hero>
 
