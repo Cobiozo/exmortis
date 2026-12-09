@@ -117,10 +117,10 @@ export default function TresciTab() {
                 {[TYP[t.typ]?.label, t.kategoria && KATEGORIA[t.kategoria], t.pora && PORA[t.pora], t.rodzaj_tekstu && RODZAJ[t.rodzaj_tekstu], t.audio_url ? "nagranie" : "bez nagrania", t.tekst ? "tekst" : "bez tekstu"].filter(Boolean).map((x) => ` · ${x}`).join("")}
               </p>
             </div>
-            {!typ || true ? <>
+            {!typ && <>
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Wyżej" className={btnIcon}><ArrowUp className="h-4 w-4" /></button>
               <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label="Niżej" className={btnIcon}><ArrowDown className="h-4 w-4" /></button>
-            </> : null}
+            </>}
             {t.status === "opublikowane"
               ? <button type="button" onClick={() => act(() => cisza("tresc_status", { id: t.id, status: "szkic" }))} title="Cofnij publikację" aria-label="Cofnij publikację" className={btnIcon}><EyeOff className="h-4 w-4" /></button>
               : <button type="button" onClick={() => setEdit(t)} title="Otwórz, by opublikować" aria-label="Opublikuj" className={btnIcon}><Eye className="h-4 w-4" /></button>}
