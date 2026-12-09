@@ -7,9 +7,29 @@ import SilenceModeSettings from "./SilenceModeSettings";
 import SilenceStats30 from "./SilenceStats30";
 import BackgroundsSection from "./backgrounds/BackgroundsSection";
 import { SETTINGS_DEFAULTS } from "@/components/exmortis/cisza/prefs";
+import { useSearchParams } from "react-router-dom";
+import { ViewTabs } from "@/components/admin/ui/kit";
+import TresciTab from "./cisza2/TresciTab";
+import CoramTab from "./cisza2/CoramTab";
 
-// /admin/cisza — tryb, sygnały (biblioteka utworów tylko przy włączonej muzyce), ustawienia, tła, statystyki.
+// CISZA 2.0 (9.12.2026): trzy zakładki — Chwila ciszy (dotychczasowy minutnik), Treści (medytacje, dobre słowo,
+// modlitwy, rozważania, lectio), Coram Deo (liturgia, oprawy, refleksje AETERNUM). Zakładka w adresie (?tab=).
+const TABS = [["chwila", "Chwila ciszy"], ["tresci", "Treści"], ["coram", "Coram Deo"]];
 export default function SilencePanel() {
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some(([k]) => k === params.get("tab")) ? params.get("tab") : "chwila";
+  return (
+    <div className="space-y-8">
+      <ViewTabs tabs={TABS.map(([k, l]) => [k, l, null])} value={tab} onChange={(k) => setParams({ tab: k }, { replace: true })} label="Cisza" />
+      {tab === "chwila" && <Minutnik />}
+      {tab === "tresci" && <TresciTab />}
+      {tab === "coram" && <CoramTab />}
+    </div>
+  );
+}
+
+// Chwila ciszy (minutnik) — tryb, sygnały (biblioteka utworów tylko przy włączonej muzyce), ustawienia, tła, statystyki.
+function Minutnik() {
   const [settings, setSettings] = useState(null);
 
   useEffect(() => {
