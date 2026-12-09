@@ -28,7 +28,7 @@ export function Hero({ img, eyebrow, title, lead, children, compact = false }) {
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-exm-bg via-exm-bg/80 to-exm-bg/0 sm:via-exm-bg/90 sm:via-[42%]" aria-hidden="true" />
       {eyebrow && <p className="exm-eyebrow">{eyebrow}</p>}
       <h1 className={`mt-2 ${compact ? "max-w-[24ch] sm:text-[48px]" : "max-w-[18ch] sm:text-[54px]"} font-exm-serif text-[36px] leading-[1.05] text-exm-ivory`} style={{ textWrap: "balance" }}>{title}</h1>
-      {lead && <p className={`mt-3 ${compact ? "max-w-[62ch]" : "max-w-[46ch]"} text-[16px]`} {lead}</p>}
+      {lead && <p className={`mt-3 ${compact ? "max-w-[62ch]" : "max-w-[46ch]"} text-[16px] leading-relaxed text-[#d9d2c3] sm:text-[18px]`}>{lead}</p>}
       {children && <div className={`${compact ? "mt-5" : "mt-6"} flex flex-wrap items-center gap-3`}>{children}</div>}
     </section>
   );
