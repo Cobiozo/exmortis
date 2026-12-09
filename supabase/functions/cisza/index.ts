@@ -8,7 +8,7 @@ import { getSetting, saveSetting } from "../_shared/settings.ts";
 // admin_* — tylko admin (sprawdzane na serwerze): treści, oprawy, refleksje, ustawienia.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TYPY = new Set(["medytacja", "dobre_slowo", "modlitwa", "rozwazanie", "lectio"]);
-const KATEGORIE = new Set(["", "rozaniec", "koronka", "apel", "tematyczna", "rozwazanie", "inne"]);
+const KATEGORIE = new Set(["", "rozaniec", "koronka", "apel", "tematyczna", "tradycyjne", "rozwazanie", "inne"]);
 const SETTING = "cisza_coram";
 const DEF = { widget: false, widget_domyslny: "skrot" };
 const bad = (error: string, status = 400) => Response.json({ error }, { status });

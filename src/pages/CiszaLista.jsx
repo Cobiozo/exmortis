@@ -11,7 +11,7 @@ const LEAD = {
 export default function CiszaLista({ typ }) {
   const { data, error } = useCisza();
   usePageMeta({ canonical: TYP[typ].path });
-  const list = (data?.tresci || []).filter((t) => t.typ === typ);
+  const list = (data?.tresci || []).filter((t) => t.typ === typ && t.przestrzen !== "coram");
   return (
     <CiszaPage>
       <Back />

@@ -49,8 +49,8 @@ export default function CiszaHub() {
   if (new URLSearchParams(location.search).has("min")) return <Navigate to={`/cisza/chwila${location.search}`} replace />;
 
   const tresci = data?.tresci || [];
-  const med = tresci.filter((t) => t.typ === "medytacja");
-  const slowa = tresci.filter((t) => t.typ === "dobre_slowo");
+  const med = tresci.filter((t) => t.typ === "medytacja" && t.przestrzen !== "coram");
+  const slowa = tresci.filter((t) => t.typ === "dobre_slowo" && t.przestrzen !== "coram");
   const pill = "inline-flex min-h-11 items-center rounded-exm-pill border border-exm-line-strong bg-exm-bg/40 px-4 text-[14px] text-exm-ivory backdrop-blur-sm hover:border-exm-gold-line hover:text-exm-gold";
 
   return (

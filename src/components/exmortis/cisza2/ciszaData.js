@@ -42,7 +42,10 @@ export const TYP = {
   rozwazanie: { label: "Rozważanie", lista: "Rozważania", path: "/cisza/coram-deo#modlitwy" },
   lectio: { label: "Lectio divina", lista: "Lectio divina", path: "/cisza/coram-deo#lectio" },
 };
-export const KATEGORIA = { rozaniec: "Różaniec", koronka: "Koronka do Miłosierdzia Bożego", apel: "Apel Jasnogórski", tematyczna: "Modlitwy tematyczne", rozwazanie: "Rozważania", inne: "Inne" };
+export const KATEGORIA = { rozaniec: "Różaniec", koronka: "Koronka do Miłosierdzia Bożego", apel: "Apel Jasnogórski", tematyczna: "Modlitwy tematyczne", tradycyjne: "Modlitwy tradycyjne", rozwazanie: "Rozważania", inne: "Inne" };
+// Różaniec: sugerowana część na dany dzień tygodnia (0 = niedziela) — wskazanie, nie obowiązek.
+const ROZ = ["chwalebne", "radosne", "bolesne", "chwalebne", "swiatla", "bolesne", "radosne"];
+export const rozaniecDzis = () => { const wd = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Warsaw", weekday: "short" }).format(new Date()); return ROZ[["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(wd)] || ""; };
 export const PORA = { rano: "Rano", dzien: "W ciągu dnia", wieczor: "Wieczorem" };
 export const RODZAJ = { tradycyjny: "Tekst tradycyjny", autorski: "Autorskie rozważanie" };
 export const treschPath = (t) => `/cisza/t/${t.slug}`;

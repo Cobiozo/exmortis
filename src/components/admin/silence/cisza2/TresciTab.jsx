@@ -7,8 +7,10 @@ import { cisza, inp, lbl, btnIcon } from "./api";
 
 // Panel → Cisza → Treści (9.12.2026): medytacje, dobre słowo, modlitwy, rozważania, lectio divina.
 // Szkic widzisz tylko Ty; po publikacji pozycja pojawia się na stronie, a karta działu — gdy jest w nim pierwsza treść.
-const EMPTY = { typ: "medytacja", tytul: "", slug: "", opis: "", tekst: "", audio_url: "", dlugosc_s: null, kategoria: "", pora: "", rodzaj_tekstu: "", zrodlo: "", zrodlo_url: "", licencja: "", status: "szkic", publikacja_od: "" };
-const CORAM = (typ) => ["modlitwa", "rozwazanie", "lectio"].includes(typ);
+const EMPTY = { przestrzen: "cisza", typ: "medytacja", tytul: "", slug: "", opis: "", tekst: "", audio_url: "", dlugosc_s: null, kategoria: "", pora: "", rodzaj_tekstu: "", zrodlo: "", zrodlo_url: "", licencja: "", status: "szkic", publikacja_od: "" };
+const CORAM_TYP = (typ) => ["modlitwa", "rozwazanie", "lectio"].includes(typ);
+// Medytacja może być w Ciszy (uniwersalna) albo w Coram Deo (chrześcijańska) — reszta rodzajów ma stałe miejsce.
+const CORAM = (f) => CORAM_TYP(f.typ) || (f.typ === "medytacja" && f.przestrzen === "coram");
 const toLocal = (iso) => { if (!iso) return ""; const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return isNaN(d) ? "" : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 function Form({ item, onDone, onCancel }) {
@@ -27,7 +29,7 @@ function Form({ item, onDone, onCancel }) {
   const save = async () => {
     setBusy("save"); setMsg("");
     try {
-      await cisza("tresc_save", { id: item?.id || "", dane: { ...f, publikacja_od: f.publikacja_od ? new Date(f.publikacja_od).toISOString() : null, przestrzen: CORAM(f.typ) ? "coram" : "cisza" } });
+      await cisza("tresc_save", { id: item?.id || "", dane: { ...f, publikacja_od: f.publikacja_od ? new Date(f.publikacja_od).toISOString() : null, przestrzen: CORAM(f) ? "coram" : "cisza" } });
       onDone();
     } catch (x) { setMsg(x.message); setBusy(""); }
   };
@@ -40,13 +42,15 @@ function Form({ item, onDone, onCancel }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={lbl}><span>Rodzaj</span>
           <select className={inp} value={f.typ} onChange={(e) => set({ typ: e.target.value })}>{Object.entries(TYP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
-          <span className="block text-foreground/45">{CORAM(f.typ) ? "Pojawi się w Coram Deo (przestrzeń chrześcijańska)." : "Pojawi się w Ciszy (dla każdego)."}</span>
+          <span className="block text-foreground/45">{CORAM(f) ? "Pojawi się w Coram Deo (przestrzeń chrześcijańska)." : "Pojawi się w Ciszy (dla każdego)."}</span>
         </label>
+        {f.typ === "medytacja" && <label className={lbl}><span>Gdzie</span>
+          <select className={inp} value={f.przestrzen === "coram" ? "coram" : "cisza"} onChange={(e) => set({ przestrzen: e.target.value })}><option value="cisza">Cisza — medytacja uniwersalna</option><option value="coram">Coram Deo — medytacja chrześcijańska</option></select></label>}
         <label className={lbl}><span>Tytuł *</span><input className={inp} value={f.tytul} maxLength={200} onChange={(e) => set({ tytul: e.target.value })} /></label>
       </div>
-      {CORAM(f.typ) && (
+      {CORAM(f) && (
         <div className="grid gap-4 sm:grid-cols-3">
-          {f.typ !== "lectio" && <label className={lbl}><span>Kategoria</span>
+          {!["lectio", "medytacja"].includes(f.typ) && <label className={lbl}><span>Kategoria</span>
             <select className={inp} value={f.kategoria || ""} onChange={(e) => set({ kategoria: e.target.value })}><option value="">—</option>{Object.entries(KATEGORIA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
           <label className={lbl}><span>Rytm dnia (opcjonalnie)</span>
             <select className={inp} value={f.pora || ""} onChange={(e) => set({ pora: e.target.value })}><option value="">— nie w rytmie dnia —</option>{Object.entries(PORA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
@@ -114,7 +118,7 @@ export default function TresciTab() {
               <p className="text-foreground">{t.tytul}</p>
               <p className="text-xs text-foreground/50">
                 <span className={t.widoczna ? "text-[#9FD3A0]" : "text-[#E8C547]"}>{t.status === "opublikowane" ? (t.widoczna ? "Opublikowane" : "Zaplanowane") : "Szkic"}</span>
-                {[TYP[t.typ]?.label, t.kategoria && KATEGORIA[t.kategoria], t.pora && PORA[t.pora], t.rodzaj_tekstu && RODZAJ[t.rodzaj_tekstu], t.audio_url ? "nagranie" : "bez nagrania", t.tekst ? "tekst" : "bez tekstu"].filter(Boolean).map((x) => ` · ${x}`).join("")}
+                {[TYP[t.typ]?.label, t.typ === "medytacja" && t.przestrzen === "coram" && "Coram Deo", t.kategoria && KATEGORIA[t.kategoria], t.pora && PORA[t.pora], t.rodzaj_tekstu && RODZAJ[t.rodzaj_tekstu], t.audio_url ? "nagranie" : "bez nagrania", t.tekst ? "tekst" : "bez tekstu"].filter(Boolean).map((x) => ` · ${x}`).join("")}
               </p>
             </div>
             {!typ && <>
