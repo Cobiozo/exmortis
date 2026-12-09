@@ -122,7 +122,7 @@ export default function EpisodeCommunity({ ep }) {
               {busy === "send" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MessageCircle className="h-4 w-4" aria-hidden="true" />} Dodaj komentarz
             </button>
           </div>
-          <p className="text-[12.5px] leading-relaxed text-exm-muted">Komentarz zobaczą wszyscy odwiedzający. Nie podawaj nazwisk, adresów ani numerów telefonu — swoich i cudzych. Komentarze naruszające zasady usuwam.</p>
+          <p className="text-[12.5px] leading-relaxed text-exm-muted">Komentarz zobaczą wszyscy odwiedzający. Nie podawaj nazwisk, adresów ani numerów telefonu — swoich i cudzych. Komentarze naruszające zasady usuwam. Dodając komentarz, akceptujesz zasady komentowania (<Link to="/regulamin#p17" className="text-exm-gold underline-offset-2 hover:underline">§17 Regulaminu</Link>).</p>
         </form>
       )}
 

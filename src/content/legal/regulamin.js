@@ -7,6 +7,7 @@
 // 19.11.2026: §5 ust. 2 — kod 10 zł za potwierdzenie zapisu na Listy powrotu (od 49 zł, 30 dni, raz na adres).
 // Dane firmy w nawiasach kwadratowych wstawia src/lib/firma.js z Ustawień → Dane firmy.
 // Numer wersji nadaje archiwum w panelu (Ustawienia → Dokumenty prawne → Zapisz).
+// 9.12.2026 (zatwierdzone przez Dawida 13:49): §17 ust. 5–7 — oceny i komentarze pod odcinkami podcastu; §23 ust. 4 — obowiązuje od 9.12.2026 (nowa, dobrowolna funkcja).
 export const REGULAMIN = {
   title: "Regulamin serwisu i sklepu exmortis.pl",
   sections: [
@@ -144,6 +145,9 @@ export const REGULAMIN = {
       "2. Za wystawienie opinii o produkcie z opłaconego Zamówienia Klient otrzymuje e-mailem jednorazowy kod rabatowy o wartości 15 zł, niezależnie od wystawionej oceny i treści opinii, jeden na Zamówienie. Kod jest ważny 90 dni od wydania, przypisany do adresu e-mail Klienta i działa, gdy wartość objętych nim produktów w Zamówieniu wynosi co najmniej 49 zł. Kod nie obejmuje Programu POWRÓT, Sesji „Rozmowa na progu”, Kart podarunkowych ani pakietów, przy których podano, że kody rabatowe ich nie obejmują. Kod przysługuje także wtedy, gdy opinia nie zostanie opublikowana z przyczyn wskazanych w ust. 3. W jednym Zamówieniu można użyć jednego kodu rabatowego.",
       "3. Sprzedawca nie publikuje albo usuwa opinie bezprawne, obraźliwe, ujawniające dane osób trzecich, niezwiązane z produktem lub będące reklamą. O odmowie publikacji albo usunięciu informuje autora e-mailem, podając przyczynę; autor może odpowiedzieć na tę decyzję e-mailem.",
       "4. Treści bezprawne w Serwisie można zgłosić na [E-MAIL KONTAKTOWY], wskazując adres strony, opis treści i uzasadnienie. Ten adres jest także punktem kontaktowym dla organów i użytkowników w rozumieniu art. 11 i 12 aktu o usługach cyfrowych (rozporządzenie (UE) 2022/2065); kontakt w języku polskim lub angielskim.",
+      "5. Osoba posiadająca Konto może oceniać odcinki podcastu w skali od 1 do 5 i dodawać pod nimi komentarze. Średnia ocen i komentarze są publiczne. Przy komentarzu widoczny jest podpis wybrany przez autora (domyślnie imię i pierwsza litera nazwiska z Konta), bez adresu e-mail. Dodając komentarz, autor udziela Sprzedawcy nieodpłatnej, niewyłącznej licencji na jego wyświetlanie w Serwisie przez czas publikacji. Autor może w każdej chwili usunąć swój komentarz i swoją ocenę.",
+      "6. Komentarze są publikowane bez wcześniejszego przeglądu. Z jednego Konta można dodać najwyżej 5 komentarzy w ciągu godziny i 20 w ciągu doby. Sprzedawca ukrywa albo usuwa komentarze bezprawne, obraźliwe, ujawniające dane osób trzecich, niezwiązane z odcinkiem lub będące reklamą; ust. 3 zdanie drugie i ust. 4 stosuje się odpowiednio.",
+      "7. Komentarz, który może wskazywać na zagrożenie życia lub zdrowia autora, nie jest publikowany automatycznie. Autor otrzymuje informację o bezpłatnych numerach pomocy, a Sprzedawca zapoznaje się z komentarzem i może skontaktować się z autorem. Serwis nie jest usługą interwencji kryzysowej — w sytuacji zagrożenia należy zadzwonić pod numer 112 lub 116 123.",
     ]},
     { id: "p18", title: "§18. Nagrywanie i publikacja", body: [
       "1. Sesje 1:1 i spotkania programu POWRÓT nie są nagrywane.",
@@ -169,6 +173,7 @@ export const REGULAMIN = {
       "1. Regulamin podlega prawu polskiemu. Wybór prawa nie pozbawia Konsumenta ochrony przysługującej mu na podstawie bezwzględnie obowiązujących przepisów państwa jego zwykłego pobytu.",
       "2. Postanowienia Regulaminu nie wyłączają ani nie ograniczają praw Konsumentów i PNPK wynikających z bezwzględnie obowiązujących przepisów.",
       "3. Regulamin w tym brzmieniu obowiązuje od 4 grudnia 2026 r. dla umów zawieranych od tego dnia; zmiany w §7 ust. 6 i §17 ust. 2 stosuje się do umów zawieranych od 29 listopada 2026 r. Wobec osób, które przed 4 grudnia 2026 r. założyły Konto lub zapisały się na newsletter, zmiany z 29 listopada i 4 grudnia 2026 r. w zakresie Usług bezpłatnych obowiązują od 18 grudnia 2026 r. (po co najmniej 14-dniowym powiadomieniu); do tego czasu stosuje się wobec nich wersję wcześniejszą, dostępną w części „Poprzednie wersje”. Kod rabatowy za opinię (§17 ust. 2) jest przyznawany od 29 listopada 2026 r. wszystkim osobom wystawiającym opinie.",
+      "4. §17 ust. 5–7 (oceny i komentarze pod odcinkami podcastu) obowiązują od 9 grudnia 2026 r. i dotyczą wyłącznie osób, które korzystają z tej funkcji. Korzystanie z niej jest dobrowolne.",
     ]},
   ],
 };
