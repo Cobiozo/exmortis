@@ -58,7 +58,7 @@ export default function Zacznij() {
         <Group label="01 · KILKA MINUT" title="Na początek">
           <Item to="/test?src=zacznij" meta="KILKA MINUT" title="Która śmierć jest Twoja?"
             text="Piętnaście stwierdzeń, które oceniasz tylko dla siebie. Pomagają nazwać, przez co przechodzisz, i podpowiadają pierwszy krok." cta="Zrób test" />
-          <Item to="/cisza?src=zacznij" meta="TYLE, ILE CHCESZ" title="Chwila ciszy"
+          <Item to="/cisza/chwila?src=zacznij" meta="TYLE, ILE CHCESZ" title="Chwila ciszy"
             text="Minutnik ciszy w przeglądarce. Wybierasz czas, siadasz i po prostu jesteś. Bez rozpraszaczy." cta="Wejdź w ciszę" />
         </Group>
 

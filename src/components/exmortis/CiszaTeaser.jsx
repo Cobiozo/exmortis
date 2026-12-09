@@ -13,10 +13,10 @@ export default function CiszaTeaser() {
           Cisza jest luksusem, którego sobie odmawiamy. Możesz zacząć od razu, tutaj.
         </p>
         <div className="mt-12 flex flex-wrap justify-center gap-4">
-          <Link to="/cisza?min=3&src=home" className={btn}>
+          <Link to="/cisza/chwila?min=3&src=home" className={btn}>
             3 minuty
           </Link>
-          <Link to="/cisza?min=5&src=home" className={btn}>
+          <Link to="/cisza/chwila?min=5&src=home" className={btn}>
             5 minut
           </Link>
         </div>
