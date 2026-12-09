@@ -4,6 +4,7 @@ import { ArrowDown, ArrowLeft, Music, Pause, Play, Youtube } from "lucide-react"
 import { Image } from "@/components/ui/image";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import ShareButton from "@/components/exmortis/podcast/ShareButton";
+import SupportButton from "@/components/exmortis/podcast/SupportButton";
 import GlosPlayer from "@/components/exmortis/glos/GlosPlayer";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath, songSlug, ytId } from "@/components/exmortis/glos/musicUtils";
@@ -82,6 +83,7 @@ export default function GlosUtwor() {
               </button>
             )}
             <ShareButton path={songPath(song)} title={`${song.tytul} — ${song.autor || "EXMORTIS"}`} what="utwór" up={false} />
+            <SupportButton className="!min-h-11 !text-[14px]" />
             {ytId(song) && (
               <a href={song.youtube_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--exm-r-field)] border border-exm-line px-4 text-[14px] text-exm-ivory hover:border-exm-gold-line">
                 <Youtube className="h-4 w-4" aria-hidden="true" /> Otwórz w YouTube<span className="sr-only"> (nowa karta)</span>
