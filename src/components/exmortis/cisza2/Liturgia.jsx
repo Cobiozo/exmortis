@@ -30,7 +30,7 @@ export default function Liturgia({ day, wersja = "skrot", widget = false }) {
   const [h, setH] = useState(wersja === "pelny" ? 600 : 120);
   const ref = useRef(null);
   const show = widget && (consent || clicked);
-  const link = typeof window !== "undefined" ? `${window.location.origin.replace(/^http:\/\/[^/]+/, "https://exmortis.pl")}/cisza/coram-deo/liturgia` : "";
+  const link = "https://exmortis.pl/cisza/coram-deo/liturgia"; // wymagany przez dostawcę odnośnik wersji skróconej
 
   useEffect(() => {
     if (!show) return undefined;
