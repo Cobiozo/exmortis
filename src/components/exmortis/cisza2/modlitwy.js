@@ -26,15 +26,16 @@ export const CZESCI = {
 export const KORONKA_SLUG = "koronka-do-milosierdzia-bozego";
 
 const paras = (t) => String(t || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-const after = (p, head) => p.split("\n").slice(1).join("\n").trim() || (p.startsWith(head) ? "" : p);
+// Treść akapitu bez nagłówka i bez znaku krzyża (ten jest osobnym krokiem modlitwy).
+const after = (p) => p.split("\n").slice(1).filter((l) => l.trim() !== F.znak).join("\n").trim();
 
 // Część różańca z bazy: wprowadzenie, 5 tajemnic (tytuł, siglum, rozważanie), zakończenie. Bez zmiany treści.
 export function parseCzesc(row) {
   const out = { wprowadzenie: "", tajemnice: [], zakonczenie: "" };
   for (const p of paras(row?.tekst)) {
     const first = p.split("\n")[0].trim();
-    if (/^Wprowadzenie$/i.test(first)) out.wprowadzenie = after(p, "Wprowadzenie");
-    else if (/^Zakończenie$/i.test(first)) out.zakonczenie = after(p, "Zakończenie");
+    if (/^Wprowadzenie$/i.test(first)) out.wprowadzenie = after(p);
+    else if (/^Zakończenie$/i.test(first)) out.zakonczenie = after(p);
     else if (/^\d\.\s/.test(first)) {
       const lines = p.split("\n");
       out.tajemnice.push({ tytul: first.replace(/^\d\.\s*/, ""), siglum: (lines[1] || "").trim(), rozwazanie: lines.slice(2).join("\n").trim() });
@@ -47,8 +48,8 @@ export function parseKoronka(row) {
   const out = { wprowadzenie: "", zakonczenie: "" };
   for (const p of paras(row?.tekst)) {
     const first = p.split("\n")[0].trim();
-    if (/^Wprowadzenie$/i.test(first)) out.wprowadzenie = after(p, "Wprowadzenie");
-    else if (/^Zakończenie$/i.test(first)) out.zakonczenie = after(p, "Zakończenie");
+    if (/^Wprowadzenie$/i.test(first)) out.wprowadzenie = after(p);
+    else if (/^Zakończenie$/i.test(first)) out.zakonczenie = after(p);
   }
   return out;
 }
