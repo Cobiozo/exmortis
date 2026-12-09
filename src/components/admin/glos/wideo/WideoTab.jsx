@@ -29,7 +29,7 @@ export default function WideoTab() {
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (err && !data) return <Notice tone="red">{err}</Notice>;
+  if (err && !data) return <Notice tone="error">{err}</Notice>;
   if (!data) return <p className="text-sm text-foreground/50">Ładowanie…</p>;
   if (edit) return <WideoForm item={edit === "new" ? null : edit} kolekcje={data.kolekcje} onDone={() => { setEdit(null); load(); }} onCancel={() => setEdit(null)} />;
 
@@ -58,7 +58,7 @@ export default function WideoTab() {
         </select>
         <a href="/glos/wideo" target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1.5 text-xs text-foreground/60 hover:gold-text"><ExternalLink className="h-3.5 w-3.5" /> Głos → Wideo na stronie</a>
       </div>
-      {err && <Notice tone="red">{err}</Notice>}
+      {err && <Notice tone="error">{err}</Notice>}
       {!items.length && (
         <EmptyState action={<button type="button" onClick={() => setEdit("new")} className="btn-ghost">Dodaj pierwszy film</button>}>
           {data.items.length ? "Żaden film nie pasuje do filtra." : "Nie ma jeszcze filmów. Dodaj nagranie Wieczoru powrotu albo inny film — pojawi się w Głosie → Wideo."}
