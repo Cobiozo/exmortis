@@ -3,26 +3,29 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ChevronDown, ExternalLink, Headphones, Maximize2, Music } from "lucide-react";
 import { useCisza, useWarsawDay, KATEGORIA, PORA, rozaniecDzis, treschPath, formatLabels } from "@/components/exmortis/cisza2/ciszaData";
 import { Back, CiszaPage, Hero, PlayButton, Section, SectionHead, TrescRow, oprawa } from "@/components/exmortis/cisza2/ui";
+import { CZESCI } from "@/components/exmortis/cisza2/modlitwy";
+import { OBRAZ_JM, OBRAZ_ROZANIEC } from "@/components/exmortis/cisza2/obrazy";
 import Liturgia from "@/components/exmortis/cisza2/Liturgia";
 import { usePageMeta } from "@/lib/usePageMeta";
 
 // /cisza/coram-deo — chrześcijańska część CISZY (9.12.2026; wygląd jak w Głosie: baner, okładki w siatce). Sekcje pokazują się tylko, gdy mają opublikowaną treść.
 // Kolejność: Dzisiaj (liturgia) → AETERNUM → Rytm dnia → Różaniec → Medytacje chrześcijańskie → Modlitwy → Lectio divina → Liturgia Godzin.
 // Każda pozycja może mieć nagranie (Panel → Cisza → Treści) — wtedy obok tytułu pojawia się przycisk odtwarzania.
-const ORDER_KAT = ["koronka", "apel", "tematyczna", "tradycyjne", "rozwazanie", "inne", ""];
+const ORDER_KAT = ["apel", "tematyczna", "tradycyjne", "rozwazanie", "inne", ""];
 
-// Karta części Różańca: tytuł, sugerowane dni, „Na dziś”, odtwarzanie nagrania (gdy jest) i przejście do tekstu.
-function RozaniecCard({ t, dzis }) {
+// Różaniec i Koronka (9.12.2026): dwie karty prowadzące do stron ROSARIUM i MISERICORDIA oraz od razu do modlitwy.
+function ModlitwaKarta({ img, fit, eyebrow, title, sub, start, more }) {
   return (
-    <li className={`flex flex-col rounded-[var(--exm-r-card)] border p-5 ${dzis ? "border-exm-gold-line bg-gradient-to-br from-exm-surface-2 to-exm-surface" : "border-exm-line bg-exm-surface"}`}>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-exm-serif text-[22px] leading-snug text-exm-ivory">{t.tytul}</h3>
-        {dzis && <span className="shrink-0 rounded-exm-pill bg-exm-gold px-2.5 py-1 text-[12px] font-medium text-exm-bg">Na dziś</span>}
-      </div>
-      {t.opis && <p className="mt-1 text-[13.5px] text-exm-muted">{t.opis}</p>}
-      <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
-        {t.audio_url && <PlayButton t={t} />}
-        <Link to={treschPath(t)} className={`${t.audio_url ? "btn-ghost" : "btn-relic"} inline-flex !min-h-11 items-center gap-2 !px-4 !py-2 text-[14px]`}>Módl się z tekstem <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+    <li className="flex overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface">
+      <img src={img} alt="" loading="lazy" className={`w-24 shrink-0 bg-black sm:w-32 ${fit === "contain" ? "object-contain" : "object-cover"}`} />
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+        <p className="text-[12px] uppercase tracking-[0.14em] text-exm-gold">{eyebrow}</p>
+        <h3 className="mt-1 font-exm-serif text-[21px] leading-snug text-exm-ivory">{title}</h3>
+        {sub && <p className="mt-1 text-[13.5px] text-exm-muted">{sub}</p>}
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
+          <Link to={start} className="btn-relic inline-flex !min-h-11 items-center gap-1.5 !px-4 !py-2 text-[14px]">Módl się <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          <Link to={more} className="inline-flex min-h-11 items-center px-2 text-[14px] text-exm-muted hover:text-exm-gold">Więcej</Link>
+        </div>
       </div>
     </li>
   );
@@ -34,7 +37,8 @@ export default function CoramDeo() {
   usePageMeta({ canonical: "/cisza/coram-deo" });
   const coram = (data?.tresci || []).filter((t) => t.przestrzen === "coram");
   const rytm = Object.keys(PORA).map((p) => [p, coram.filter((t) => t.pora === p)]).filter(([, l]) => l.length);
-  const modlitwy = coram.filter((t) => ["modlitwa", "rozwazanie"].includes(t.typ) && !t.pora && t.kategoria !== "rozaniec");
+  const modlitwy = coram.filter((t) => ["modlitwa", "rozwazanie"].includes(t.typ) && !t.pora && !["rozaniec", "koronka"].includes(t.kategoria));
+  const koronka = coram.find((t) => t.kategoria === "koronka");
   const rozaniec = coram.filter((t) => t.kategoria === "rozaniec" && !t.pora);
   const dzis = rozaniecDzis();
   const medytacje = coram.filter((t) => t.typ === "medytacja");
@@ -49,7 +53,7 @@ export default function CoramDeo() {
       <Hero img={oprawa(data, "krzy")} eyebrow="Coram Deo · przestrzeń chrześcijańska" title="W obecności Boga" lead="Ewangelia dnia, pieśń, modlitwa. Zatrzymaj się na tyle, na ile możesz.">
         <a href="#dzisiaj" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><BookOpen className="h-4 w-4" aria-hidden="true" /> Ewangelia i liturgia dnia</a>
         {ae && <a href="#aeternum" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]"><Music className="h-4 w-4" aria-hidden="true" /> Pieśni AETERNUM</a>}
-        {rozaniec.length > 0 && <a href="#rozaniec" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]">Różaniec</a>}
+        {rozaniec.length > 0 && <a href="#rozaniec" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]">Różaniec i Koronka</a>}
       </Hero>
 
       <section id="dzisiaj" aria-labelledby="dzisiaj-h" className="scroll-mt-[calc(var(--exm-header-h)+16px)]">
@@ -97,11 +101,15 @@ export default function CoramDeo() {
         </Section>
       )}
 
-      {rozaniec.length > 0 && (
-        <Section id="rozaniec" title="Różaniec" lead="Kontemplacja tajemnic Chrystusa wraz z Maryją. Wybór części według dni jest wskazaniem, nie obowiązkiem.">
-          <ul className="grid gap-4 sm:grid-cols-2">{rozaniec.map((t) => <RozaniecCard key={t.id} t={t} dzis={t.slug.endsWith("-" + dzis)} />)}</ul>
+      {(rozaniec.length > 0 || koronka) && (
+        <Section id="rozaniec" title="Różaniec i Koronka" lead="Modlitwa prowadzona paciorek po paciorku — w swoim tempie, z rozważaniem tajemnic.">
+          <ul className="grid gap-4 md:grid-cols-2">
+            {rozaniec.length > 0 && <ModlitwaKarta img={OBRAZ_ROZANIEC} eyebrow="ROSARIUM" title="Różaniec Święty" sub={`Na dziś: ${(CZESCI[dzis]?.nazwa || "").toLowerCase()}`} start={`/cisza/coram-deo/rozaniec/modlitwa?czesc=${dzis}`} more="/cisza/coram-deo/rozaniec" />}
+            {koronka && <ModlitwaKarta img={OBRAZ_JM} fit="contain" eyebrow="MISERICORDIA" title="Koronka do Miłosierdzia Bożego" sub="Pięć dziesiątek z obrazem Jezusa Miłosiernego." start="/cisza/coram-deo/koronka/modlitwa" more="/cisza/coram-deo/koronka" />}
+          </ul>
         </Section>
       )}
+
 
       {medytacje.length > 0 && (
         <Section id="medytacje" title="Medytacje chrześcijańskie" lead="Modlitewne spotkanie z Bogiem przez Chrystusa w Duchu Świętym — przy Piśmie Świętym, bez wymuszania emocji ani znaków.">
