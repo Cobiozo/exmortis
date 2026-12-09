@@ -21,13 +21,13 @@ const TILE = {
 
 function Tile({ to, img, icon: Icon, title, desc, cta, loading }) {
   const media = (
-    <span className="relative block aspect-square w-24 shrink-0 overflow-hidden bg-exm-surface-2 sm:aspect-video sm:w-full">
+    <span className="relative block aspect-square w-24 shrink-0 overflow-hidden bg-exm-surface-2 sm:aspect-[2/1] sm:w-full">
       <img src={img} alt="" loading="lazy" width="1200" height="896" className={`h-full w-full object-cover transition-transform duration-700 ${to ? "group-hover:scale-[1.03]" : "opacity-60"}`} />
     </span>
   );
   const body = (
-    <span className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
-      <span className="flex items-center gap-2 font-exm-serif text-[20px] leading-snug text-exm-ivory"><Icon className="h-4 w-4 shrink-0 text-exm-gold" aria-hidden="true" /> {title}</span>
+    <span className="flex min-w-0 flex-1 flex-col p-4">
+      <span className="flex items-center gap-2 font-exm-serif text-[19px] leading-snug text-exm-ivory"><Icon className="h-4 w-4 shrink-0 text-exm-gold" aria-hidden="true" /> {title}</span>
       {loading ? <span className="mt-2 block h-4 w-4/5 animate-pulse rounded bg-exm-surface-2" />
         : <span className="mt-1.5 line-clamp-2 block text-[14px] leading-relaxed text-exm-muted">{desc}</span>}
       <span className="mt-auto pt-3">
