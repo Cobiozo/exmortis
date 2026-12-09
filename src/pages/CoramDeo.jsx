@@ -46,7 +46,7 @@ export default function CoramDeo() {
   return (
     <CiszaPage wide>
       <Back />
-      <Hero img={oprawa(data, "krzy")} eyebrow="Coram Deo · przestrzeń chrześcijańska" title="W obecności Boga" lead="Słowo na dziś, pieśń, modlitwa. Zatrzymaj się na tyle, na ile możesz.">
+      <Hero img={oprawa(data, "krzy")} eyebrow="Coram Deo · przestrzeń chrześcijańska" title="W obecności Boga" lead="Ewangelia dnia, pieśń, modlitwa. Zatrzymaj się na tyle, na ile możesz.">
         <a href="#dzisiaj" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><BookOpen className="h-4 w-4" aria-hidden="true" /> Ewangelia i liturgia dnia</a>
         {ae && <a href="#aeternum" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]"><Music className="h-4 w-4" aria-hidden="true" /> Pieśni AETERNUM</a>}
         {rozaniec.length > 0 && <a href="#rozaniec" className="btn-ghost !min-h-11 !px-5 !py-2 text-[15px]">Różaniec</a>}
