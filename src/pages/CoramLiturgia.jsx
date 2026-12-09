@@ -17,7 +17,7 @@ export default function CoramLiturgia() {
 
   return (
     <CiszaPage>
-      <Back to="/cisza/coram-deo" label="Coram Deo" />
+      <Back to="/cisza/coram-deo" label="Wróć do Coram Deo" />
       <Head eyebrow="Coram Deo · Dzisiaj" title="Liturgia dnia" lead="Czytania, psalm i Ewangelia na dziś. Źródło: Niedziela.pl." />
       {u.widget && (
         <div className="inline-flex rounded-exm-pill border border-exm-line bg-exm-surface p-1" role="tablist" aria-label="Wersja liturgii">

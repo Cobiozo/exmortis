@@ -32,7 +32,8 @@ const shuffled = (arr, firstId) => {
   return first ? [first, ...a] : a;
 };
 export const subtitleOf = (x) => x?.autor || (isMusic(x) ? "EXMORTIS" : kindOf(x) === "obok" ? "Obok" : "Podcast Głos EXMORTIS");
-const HIDE_ON = /^\/(admin|skaner)(\/|$)/;
+// Bez belki odtwarzacza: panel, skaner, minutnik Ciszy i tryb skupienia AETERNUM (ma własne sterowanie tym samym audio).
+const HIDE_ON = /^\/(admin|skaner|cisza\/chwila|cisza\/coram-deo\/aeternum)(\/|$)/;
 
 // Źródło odtwarzania (3.12.2026): strona listy, z której włączono muzykę (album, Muzyka, playlista, podcast).
 // Belka i pełny odtwarzacz prowadzą tam z powrotem — z przewinięciem do granego utworu.

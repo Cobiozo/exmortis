@@ -42,7 +42,7 @@ export default function CiszaTresc() {
 
   return (
     <CiszaPage>
-      <Back to={coram ? "/cisza/coram-deo" : "/cisza"} label={coram ? "Coram Deo" : "Cisza"} />
+      <Back to={coram ? "/cisza/coram-deo" : "/cisza"} label={coram ? "Wróć do Coram Deo" : "Wróć do Ciszy"} />
       {error ? <Empty>Nie udało się wczytać treści. Odśwież stronę za chwilę.</Empty>
         : !data ? <div className="h-60 animate-pulse rounded-[var(--exm-r-card)] bg-exm-surface" aria-busy="true" />
         : !t ? <Empty>Tej treści nie ma albo nie jest już dostępna. <Link to="/cisza" className="text-exm-gold underline">Wróć do Ciszy</Link>.</Empty>

@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { ArrowRight, BookOpen, Church, Headphones, Hourglass } from "lucide-react";
-import { useCisza, treschPath, medNazwa, dzisIndex, czytanieMin } from "@/components/exmortis/cisza2/ciszaData";
+import { useCisza, medNazwa, dzisIndex, czytanieMin } from "@/components/exmortis/cisza2/ciszaData";
 import { CiszaPage, Hero, oprawa } from "@/components/exmortis/cisza2/ui";
 import { usePageMeta } from "@/lib/usePageMeta";
 
