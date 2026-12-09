@@ -108,7 +108,7 @@ export default function CoramDeo() {
           <ul className="grid gap-4 md:grid-cols-3">
             {medytacje.map((t) => (
               <li key={t.id} className="flex flex-col rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-5">
-                <p className="exm-eyebrow flex items-center gap-2"><Headphones className="h-4 w-4" aria-hidden="true" /> {t.audio_url ? minutes(t.dlugosc_s) || "Nagranie" : "Tekst"}</p>
+                <p className="exm-eyebrow flex items-center gap-2">{t.audio_url ? <><Headphones className="h-4 w-4" aria-hidden="true" /> {minutes(t.dlugosc_s) || "Nagranie"}</> : <><BookOpen className="h-4 w-4" aria-hidden="true" /> Tekst</>}</p>
                 <Link to={treschPath(t)} className="mt-2 font-exm-serif text-[20px] leading-snug text-exm-ivory hover:text-exm-gold">{t.tytul}</Link>
                 {t.opis && <p className="mt-1 text-[13.5px] text-exm-muted">{t.opis}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
@@ -132,8 +132,8 @@ export default function CoramDeo() {
               <ul className="divide-y divide-exm-line border-t border-exm-line">{l.map((t) => <TrescRow key={t.id} t={t} />)}</ul>
             </details>
           ) : (
-            <div key={k || "bez"} className="rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface px-5 pt-3">
-              <h3 className="font-exm-serif text-[20px] text-exm-ivory">{KATEGORIA[k] || "Pozostałe"}</h3>
+            <div key={k || "bez"} className={`rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface px-5 ${l.length > 1 ? "pt-3" : ""}`}>
+              {l.length > 1 && <h3 className="font-exm-serif text-[20px] text-exm-ivory">{KATEGORIA[k] || "Pozostałe"}</h3>}
               <ul className="divide-y divide-exm-line">{l.map((t) => <TrescRow key={t.id} t={t} />)}</ul>
             </div>
           )))}
