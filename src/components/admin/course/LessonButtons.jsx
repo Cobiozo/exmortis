@@ -10,6 +10,7 @@ const KINDS = [["plik", "Plik do pobrania"], ["utwor", "Utwór z Głosu"], ["lin
 export default function LessonButtons({ value, onChange }) {
   const [songs, setSongs] = useState(null);
   const [busy, setBusy] = useState(-1);
+  const [err, setErr] = useState("");
   const list = Array.isArray(value) ? value : [];
   const upd = (i, patch) => onChange(list.map((b, j) => (j === i ? { ...b, ...patch } : b)));
   useEffect(() => {
@@ -21,9 +22,13 @@ export default function LessonButtons({ value, onChange }) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setBusy(i);
-    const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file }).finally(() => setBusy(-1));
-    upd(i, { file_uri, file_name: file.name, label: list[i].label || file.name.replace(/\.[^.]+$/, "") });
+    setBusy(i); setErr("");
+    try {
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      upd(i, { file_uri, file_name: file.name, label: list[i].label || file.name.replace(/\.[^.]+$/, "") });
+    } catch (e2) {
+      setErr(e2?.message || "Nie udało się wgrać pliku. Spróbuj ponownie.");
+    } finally { setBusy(-1); }
   };
 
   return (
@@ -52,6 +57,7 @@ export default function LessonButtons({ value, onChange }) {
           <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} aria-label="Usuń przycisk" className="text-foreground/50 hover:text-[#E8C547] p-2"><Trash2 className="h-4 w-4" /></button>
         </div>
       ))}
+      {err && <p className="text-xs text-[#E8C547]">{err}</p>}
       {list.length < 10 && (
         <button type="button" onClick={() => onChange([...list, { kind: "plik", label: "" }])} className="btn-ghost !px-3 !py-1.5 text-[10px]">
           <Plus className="h-4 w-4" /> Dodaj przycisk
