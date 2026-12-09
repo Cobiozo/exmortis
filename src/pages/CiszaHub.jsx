@@ -27,7 +27,7 @@ function Tile({ to, img, icon: Icon, eyebrow, title, children, cta = "Wejdź" })
       <span className="flex flex-1 flex-col p-5 sm:p-6">
         <span className="exm-eyebrow flex items-center gap-2"><Icon className="h-4 w-4" aria-hidden="true" /> {eyebrow}</span>
         <span className="mt-2 block font-exm-serif text-[24px] leading-snug text-exm-ivory">{title}</span>
-        <span className="mt-2 block text-[15px] leading-relaxed text-exm-muted">{children}</span>
+        <span className="mt-2 line-clamp-3 block text-[15px] leading-relaxed text-exm-muted">{children}</span>
         <span className="mt-auto pt-5">
           {to
             ? <span className="btn-relic inline-flex !min-h-11 items-center gap-2 !px-5 !py-2 text-[14px]">{cta} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
