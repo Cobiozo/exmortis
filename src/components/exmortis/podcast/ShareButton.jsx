@@ -9,9 +9,13 @@ import { SITE_URL } from "@/config/site";
 // Menu w portalu (30.11.2026) — nie ucina go przewijana lista ani karta z overflow-hidden.
 // btnClass (3.12.2026) — własny wygląd przycisku (np. okrągły w wierszu utworu); manual — adres do ręcznego
 // skopiowania, gdy przeglądarka nie daje dostępu do schowka (np. przeglądarki wewnątrz aplikacji).
-export default function ShareButton({ ep, path, title, what = "odcinek", iconOnly = false, className = "", btnClass = "", up = true }) {
+// at (9.12.2026) — sekunda odtwarzania: w menu dochodzi „Kopiuj link od 12:34” (odcinek otwiera się w tym miejscu, ?t=).
+const fmtAt = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+
+export default function ShareButton({ ep, path, title, what = "odcinek", iconOnly = false, className = "", btnClass = "", up = true, at = 0 }) {
   const [pos, setPos] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [copiedAt, setCopiedAt] = useState(false);
   const [manual, setManual] = useState(false);
   const btn = useRef(null);
   const menu = useRef(null);
@@ -53,6 +57,13 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(u("link")).then(done).catch(() => setManual(true));
     else setManual(true);
   };
+  const atSec = Math.floor(Number(at) || 0);
+  const copyAt = () => {
+    const link = `${base}?t=${fmtAt(atSec)}`;
+    const done = () => { setCopiedAt(true); setTimeout(() => setCopiedAt(false), 2000); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(done).catch(() => setManual(true));
+    else setManual(true);
+  };
 
   const touch = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
   const native = touch && typeof navigator.share === "function";
@@ -91,6 +102,12 @@ export default function ShareButton({ ep, path, title, what = "odcinek", iconOnl
             {copied ? <Check className="h-4 w-4 text-exm-gold" /> : <Link2 className="h-4 w-4 text-exm-muted" />}
             <span role="status" aria-live="polite">{copied ? "Link skopiowany" : "Kopiuj link"}</span>
           </button>
+          {atSec > 5 && (
+            <button type="button" role="menuitem" onClick={copyAt} className={item}>
+              {copiedAt ? <Check className="h-4 w-4 text-exm-gold" /> : <Link2 className="h-4 w-4 text-exm-muted" />}
+              <span role="status" aria-live="polite">{copiedAt ? "Link skopiowany" : `Kopiuj link od ${fmtAt(atSec)}`}</span>
+            </button>
+          )}
           {manual && (
             <label className="block px-3 pb-2 text-[12px] text-exm-muted">Skopiuj adres ręcznie:
               <input readOnly value={u("link")} onFocus={(e) => e.target.select()} ref={(el) => el?.focus({ preventScroll: true })}
