@@ -60,14 +60,14 @@ export default function CiszaHub() {
   const medMax = med.length ? Math.max(...med.map((t) => (t.audio_url && t.dlugosc_s ? Math.max(1, Math.round(t.dlugosc_s / 60)) : czytanieMin(t)) || 1)) : 0;
   const medDesc = !med.length ? "Krótkie rozważania i medytacje prowadzone głosem." :
     `${med.length} ${med.length === 1 ? "pozycja" : med.length < 5 ? "pozycje" : "pozycji"}${medAudio ? `, w tym ${medAudio} z nagraniem` : " do czytania"} · ${medMin === medMax ? `ok. ${medMin}` : `${medMin}–${medMax}`} min.`;
-  const pill = "inline-flex min-h-11 items-center rounded-exm-pill border border-exm-line-strong bg-exm-bg/40 px-4 text-[14px] text-exm-ivory backdrop-blur-sm hover:border-exm-gold-line hover:text-exm-gold";
+  const pill = "inline-flex min-h-11 items-center rounded-exm-pill border border-exm-line-strong bg-exm-bg/40 px-3 text-[14px] sm:px-4 text-exm-ivory backdrop-blur-sm hover:border-exm-gold-line hover:text-exm-gold";
 
   return (
     <CiszaPage wide>
       <Hero compact img={oprawa(data, "świec", "swiec")} eyebrow="Cisza" title="Zatrzymaj się na chwilę."
         lead="Wybierz kilka minut ciszy, krótkie rozważanie albo modlitwę w Coram Deo.">
         <Link to="/cisza/chwila" className="btn-relic !min-h-11 !px-5 !py-2 text-[15px]"><Hourglass className="h-4 w-4" aria-hidden="true" /> Otwórz minutnik</Link>
-        <span className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="wybierz-czas">
+        <span className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-labelledby="wybierz-czas">
           <span id="wybierz-czas" className="text-[13px] text-exm-muted">Wybierz czas:</span>
           {[3, 5, 10].map((m) => <Link key={m} to={`/cisza/chwila?min=${m}&src=cisza`} className={pill} aria-label={`Minutnik ustawiony na ${m} ${m === 3 ? "minuty" : "minut"}`}>{m} min</Link>)}
         </span>
