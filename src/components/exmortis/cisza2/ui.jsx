@@ -28,8 +28,8 @@ export function Hero({ img, eyebrow, title, lead, children, compact = false }) {
   const [ok, setOk] = useState(false);
   return (
     <section aria-label={typeof title === "string" ? title : undefined} className={`relative isolate overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface ${compact ? "px-5 py-6 sm:px-10 sm:py-9" : "px-5 py-8 sm:px-10 sm:py-14"}`}>
-      {img && <img src={img} alt="" aria-hidden="true" onLoad={() => setOk(true)} className={`absolute inset-0 -z-20 h-full w-full object-cover object-[75%_center] transition-opacity duration-700 ${ok ? "opacity-40 sm:opacity-60" : "opacity-0"}`} />}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-exm-bg via-exm-bg/85 to-exm-bg/10" aria-hidden="true" />
+      {img && <img src={img} alt="" aria-hidden="true" onLoad={() => setOk(true)} className={`absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-center transition-opacity duration-700 sm:w-[62%] ${ok ? "opacity-35 sm:opacity-75" : "opacity-0"}`} />}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-exm-bg via-exm-bg/80 to-exm-bg/0 sm:via-exm-bg/90 sm:via-[42%]" aria-hidden="true" />
       {eyebrow && <p className="exm-eyebrow">{eyebrow}</p>}
       <h1 className="mt-2 max-w-[18ch] font-exm-serif text-[36px] leading-[1.05] text-exm-ivory sm:text-[54px]" style={{ textWrap: "balance" }}>{title}</h1>
       {lead && <p className="mt-3 max-w-[46ch] text-[16px] leading-relaxed text-[#d9d2c3] sm:text-[18px]">{lead}</p>}

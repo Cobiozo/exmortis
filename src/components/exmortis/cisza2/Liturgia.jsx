@@ -16,8 +16,8 @@ function Fallback({ day, reason }) {
     <div className="space-y-3">
       <p className="font-exm-serif text-[20px] text-exm-ivory first-letter:uppercase">{todayLabel()}</p>
       {reason && <p className="text-[14px] text-exm-muted">{reason}</p>}
-      <a href={sourceUrl(day)} target="_blank" rel="noopener noreferrer" className="btn-ghost inline-flex items-center gap-2 !px-4 !py-2 text-[14px]">
-        Czytania i liturgia dnia — Niedziela.pl <ExternalLink className="h-4 w-4" aria-hidden="true" />
+      <a href={sourceUrl(day)} target="_blank" rel="noopener noreferrer" className="btn-ghost inline-flex max-w-full items-center gap-2 !px-4 !py-2 text-left text-[14px]">
+        Czytania na dziś — Niedziela.pl <ExternalLink className="h-4 w-4" aria-hidden="true" />
       </a>
     </div>
   );
