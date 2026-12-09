@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, ChevronRight, Loader2, Moon, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Share2, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, Youtube } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, Moon, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, Youtube } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { usePodcastPlayer, subtitleOf } from "./PlayerContext";
 import { isMusic, kindOf } from "./playerStore";
@@ -11,6 +11,8 @@ import { canVolume } from "./canVolume";
 import { songPath } from "@/components/exmortis/glos/musicUtils";
 import { loadGlos } from "@/components/exmortis/glos/center/glosData";
 import { FavButton, PlaylistMenu, SaveButton, Stars } from "@/components/exmortis/glos/center/libUi";
+import ShareButton from "./ShareButton";
+import SupportButton from "./SupportButton";
 
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const pl = (r) => `${String(r).replace(".", ",")}×`;
@@ -38,15 +40,6 @@ export function SleepMenu({ className = "" }) {
   );
 }
 
-async function share(path, title) {
-  const url = `${window.location.origin}${path}`;
-  try {
-    if (navigator.share && window.matchMedia?.("(pointer: coarse)").matches) await navigator.share({ title, url });
-    else await navigator.clipboard.writeText(url);
-    return true;
-  } catch { return false; }
-}
-
 // Pełnoekranowy tryb słuchania (2.12.2026, Głos — etap 3): duża okładka, spokojne tło z okładki,
 // pełne sterowanie (muzyka / podcast), tekst utworu albo opis odcinka i kolejka. Esc albo „Zwiń” zamyka.
 export default function FullPlayer({ onClose }) {
@@ -56,7 +49,6 @@ export default function FullPlayer({ onClose }) {
   const music = isMusic(ep);
   const [tab, setTab] = useState("tekst");
   const [info, setInfo] = useState(null);
-  const [copied, setCopied] = useState(false);
   const closeRef = useRef(null);
 
   useEffect(() => {
@@ -82,7 +74,6 @@ export default function FullPlayer({ onClose }) {
   const btn = "grid h-12 w-12 place-items-center rounded-full text-exm-ivory hover:bg-white/5 hover:text-exm-gold disabled:opacity-30";
   const RepeatIcon = p.repeat === "one" ? Repeat1 : Repeat;
   const tabs = [["tekst", music ? "Tekst" : "Opis"], ["info", "Informacje"], ["kolejka", "Kolejka"]];
-  const doShare = async () => { if (await share(href, `${ep.tytul} — ${subtitleOf(ep)}`)) { setCopied(true); setTimeout(() => setCopied(false), 2500); } };
 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Odtwarzacz: ${ep.tytul}`} className="fixed inset-0 z-[70] overflow-y-auto bg-[#070707] text-exm-text">
@@ -141,7 +132,9 @@ export default function FullPlayer({ onClose }) {
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               {music && <PlaylistMenu songId={ep.id} />}
               {ep.youtube_url && <a href={ep.youtube_url} target="_blank" rel="noreferrer" className="btn-ghost !min-h-[40px] !px-4 text-[13px]"><Youtube className="h-4 w-4" aria-hidden="true" /> YouTube</a>}
-              <button type="button" onClick={doShare} className="btn-ghost !min-h-[40px] !px-4 text-[13px]"><Share2 className="h-4 w-4" aria-hidden="true" /> {copied ? "Link skopiowany" : "Udostępnij"}</button>
+              {/* 9.12.2026: to samo menu udostępniania co na stronach utworu i odcinka + „Wesprzyj”. */}
+              <ShareButton ep={ep} path={href} title={`${ep.tytul} — ${subtitleOf(ep)}`} what={music ? "utwór" : "odcinek"} at={music ? 0 : p.t} btnClass="btn-ghost !min-h-[40px] !px-4 text-[13px]" />
+              <SupportButton />
               {canVolume && (
                 <span className="flex items-center gap-2 text-exm-muted">
                   <button type="button" onClick={() => p.setVolume(p.volume > 0 ? 0 : 1)} aria-label={p.volume > 0 ? "Wycisz" : "Włącz dźwięk"} className="grid h-10 w-10 place-items-center rounded-full hover:text-exm-ivory">{p.volume > 0 ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}</button>
