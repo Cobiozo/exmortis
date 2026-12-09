@@ -1,7 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
-import { useCisza, TYP, medNazwa, dzisIndex, formatLabels, treschPath } from "@/components/exmortis/cisza2/ciszaData";
+import { useCisza, TYP, medNazwa, dzisIndex } from "@/components/exmortis/cisza2/ciszaData";
 import { Back, CiszaPage, Empty, Head, PlayButton, TrescRow } from "@/components/exmortis/cisza2/ui";
 import { usePageMeta } from "@/lib/usePageMeta";
 
