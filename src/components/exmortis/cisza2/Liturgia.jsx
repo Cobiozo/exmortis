@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import useMarketingConsent from "@/lib/useMarketingConsent";
 import { openCookieSettings } from "@/components/legal/cookieStore";
@@ -9,7 +10,9 @@ import { todayLabel } from "./ciszaData";
 // /liturgia-widget.html (sandbox bez allow-same-origin: brak dostępu do sesji, ciasteczek i strony).
 // Gdy widget wyłączony, brak zgody albo dostawca nie odpowiada: data i odnośnik do źródła — bez żadnych czytań z domysłu.
 export const sourceUrl = (day) => `https://niezbednik.niedziela.pl/dzien/${day}`;
-const SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation";
+// Bez allow-top-navigation: skrypt dostawcy nie może przekierować całej strony. Przejście do pełnej liturgii zgłasza ramka
+// wiadomością „nd-liturgia-open”, a aplikacja sama otwiera stały, własny adres.
+const SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox";
 
 function Fallback({ day, reason }) {
   return (
@@ -29,6 +32,7 @@ export default function Liturgia({ day, wersja = "skrot", widget = false }) {
   const [state, setState] = useState("load"); // load | ok | fail
   const [h, setH] = useState(wersja === "pelny" ? 600 : 120);
   const ref = useRef(null);
+  const navigate = useNavigate();
   const show = widget && (consent || clicked);
   const link = "https://exmortis.pl/cisza/coram-deo/liturgia"; // wymagany przez dostawcę odnośnik wersji skróconej
 
@@ -36,13 +40,15 @@ export default function Liturgia({ day, wersja = "skrot", widget = false }) {
     if (!show) return undefined;
     setState("load");
     const onMsg = (e) => {
-      if (e.source !== ref.current?.contentWindow || e.data?.type !== "nd-liturgia") return;
+      if (e.source !== ref.current?.contentWindow) return;
+      if (e.data?.type === "nd-liturgia-open") { navigate("/cisza/coram-deo/liturgia"); return; }
+      if (e.data?.type !== "nd-liturgia") return;
       if (e.data.ok) { setState("ok"); if (e.data.h > 40) setH(Math.min(20000, e.data.h + 8)); } else setState("fail");
     };
     window.addEventListener("message", onMsg);
     const t = setTimeout(() => setState((s) => (s === "load" ? "fail" : s)), 9000);
     return () => { window.removeEventListener("message", onMsg); clearTimeout(t); };
-  }, [show, day, wersja]);
+  }, [show, day, wersja]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!widget) return <Fallback day={day} />;
   if (!show) {

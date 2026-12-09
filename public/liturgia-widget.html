@@ -60,9 +60,10 @@
 <script>
   (function () {
     var ok = !!(document.getElementById("nd_liturgia") || document.querySelector(".nd_liturgia_skrot_tytul, .nd_liturgia_skrot_link"));
-    // Odnośnik wersji skróconej prowadzi do pełnej liturgii w CISZY — otwiera się w tej samej karcie (po kliknięciu).
+    // Odnośnik wersji skróconej: zamiast nawigować całą stroną (ramka nie ma takiego uprawnienia) prosi aplikację
+    // o otwarcie pełnej liturgii pod stałym adresem w CISZY.
     var a = document.querySelector("a.nd_liturgia_skrot_link");
-    if (a) a.setAttribute("target", "_top");
+    if (a) a.addEventListener("click", function (ev) { ev.preventDefault(); try { parent.postMessage({ type: "nd-liturgia-open" }, "*"); } catch (e) { /* brak rodzica */ } });
     var send = function () { try { parent.postMessage({ type: "nd-liturgia", ok: ok, h: Math.ceil(document.documentElement.scrollHeight) }, "*"); } catch (e) { /* brak rodzica */ } };
     send();
     window.addEventListener("load", send);
