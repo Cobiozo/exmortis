@@ -65,7 +65,7 @@ export default function Cisza() {
   const common = { view, onView: (v) => update({ view: v }), backdrops, backdropId: backdrop.id, onBackdrop: (id) => update({ backdrop: id }) };
   const speedParam = Number(new URLSearchParams(window.location.search).get("speed"));
   const speed = isAdmin && speedParam > 1 ? Math.min(600, speedParam) : 1;
-  const home = () => navigate("/");
+  const home = () => navigate("/cisza"); // powrót do przestrzeni CISZA (9.12.2026)
 
   return (
     <div className="exm-soft-page min-h-[100dvh] bg-[#0A0A0B] overflow-hidden">

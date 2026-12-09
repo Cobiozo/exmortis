@@ -11,7 +11,7 @@ export const NAV = [
   { label: "Powrót", to: "/powrot", sub: "Mentoring indywidualny" },
   { label: "Sklep", to: "/skarbiec", sub: "Książki, materiały i sesje" },
   { label: "Spotkania", to: "/spotkania?src=nav", sub: "Wieczory online na żywo" },
-  { label: "Cisza", to: "/cisza", sub: "Minutnik chwili ciszy" },
+  { label: "Cisza", to: "/cisza", sub: "Chwila ciszy i Coram Deo" },
   { label: "Głos", to: "/glos", sub: "Podcast i muzyka" },
   { label: "Kontakt", to: "/kontakt", sub: "Odpowiadam osobiście" },
   { label: "Zacznij bezpłatnie", to: "/zacznij?src=nav", sub: "Materiały na pierwszy krok", desktop: false },
@@ -25,7 +25,7 @@ const col = (title, links) => ({ title, links: links.map(([label, to]) => ({ lab
 // Stopka (5.11.2026): Odkrywaj · EXMORTIS · Bądźmy w kontakcie. Parametry ?src=footer zostają (pomiar źródła).
 export const FOOTER = [
   col("Odkrywaj", [["Zacznij bezpłatnie", "/zacznij?src=footer"], ["Skarbiec", "/skarbiec?src=footer"], ["Powrót — mentoring", "/powrot"], ["Spotkania", "/spotkania?src=footer"],
-    ["Głos — podcast i muzyka", "/glos?src=footer"], ["Chwila ciszy", "/cisza?src=footer"], ["Test autorefleksji", "/test?src=footer"]]),
+    ["Głos — podcast i muzyka", "/glos?src=footer"], ["Chwila ciszy", "/cisza/chwila?src=footer"], ["Test autorefleksji", "/test?src=footer"]]),
   col("EXMORTIS", [["Strona główna", "/"], ["O mnie", "/o-mnie"], ["Manifest", "/#manifest"], ["Moje konto", "/konto"], ["Napisz wiadomość", "/kontakt"]]),
   col("Bądźmy w kontakcie", [["kontakt@exmortis.pl", "mailto:kontakt@exmortis.pl"], ["Instagram", "https://www.instagram.com/e.x.m.o.r.t.i.s/"],
     ["Facebook", "https://www.facebook.com/dawidkowalczyk.exmortis"], ["YouTube", "https://www.youtube.com/@e.x.m.o.r.t.i.s"], ...(WA ? [["Kanał WhatsApp", WA]] : [])]),

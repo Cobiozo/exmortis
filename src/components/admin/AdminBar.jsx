@@ -17,7 +17,7 @@ export default function AdminBar() {
   const { isAdmin, guest, setMode } = useAdminMode();
   const { pathname } = useLocation();
   const { active, until } = usePrelaunch();
-  if (!isAdmin || pathname.startsWith("/admin") || pathname === "/cisza") return null;
+  if (!isAdmin || pathname.startsWith("/admin") || pathname === "/cisza/chwila" || pathname.startsWith("/cisza/coram-deo/aeternum/")) return null;
   const panel = sessionStorage.getItem("exm_panel") || "/admin";
 
   return (

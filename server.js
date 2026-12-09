@@ -45,13 +45,16 @@ app.use((req, res, next) => {
 const CSP = [
   "default-src 'self'",
   // www.youtube.com: IFrame API odtwarzacza muzyki w Głosie (kolejny utwór po zakończeniu poprzedniego).
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.youtube.com",
+  // widget.niedziela.pl (9.12.2026, CISZA / CORAM DEO): oficjalny widget „Liturgia dnia” — działa wyłącznie w izolowanej
+  // ramce /liturgia-widget.html (sandbox bez allow-same-origin), włączany w panelu po zgodzie Redakcji Niedziela.pl.
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.youtube.com https://widget.niedziela.pl",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://base44.app https://*.base44.app https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net",
-  "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://iframe.mediadelivery.net https://open.spotify.com https://wideo.exmortis.pl https://www.facebook.com",
+  // 'self': ramka /liturgia-widget.html (liturgia dnia w CISZY).
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://iframe.mediadelivery.net https://open.spotify.com https://wideo.exmortis.pl https://www.facebook.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

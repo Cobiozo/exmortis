@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="origin">
+<title>Liturgia dnia — Niedziela.pl</title>
+<!--
+  CISZA / CORAM DEO (9.12.2026). Oficjalny widget „Liturgia dnia” portalu Niedziela.pl w osobnej ramce:
+  strona otwierana w <iframe sandbox> BEZ allow-same-origin, więc skrypt dostawcy nie ma dostępu do sesji,
+  ciasteczek, localStorage ani DOM aplikacji. Skrypt używa document.write — dlatego musi działać tutaj, podczas
+  wczytywania tej strony, a nie w aplikacji (SPA). Treści nie kopiujemy, nie zapisujemy i nie przetwarzamy.
+  Wygląd: tylko kolory i odstępy przez selektory opisane w dokumentacji dostawcy; znaki graficzne, linki i baner zostają.
+-->
+<base target="_blank">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; color: #E8E2D4; font: 16px/1.7 Georgia, "Times New Roman", serif; }
+  body { padding: 2px 2px 8px; }
+  a { color: #C9A24A; }
+  img { max-width: 100%; height: auto; }
+  /* Wersja skrócona */
+  .nd_liturgia_skrot_link { display: block; text-decoration: none; color: #F5EFE1; }
+  .nd_liturgia_skrot_tytul, .nd_liturgia_skrot_tytul_swieto { font-size: 19px; line-height: 1.45; color: #F5EFE1; }
+  .nd_liturgia_skrot_tytul_swieto { color: #C9A24A; }
+  .nd_liturgia_skrot_sigla { display: inline-block; margin-top: 6px; font: 14px/1.5 system-ui, sans-serif; color: #A9A39A; }
+  .nd_liturgia_skrot_baner { margin: 12px 0 0; }
+  /* Wersja pełna */
+  #nd_liturgia { color: #E8E2D4; }
+  #nd_liturgia_naglowek { border-bottom: 1px solid #2A2A2D; padding-bottom: 12px; margin-bottom: 16px; }
+  .nd_dzien { font-size: 20px; color: #F5EFE1; margin: 0 0 4px; }
+  .nd_msza, .nd_msza_tyt { color: #C9A24A; margin: 0 0 4px; }
+  .nd_swieto { color: #C9A24A; }
+  .nd_sigla, .nd_czytanie_sigla, .nd_czytanie_perykopa { font: 14px/1.5 system-ui, sans-serif; color: #A9A39A; }
+  .nd_wstep { margin: 2px 0; }
+  .nd_czytanie_nazwa { margin: 28px 0 2px; font: 600 13px/1.4 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #C9A24A; }
+  .nd_czytanie_tyt { font-style: italic; color: #F5EFE1; margin: 4px 0 10px; }
+  .nd_czytanie_tresc, .nd_psalm { font-size: 18px; line-height: 1.8; color: #EFE7D6; }
+  .nd_psalm_refren, .nd_czytanie_odp { color: #C9A24A; font-weight: 600; }
+  .nd_czytanie_albo { color: #A9A39A; }
+  .nd_dodatki_tyt, .nd_dodatki_styt { color: #F5EFE1; }
+  .nd_dodatki_tresc { color: #CFC8BA; }
+  .nd_banner_bottom { display: block; margin: 24px auto 0; }
+  .fallback { font: 15px/1.6 system-ui, sans-serif; color: #A9A39A; }
+</style>
+</head>
+<body>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var full = q.get("w") === "pelny";
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(q.get("d") || "") ? q.get("d") : "";
+    var link = /^https:\/\/exmortis\.pl\/[a-z0-9\-\/]*$/.test(q.get("link") || "") ? q.get("link") : "https://exmortis.pl/cisza/coram-deo/liturgia";
+    var src = full
+      ? "https://widget.niedziela.pl/liturgia_out.js.php" + (d ? "?data=" + d : "")
+      : "https://widget.niedziela.pl/liturgia_skrot_out.js.php?link=" + encodeURIComponent(link) + (d ? "&data=" + d : "");
+    document.write('<script src="' + src + '"><\/script>');
+  })();
+</script>
+<script>
+  (function () {
+    var ok = !!(document.getElementById("nd_liturgia") || document.querySelector(".nd_liturgia_skrot_tytul, .nd_liturgia_skrot_link"));
+    // Odnośnik wersji skróconej: zamiast nawigować całą stroną (ramka nie ma takiego uprawnienia) prosi aplikację
+    // o otwarcie pełnej liturgii pod stałym adresem w CISZY.
+    var a = document.querySelector("a.nd_liturgia_skrot_link");
+    if (a) a.addEventListener("click", function (ev) { ev.preventDefault(); try { parent.postMessage({ type: "nd-liturgia-open" }, "*"); } catch (e) { /* brak rodzica */ } });
+    var send = function () { try { parent.postMessage({ type: "nd-liturgia", ok: ok, h: Math.ceil(document.documentElement.scrollHeight) }, "*"); } catch (e) { /* brak rodzica */ } };
+    send();
+    window.addEventListener("load", send);
+    if (window.ResizeObserver) new ResizeObserver(send).observe(document.body);
+  })();
+</script>
+</body>
+</html>

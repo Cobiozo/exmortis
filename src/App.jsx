@@ -41,6 +41,13 @@ const CmsPreview = lazyPage(() => import('@/pages/CmsPreview'));
 const CoursePlayer = lazyPage(() => import('@/pages/CoursePlayer'));
 const Czytnik = lazyPage(() => import('@/pages/Czytnik'));
 const Cisza = lazyPage(() => import('@/pages/Cisza'));
+// CISZA 2.0 / CORAM DEO (9.12.2026)
+const CiszaHub = lazyPage(() => import('@/pages/CiszaHub'));
+const CiszaLista = lazyPage(() => import('@/pages/CiszaLista'));
+const CiszaTresc = lazyPage(() => import('@/pages/CiszaTresc'));
+const CoramDeo = lazyPage(() => import('@/pages/CoramDeo'));
+const CoramLiturgia = lazyPage(() => import('@/pages/CoramLiturgia'));
+const AeternumFocus = lazyPage(() => import('@/pages/AeternumFocus'));
 const Karta = lazyPage(() => import('@/pages/Karta'));
 const Bilet = lazyPage(() => import('@/pages/Bilet'));
 const Skaner = lazyPage(() => import('@/pages/Skaner'));
@@ -140,10 +147,18 @@ const AuthenticatedApp = () => {
             <Route path="/konto/rozdroza/*" element={<Rozdroza />} />
           </Route>
         </Route>
-        <Route path="/cisza" element={<Cisza />} />
+        {/* Minutnik (pełny ekran, bez nagłówka) i tryb skupienia AETERNUM — poza układem strony. */}
+        <Route path="/cisza/chwila" element={<Cisza />} />
+        <Route path="/cisza/coram-deo/aeternum/:slug" element={<AeternumFocus />} />
         <Route path="/karta" element={<Karta />} />
         <Route path="/bilet" element={<Bilet />} />
         <Route element={<Layout />}>
+          <Route path="/cisza" element={<CiszaHub />} />
+          <Route path="/cisza/medytacje" element={<CiszaLista typ="medytacja" />} />
+          <Route path="/cisza/dobre-slowo" element={<CiszaLista typ="dobre_slowo" />} />
+          <Route path="/cisza/t/:slug" element={<CiszaTresc />} />
+          <Route path="/cisza/coram-deo" element={<CoramDeo />} />
+          <Route path="/cisza/coram-deo/liturgia" element={<CoramLiturgia />} />
           <Route path="/" element={<HomeSwitch />} />
           <Route path="/o-mnie" element={<About />} />
           <Route path="/skarbiec" element={<ShopPage />} />
