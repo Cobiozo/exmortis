@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { loadGlos } from "@/components/exmortis/glos/center/glosData";
-import { hasAudio, songSlug } from "@/components/exmortis/glos/musicUtils";
+import { albumPath, hasAudio, songSlug } from "@/components/exmortis/glos/musicUtils";
 
 // CISZA 2.0 (9.12.2026): dane przestrzeni. Treści z panelu (funkcja `cisza`, tylko opublikowane) i album AETERNUM
 // z GŁOSU (te same rekordy i ta sama kolejność co w Głosie — bez kopiowania katalogu). Nic nie jest zapisywane o osobie.
@@ -19,7 +19,7 @@ export function loadCisza() {
         tresci: Array.isArray(c.tresci) ? c.tresci : [],
         oprawy: Array.isArray(c.oprawy) ? c.oprawy : [],
         ustawienia: c.ustawienia || { widget: false, widget_domyslny: "skrot" },
-        aeternum: album ? { nazwa: album.nazwa, okladka: album.okladka, path: album.path, songs } : null,
+        aeternum: album && songs.length ? { nazwa: album.nazwa, okladka: album.cover, path: albumPath(album), songs } : null,
       };
     }).catch((e) => { cache = null; throw e; });
   }
