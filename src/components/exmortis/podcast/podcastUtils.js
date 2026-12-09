@@ -4,6 +4,21 @@ import { canonSpotify } from "@/lib/spotify";
 export const TEMATY = [["mentalna", "Śmierć mentalna"], ["duchowa", "Śmierć duchowa"], ["zyciowa", "Śmierć życiowa"], ["inne", "Inne"]];
 export const TRUDNE = ["samobójstwo", "samookaleczenie", "przemoc", "żałoba po dziecku", "uzależnienie", "inne"];
 
+// Opis odcinka (9.12.2026): bywa zapisany jako zwykły tekst z pustymi liniami (wklejony), a strona traktowała go jak HTML
+// — wszystko zlewało się w jedną ścianę. Zwykły tekst → akapity <p> (pusta linia) i <br> (pojedyncza linia).
+// Linie zaczynające się od „- ”, „• ” albo „– ” → lista punktowana. HTML z edytora zostaje bez zmian.
+const escHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const notesHtml = (v) => {
+  const s = String(v || "").trim();
+  if (!s) return "";
+  if (/<(p|br|ul|ol|li|h[1-6]|strong|em|a|div|blockquote)[\s>/]/i.test(s)) return s;
+  return s.split(/\n\s*\n+/).map((block) => {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length && lines.every((l) => /^[-•–]\s+/.test(l))) return `<ul>${lines.map((l) => `<li>${escHtml(l.replace(/^[-•–]\s+/, ""))}</li>`).join("")}</ul>`;
+    return `<p>${lines.map(escHtml).join("<br>")}</p>`;
+  }).join("");
+};
+
 export const fmtT = (s) => {
   s = Math.max(0, Math.floor(s || 0));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, "0");
