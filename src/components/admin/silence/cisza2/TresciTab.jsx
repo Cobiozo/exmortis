@@ -40,7 +40,7 @@ function Form({ item, onDone, onCancel }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={lbl}><span>Rodzaj</span>
           <select className={inp} value={f.typ} onChange={(e) => set({ typ: e.target.value })}>{Object.entries(TYP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
-          <span className="block text-foreground/45">{CORAM(f.typ) ? "Pojawi się w Coram Deo (przestrzeń katolicka)." : "Pojawi się w Ciszy (dla każdego)."}</span>
+          <span className="block text-foreground/45">{CORAM(f.typ) ? "Pojawi się w Coram Deo (przestrzeń chrześcijańska)." : "Pojawi się w Ciszy (dla każdego)."}</span>
         </label>
         <label className={lbl}><span>Tytuł *</span><input className={inp} value={f.tytul} maxLength={200} onChange={(e) => set({ tytul: e.target.value })} /></label>
       </div>

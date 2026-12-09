@@ -19,7 +19,7 @@ export const PAGES = {
   "/glos/szukaj": { t: "Szukaj w Głosie | exmortis", d: "Szukaj utworów, albumów, kolekcji, odcinków podcastu i fragmentów tekstów piosenek EXMORTIS." },
   "/cisza": { t: "Cisza — chwila ciszy i Coram Deo | exmortis", d: "Bezpłatna przestrzeń bez konta: minutnik chwili ciszy, a w Coram Deo liturgia dnia i pieśni AETERNUM w trybie skupienia." },
   "/cisza/chwila": { t: "Chwila ciszy — minutnik | exmortis", d: "Kilka minut ciszy w przeglądarce: wybierz czas, usiądź, oddychaj. Bez rozpraszaczy, we własnym tempie." },
-  "/cisza/coram-deo": { t: "Coram Deo — w obecności Boga | Cisza exmortis", d: "Katolicka część Ciszy: liturgia dnia, pieśni AETERNUM w trybie skupienia, modlitwy i rozważania." },
+  "/cisza/coram-deo": { t: "Coram Deo — w obecności Boga | Cisza exmortis", d: "Chrześcijańska część Ciszy: liturgia dnia, pieśni AETERNUM w trybie skupienia, modlitwy i rozważania." },
   "/cisza/coram-deo/liturgia": { t: "Liturgia dnia — Coram Deo | exmortis", d: "Czytania, psalm i Ewangelia na dziś (źródło: Niedziela.pl)." },
   "/cisza/medytacje": { t: "Medytacje prowadzone — Cisza | exmortis", d: "Nagrania prowadzone głosem — chwila uważności, do której możesz wracać." },
   "/cisza/dobre-slowo": { t: "Dobre słowo — Cisza | exmortis", d: "Krótkie słowa na dziś i na później." },
