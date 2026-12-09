@@ -9,7 +9,8 @@ import EpisodeMedia from "@/components/exmortis/podcast/EpisodeMedia";
 import QuietSignup from "@/components/exmortis/podcast/QuietSignup";
 import EpisodeSeo from "@/components/exmortis/podcast/EpisodeSeo";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
-import { TEMATY, fmtT, parseT, parseChapters, loadPublished, loadSettings } from "@/components/exmortis/podcast/podcastUtils";
+import { TEMATY, fmtT, parseT, parseChapters, loadPublished, loadSettings, notesHtml } from "@/components/exmortis/podcast/podcastUtils";
+import EpisodeCommunity from "@/components/exmortis/podcast/EpisodeCommunity";
 import { SaveButton } from "@/components/exmortis/glos/center/libUi";
 import { EpisodeRow } from "@/components/exmortis/glos/center/ui";
 
@@ -116,7 +117,13 @@ export default function PodcastEpisode() {
             <p className="text-[15px] leading-relaxed text-exm-text">{ep.gosc_bio}</p>
           </section>
         )}
-        {ep.notatki && <div className="rich-content text-exm-text" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ep.notatki) }} />}
+        {ep.notatki && (
+          <section aria-labelledby="o-odcinku">
+            <h2 id="o-odcinku" className="exm-h3 mb-4">O odcinku</h2>
+            <div className="rich-content max-w-[68ch] text-[16px] text-exm-text [&_li]:mb-1.5 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-6"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(notesHtml(ep.notatki)) }} />
+          </section>
+        )}
         {!!ep.materialy?.length && (
           <section>
             <h2 className="exm-h3 mb-3">Materiały</h2>
@@ -136,6 +143,8 @@ export default function PodcastEpisode() {
             <div id="transkrypcja" hidden={!showTr} className="mt-6 whitespace-pre-line text-[15px] leading-relaxed text-exm-text">{ep.transkrypcja}</div>
           </section>
         )}
+
+        <EpisodeCommunity ep={ep} />
 
         {!!more.length && (
           <section>
