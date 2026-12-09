@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ExternalLink, Mic, Music, PenLine, Settings } from "lucide-react";
+import { ExternalLink, Mic, Music, PenLine, Settings, Video } from "lucide-react";
 import EpisodesTab from "@/components/admin/podcast/EpisodesTab";
 import PlaylistsTab from "@/components/admin/podcast/PlaylistsTab";
 import GuestsTab from "@/components/admin/podcast/GuestsTab";
@@ -10,6 +10,8 @@ import MusicPlaylistsTab from "@/components/admin/podcast/MusicPlaylistsTab";
 import ApplicationsTab from "@/components/admin/applications/ApplicationsTab";
 import { APP } from "@/components/admin/applications/appUtils";
 import PlaysBox from "./PlaysBox";
+import WideoTab from "./wideo/WideoTab";
+import KolekcjeWideoTab from "./wideo/KolekcjeWideoTab";
 import { ViewTabs } from "@/components/admin/ui/kit";
 
 // Głos w panelu (27.11.2026): jedna sekcja zamiast „Głos” i „Podcast” — jak na stronie /glos:
@@ -25,6 +27,11 @@ const AREAS = [
   ["muzyka", "Muzyka", Music, [
     ["utwory", "Utwory", SongsTab],
     ["playlisty", "Playlisty muzyczne", MusicPlaylistsTab],
+  ]],
+  // Wideo (6.12.2026): filmy niezależne od spotkań, opcjonalnie w kolekcjach → /glos/wideo.
+  ["wideo", "Wideo", Video, [
+    ["filmy", "Filmy", WideoTab],
+    ["kolekcje", "Kolekcje wideo", KolekcjeWideoTab],
   ]],
   ["ustawienia", "Ustawienia", Settings, [
     ["podcast", "Podcast i RSS", SettingsTab],
@@ -52,7 +59,7 @@ export default function GlosAdmin() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div role="tablist" aria-label="Głos" className="grid grid-cols-3 gap-2 sm:inline-grid sm:w-auto">
+        <div role="tablist" aria-label="Głos" className="grid grid-cols-2 gap-2 sm:inline-grid sm:grid-cols-4 sm:w-auto">
           {AREAS.map(([k, label, Icon]) => {
             const on = k === areaKey;
             return (
