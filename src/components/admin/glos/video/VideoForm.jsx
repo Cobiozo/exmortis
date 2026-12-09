@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Loader2, Trash2, Upload } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { uploadPrivateWithProgress } from "@/api/exmStorage";
 
 const inp = "w-full bg-[#0A0A0B] border hairline px-3 py-2 text-sm focus:border-[#C9A24A] focus:outline-none";
 const MAX = 500 * 1024 * 1024;
@@ -21,6 +22,23 @@ const duration = (file) => new Promise((res) => {
 });
 const mmss = (s) => `${Math.floor((s || 0) / 60)}:${String((s || 0) % 60).padStart(2, "0")}`;
 
+// „Publikacja od” (9.12.2026): pole datetime-local pokazuje i przyjmuje czas polski (przeglądarki), a do serwera idzie
+// pełny czas ze strefą. Wcześniej serwer czytał „19:00” jako UTC — film pojawiał się o 20:00, a edycja pokazywała 18:00.
+const LOCAL_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const toLocalInput = (v) => {
+  if (!v) return "";
+  if (LOCAL_RE.test(String(v))) return String(v);
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+const toIso = (v) => {
+  if (!v) return null;
+  const d = new Date(v); // „RRRR-MM-DDTGG:MM” bez strefy = czas lokalny przeglądarki
+  return isNaN(d.getTime()) ? null : d.toISOString();
+};
+
 function L({ id, label, hint, children }) {
   return (
     <div className="min-w-0">
@@ -37,19 +55,31 @@ export default function VideoForm({ id, initial, kolekcje, onDone, onCancel }) {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [test, setTest] = useState("");
+  const [up, setUp] = useState(null); // wgrywanie pliku: { p: 0–1, name, abort }
+  useEffect(() => {
+    if (!up) return undefined;
+    const h = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [up]);
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
   useEffect(() => { setMsg(""); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickVideo = async (e) => {
     const file = e.target.files?.[0]; if (!file) return;
     if (file.size > MAX) { setMsg("Plik jest większy niż 500 MB. Wgraj krótsze nagranie albo podaj link z własnego serwera / Vimeo."); e.target.value = ""; return; }
+    e.target.value = "";
     setBusy("plik"); setMsg("");
+    const dlP = duration(file);
+    const job = uploadPrivateWithProgress(file, (p) => setUp((u) => (u ? { ...u, p } : u)));
+    setUp({ p: 0, name: file.name, abort: job.abort });
     try {
-      const dl = await duration(file);
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const { file_uri } = await job.promise;
+      const dl = await dlP;
       set({ plik_uri: file_uri, plik_nazwa: file.name, dlugosc_s: dl || f.dlugosc_s || 0, zrodlo_url: "" });
-    } catch (err) { setMsg(err?.message || "Nie udało się wgrać pliku."); }
-    setBusy(""); e.target.value = "";
+      setMsg(`Wgrano ${file.name}. Zapisz film, żeby zachować zmianę.`);
+    } catch (err) { if (!err?.aborted) setMsg(err?.message || "Nie udało się wgrać pliku."); }
+    setUp(null); setBusy("");
   };
   const pickCover = async (e) => {
     const file = e.target.files?.[0]; if (!file) return;
@@ -61,7 +91,7 @@ export default function VideoForm({ id, initial, kolekcje, onDone, onCancel }) {
   const save = async () => {
     setMsg(""); setBusy("save");
     try {
-      const r = await base44.functions.invoke("glosWideo", { action: "save", id: id || undefined, dane: f });
+      const r = await base44.functions.invoke("glosWideo", { action: "save", id: id || undefined, dane: { ...f, publikacja_od: toIso(toLocalInput(f.publikacja_od)) } });
       if (r?.data?.error) throw new Error(r.data.error);
       onDone(r.data || {});
     } catch (err) {
@@ -109,7 +139,16 @@ export default function VideoForm({ id, initial, kolekcje, onDone, onCancel }) {
             <button type="button" onClick={() => set({ plik_uri: "", plik_nazwa: "" })} className="inline-flex items-center gap-1 text-xs text-[#E8676A]"><Trash2 className="h-3.5 w-3.5" />Usuń plik</button>
           </div>
         ) : (
-          <>
+          up ? (
+            <div className="space-y-2" aria-live="polite">
+              <p className="text-sm text-foreground/75">Wgrywanie: {up.name} — {Math.round(up.p * 100)}%</p>
+              <div className="h-2 bg-foreground/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(up.p * 100)}>
+                <div className="h-full bg-[#C9A24A] transition-[width]" style={{ width: `${Math.round(up.p * 100)}%` }} />
+              </div>
+              <p className="text-xs text-foreground/50">{up.p >= 1 ? "Serwer zapisuje plik…" : "Nie zamykaj tej karty do końca wgrywania."}</p>
+              <button type="button" onClick={up.abort} className="btn-ghost !px-3 !py-1.5 text-[11px]">Przerwij</button>
+            </div>
+          ) : <>
             <label className="inline-flex cursor-pointer items-center gap-2 border hairline px-4 py-2 text-sm text-foreground/75 hover:border-[#C9A24A]">
               {busy === "plik" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Wgraj plik wideo
               <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={pickVideo} disabled={!!busy} className="hidden" />
@@ -131,7 +170,7 @@ export default function VideoForm({ id, initial, kolekcje, onDone, onCancel }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <L id="data_nagrania" label="DATA NAGRANIA"><input id="data_nagrania" type="date" value={f.data_nagrania || ""} onChange={(e) => set({ data_nagrania: e.target.value })} className={`${inp} dt-input`} /></L>
-        <L id="publikacja_od" label="PUBLIKACJA OD (OPCJONALNIE)" hint="Puste = od razu po publikacji."><input id="publikacja_od" type="datetime-local" value={f.publikacja_od ? String(f.publikacja_od).slice(0, 16) : ""} onChange={(e) => set({ publikacja_od: e.target.value })} className={`${inp} dt-input`} /></L>
+        <L id="publikacja_od" label="PUBLIKACJA OD (OPCJONALNIE)" hint="Czas polski. Puste = od razu po publikacji."><input id="publikacja_od" type="datetime-local" value={toLocalInput(f.publikacja_od)} onChange={(e) => set({ publikacja_od: e.target.value })} className={`${inp} dt-input`} /></L>
       </div>
 
       <L id="czesci" label="CZĘŚCI NAGRANIA (OPCJONALNIE)" hint="Jedna w linii: „07:00 — Część pierwsza”">
