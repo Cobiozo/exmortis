@@ -8,9 +8,30 @@ import AudioLessonPlayer from "@/components/account/course/AudioLessonPlayer";
 import LicenseConsent from "@/components/account/course/LicenseConsent";
 import { useAuth } from "@/lib/AuthContext";
 import { useNoIndex } from "@/lib/useNoIndex";
+import { kit } from "@/lib/kurs";
+import { thirdPartyLoaded } from "@/lib/track";
+import KursView from "@/components/account/kurs/KursView";
 
 export default function CoursePlayer() {
-  const { accessId } = useParams();
+  const { accessId, productId } = useParams();
+  // Kurs z pakietu (courseKit) → nowy ekran; inaczej dawny odtwarzacz bez zmian. undefined = sprawdzam, null = dawny kurs.
+  const [kitData, setKitData] = useState(undefined);
+  // Prywatność zeszytu: na stronach kursu nie działają skrypty zewnętrzne (GA4, Meta Pixel). Jeśli zostały wczytane
+  // wcześniej w tej wizycie, jedno przeładowanie strony usuwa je z pamięci przeglądarki (track.js nie wczyta ich ponownie tutaj).
+  useEffect(() => {
+    if (thirdPartyLoaded()) {
+      let again = false;
+      try { again = sessionStorage.getItem("exm_kurs_reload") === location.pathname; sessionStorage.setItem("exm_kurs_reload", location.pathname); } catch { /* bez pamięci */ }
+      if (!again) { window.location.reload(); return; }
+    }
+    try { sessionStorage.removeItem("exm_kurs_reload"); } catch { /* bez pamięci */ }
+  }, []);
+  useEffect(() => {
+    setKitData(undefined);
+    kit("outline", productId ? { preview_product_id: productId } : { access_id: accessId })
+      .then((d) => setKitData(d?.spec ? d : null))
+      .catch(() => setKitData(productId ? { error: true } : null));
+  }, [accessId, productId]);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [current, setCurrent] = useState(null);
@@ -45,9 +66,18 @@ export default function CoursePlayer() {
           : "Nie udało się wczytać kursu. Sprawdź połączenie i spróbuj ponownie.");
       });
   };
-  useEffect(() => { load(); }, [accessId]);
+  useEffect(() => { if (kitData === null) load(); }, [accessId, kitData]);
 
   const markDone = (id) => setData((d) => ({ ...d, lessons: d.lessons.map((l) => (l.id === id ? { ...l, completed: true } : l)) }));
+
+  if (kitData === undefined) return <div className="min-h-[60vh] flex items-center justify-center pt-28"><Loader2 className="h-6 w-6 animate-spin gold-text" /></div>;
+  if (kitData?.error || (productId && kitData === null)) return (
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6 px-5 text-center pt-28">
+      <p className="text-foreground/60">Podgląd jest dostępny dla administratora i kursów z zaimportowanym pakietem.</p>
+      <Link to="/admin" className="btn-ghost">Panel</Link>
+    </div>
+  );
+  if (kitData) return <KursView data={kitData} accessId={accessId} previewProductId={productId} uid={user?.id || "anon"} consented={consented} onAccept={acceptLicense} />;
 
   if (err) return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6 px-5 text-center pt-28">
