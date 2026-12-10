@@ -336,8 +336,19 @@ export function summarize(spec: any, lessonsAfter: any[]) {
 // Strażnik: zapis tylko wtedy, gdy specyfikacja nie zmieniła się od podglądu (base_hash). Inaczej błąd
 // dzielenia przez zero przerywa całe zapytanie — nic nie zostaje zapisane w połowie.
 export async function applyAtomic(base44, pid: string, rows: any[], spec: any, baseHash: string, archiveKeys: string[]) {
+  const sql = buildApplySql(pid, rows, spec, baseHash, archiveKeys);
+  try {
+    const [r] = await runSql(base44, sql);
+    return r;
+  } catch (e) {
+    if (/division by zero/i.test(String((e as Error).message))) throw Object.assign(new Error("Kurs zmienił się od podglądu. Odśwież podgląd i zatwierdź ponownie."), { conflict: true });
+    throw e;
+  }
+}
+
+export function buildApplySql(pid: string, rows: any[], spec: any, baseHash: string, archiveKeys: string[]) {
   const k = escStr(SPEC_KEY(pid));
-  const sql = `
+  return `
 WITH guard AS (
   SELECT 1 / (CASE WHEN COALESCE((SELECT value->>'hash' FROM public.app_settings WHERE key = ${k}), '') = ${escStr(baseHash || "")} THEN 1 ELSE 0 END) AS ok
 ),
@@ -363,13 +374,6 @@ sp AS (
 )
 SELECT (SELECT count(*) FROM upd)::int AS updated, (SELECT count(*) FROM ins)::int AS inserted,
        (SELECT count(*) FROM arch)::int AS archived, (SELECT count(*) FROM sp)::int AS spec`;
-  try {
-    const [r] = await runSql(base44, sql);
-    return r;
-  } catch (e) {
-    if (/division by zero/i.test(String((e as Error).message))) throw Object.assign(new Error("Kurs zmienił się od podglądu. Odśwież podgląd i zatwierdź ponownie."), { conflict: true });
-    throw e;
-  }
 }
 
 export async function writeSpec(base44, pid: string, spec: any) {
