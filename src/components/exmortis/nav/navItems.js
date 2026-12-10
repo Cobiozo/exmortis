@@ -14,19 +14,20 @@ export const NAV = [
   { label: "Cisza", to: "/cisza", sub: "Chwila ciszy i Coram Deo" },
   { label: "Głos", to: "/glos", sub: "Podcast i muzyka" },
   { label: "Kontakt", to: "/kontakt", sub: "Odpowiadam osobiście" },
-  { label: "Zacznij bezpłatnie", to: "/zacznij?src=nav", sub: "Materiały na pierwszy krok", desktop: false },
+  { label: "Autorefleksja", to: "/test?src=nav", sub: "Krótki test tylko dla Ciebie", desktop: false },
 ];
 // Opis domyślny dla pozycji z edytora menu (edytor nie ma pola opisu) — po ścieżce.
 export const subFor = (n) => n.sub || (NAV.find((d) => d.to.split("?")[0] === String(n.to || "").split("?")[0]) || {}).sub || "";
-// 19.11.2026: w belce krótko „Test” (jak pozostałe pozycje).
-export const TEST = { label: "Test", to: "/test?src=nav" };
+// 10.12.2026 (pierwsza wizyta): w belce „Zacznij bezpłatnie” zamiast „Test” — test jest na /zacznij, w „Trzech śmierciach”,
+// w menu ☰ („Autorefleksja”) i w stopce; adres /test bez zmian.
+export const TEST = { label: "Zacznij bezpłatnie", to: "/zacznij?src=nav" };
 
 const col = (title, links) => ({ title, links: links.map(([label, to]) => ({ label, to })) });
 // Stopka (5.11.2026): Odkrywaj · EXMORTIS · Bądźmy w kontakcie. Parametry ?src=footer zostają (pomiar źródła).
 export const FOOTER = [
   col("Odkrywaj", [["Zacznij bezpłatnie", "/zacznij?src=footer"], ["Skarbiec", "/skarbiec?src=footer"], ["Powrót — mentoring", "/powrot"], ["Spotkania", "/spotkania?src=footer"],
     ["Głos — podcast i muzyka", "/glos?src=footer"], ["Chwila ciszy", "/cisza/chwila?src=footer"], ["Test autorefleksji", "/test?src=footer"]]),
-  col("EXMORTIS", [["Strona główna", "/"], ["O mnie", "/o-mnie"], ["Manifest", "/#manifest"], ["Moje konto", "/konto"], ["Napisz wiadomość", "/kontakt"]]),
+  col("EXMORTIS", [["Strona główna", "/"], ["O mnie", "/o-mnie"], ["Manifest", "/#rozpoznanie"], ["Moje konto", "/konto"], ["Napisz wiadomość", "/kontakt"]]),
   col("Bądźmy w kontakcie", [["kontakt@exmortis.pl", "mailto:kontakt@exmortis.pl"], ["Instagram", "https://www.instagram.com/e.x.m.o.r.t.i.s/"],
     ["Facebook", "https://www.facebook.com/dawidkowalczyk.exmortis"], ["YouTube", "https://www.youtube.com/@e.x.m.o.r.t.i.s"], ...(WA ? [["Kanał WhatsApp", WA]] : [])]),
 ];

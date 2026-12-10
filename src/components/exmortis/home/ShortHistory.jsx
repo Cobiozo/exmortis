@@ -41,7 +41,7 @@ export default function ShortHistory({ d = {}, label }) {
             </div>
 
             <div className="mt-7 md:mt-9">
-              <BrandButton to="/o-mnie?src=home-historia" variant="secondary">Poznaj moją historię</BrandButton>
+              <BrandButton to="/o-mnie?src=home-historia">Poznaj moją historię</BrandButton>
             </div>
           </div>
 

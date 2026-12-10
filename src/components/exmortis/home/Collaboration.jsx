@@ -10,6 +10,7 @@ import { POWROT, ROZMOWA_NA_PROGU } from "@/lib/powrotOffer";
 
 // Współpraca indywidualna (etap 2, 18.11.2026): dwie osobne usługi, dwie osobne ceny z katalogu.
 // Rozmowa na progu i POWRÓT to niezależne formy pracy — bez zbiorczego „od … zł”.
+// 10.12.2026: przycisk Rozmowy prowadzi do karty usługi w Skarbcu; zgłoszenie jest kolejnym krokiem z karty.
 const SLUG_ROZMOWA = "rozmowa-na-progu";
 const SLUG_POWROT = "powrot-mentoring";
 
@@ -39,7 +40,7 @@ export default function Collaboration({ d = {}, label }) {
             variant="usługa"
             label="ROZMOWA NA PROGU"
             title="Jedna ważna sprawa. 90 minut indywidualnej pracy."
-            action={<BrandButton to="/rozmowa-na-progu/zgloszenie" className="w-full sm:w-auto">Umów Rozmowę na progu</BrandButton>}
+            action={<BrandButton to="/skarbiec/rozmowa-na-progu?src=home-wspolpraca" className="w-full sm:w-auto">Poznaj Rozmowę na progu</BrandButton>}
           >
             <ul className="space-y-2 text-[15px] text-exm-muted">
               <Linia>Przygotowanie przed sesją</Linia>

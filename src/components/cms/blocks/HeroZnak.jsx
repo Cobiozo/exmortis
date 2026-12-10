@@ -82,9 +82,10 @@ export default function HeroZnak({ d = {} }) {
 
         <span aria-hidden="true" className="mx-auto mt-8 block h-px w-14 bg-exm-gold md:mt-10" />
 
-        {d.autor_podpis && <p className="mt-6 text-sm text-exm-muted">{d.autor_podpis}</p>}
+        {/* 10.12.2026: podpis i opis jaśniejsze (kontrast ≥ 4,5:1 także na kadrze mobilnym). */}
+        {d.autor_podpis && <p className="mt-6 text-[15px] font-medium tracking-wide text-exm-ivory">{d.autor_podpis}</p>}
         {d.podlead && (
-          <p className="no-hyph mx-auto mt-3 max-w-[46ch] text-[15px] leading-relaxed text-exm-muted md:text-base">
+          <p className="no-hyph mx-auto mt-3 max-w-[48ch] text-[16px] leading-relaxed text-[#e4dccb] md:text-[17px]">
             {d.podlead}
           </p>
         )}
