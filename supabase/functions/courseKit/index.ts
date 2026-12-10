@@ -66,6 +66,9 @@ const handler = async function (req) {
     // Program kursu na stronie produktu — bez logowania, tylko kurs opublikowany, bez adresów nagrań.
     if (body.action === "public_meta") {
       const pid = String(body.product_id || "");
+      // Tylko produkt widoczny w Skarbcu (aktywny, nieukryty) — ukryty produkt nie ujawnia nawet podsumowania programu.
+      const [vis] = await runSql(base44, `SELECT 1 AS ok FROM public.products WHERE id::text = ${escStr(pid)} AND active = TRUE AND COALESCE(status, 'dostępny') <> 'ukryty' LIMIT 1`, true).catch(() => []);
+      if (!vis) return Response.json({ meta: null });
       const spec = await readSpec(base44, pid);
       if (!spec || spec.status !== "opublikowany") return Response.json({ meta: null });
       const lessons = (await readLessons(base44, pid)).filter((l) => l.key && !l.archived && l.published !== false);
