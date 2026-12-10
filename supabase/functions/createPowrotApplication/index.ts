@@ -80,7 +80,7 @@ const handler = async function (req) {
     // Etap 1: pełnoletność. Dane przetwarzane w ramach działań przed umową (art. 6 ust. 1 lit. b) — bez osobnej zgody (4.11.2026).
     if (!consentAdult) return Response.json({ error: "Zaznacz wymagane zgody (w tym potwierdzenie ukończenia 18 lat)." }, { status: 400 });
     // Od 18.11.2026: potwierdzenie znajomości ceny i zasad kwalifikacji przed wysłaniem zgłoszenia.
-    if (!consentPaid) return Response.json({ error: "Potwierdź, że znasz cenę programu i zasady kwalifikacji." }, { status: 400 });
+    if (!consentPaid) return Response.json({ error: "Potwierdź, że znasz status programu i jego planowaną cenę." }, { status: 400 });
     if (!adultCol) { await runSql(base44, `ALTER TABLE public.powrot_applications ADD COLUMN IF NOT EXISTS consent_adult boolean`); adultCol = true; }
     const pilne = isUrgent(situation, triedBefore, goal, obstacle, anythingElse, returnOther);
     await ensurePilne(base44);
@@ -129,13 +129,14 @@ const handler = async function (req) {
       const link = `${APP}/admin/powrot`;
       if (pilne) {
         await sendMail(base44, { kind: "powrot", ref: appId, to: email, subject: "Dziękuję za Twoją wiadomość",
-          html: wrap(`<p>Dziękuję za tę wiadomość. Przeczytam Twoje zgłoszenie osobiście.</p><p>Jeśli jest Ci teraz bardzo ciężko, nie czekaj na moją odpowiedź. Zadzwoń teraz:</p>${HELP}<p>Twoja historia poczeka. Teraz najważniejsze jest Twoje bezpieczeństwo.</p><p>Dawid, exmortis</p>`) }).catch(() => {});
+          html: wrap(`<p>Dziękuję za tę wiadomość. Przeczytam ją osobiście.</p><p>Jeśli jest Ci teraz bardzo ciężko, nie czekaj na moją odpowiedź. Zadzwoń teraz:</p>${HELP}<p>Twoja historia poczeka. Teraz najważniejsze jest Twoje bezpieczeństwo.</p><p>Dawid, exmortis</p>`) }).catch(() => {});
         await notifyUrgent(base44);
       } else {
-        await sendMail(base44, { kind: "powrot", ref: appId, to: email, subject: "Twoje zgłoszenie do programu POWRÓT",
-          html: wrap(`<p>Dziękuję za przesłanie zgłoszenia do programu POWRÓT.</p><p>Przeczytam je osobiście i odpowiem w ciągu 72 godzin. Jeśli zobaczę sens dalszej rozmowy, wyślę Ci link do szczegółowej ankiety, a po niej — zaproszenie do wyboru terminu krótkiej rozmowy wstępnej.</p><p>Samo zgłoszenie nie zobowiązuje Cię do zakupu i nie oznacza automatycznego przyjęcia do programu.</p><p>Dawid<br>EXMORTIS</p>`) }).catch(() => {});
-        if (admin) await sendMail(base44, { kind: "powrot", ref: appId, to: admin, subject: "Nowe zgłoszenie kwalifikacyjne POWRÓT",
-          html: wrap(`<p>Nowe zgłoszenie POWRÓT: ${escHtml(fullName)}. Odpowiedź do 72 godzin.</p><p>Treść jest tylko w panelu.</p><p><a style="color:#C9A24A" href="${link}">Otwórz panel</a></p>`) }).catch(() => {});
+        // 10.12.2026: program w przygotowaniu — potwierdzenie niewiążącego zainteresowania, bez obietnicy ankiety i rozmowy wstępnej.
+        await sendMail(base44, { kind: "powrot", ref: appId, to: email, subject: "Dziękuję za zainteresowanie programem POWRÓT",
+          html: wrap(`<p>Dziękuję za zainteresowanie programem POWRÓT. Przeczytam Twoją wiadomość osobiście.</p><p>Program jest w przygotowaniu i nie prowadzę jeszcze naboru. Gdy będzie gotowy do startu, napiszę najpierw do osób, które wyraziły zainteresowanie — z terminem i dalszymi krokami.</p><p>Ta wiadomość nie jest zgłoszeniem do naboru ani zakupem i do niczego Cię nie zobowiązuje.</p><p>Dawid<br>EXMORTIS</p>`) }).catch(() => {});
+        if (admin) await sendMail(base44, { kind: "powrot", ref: appId, to: admin, subject: "Nowe zainteresowanie programem POWRÓT",
+          html: wrap(`<p>Nowe zainteresowanie programem POWRÓT: ${escHtml(fullName)}. Program w przygotowaniu — bez naboru.</p><p>Treść jest tylko w panelu.</p><p><a style="color:#C9A24A" href="${link}">Otwórz panel</a></p>`) }).catch(() => {});
       }
     })());
 
