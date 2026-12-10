@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://exmortis.pl/schemas/course-package-1.0.json",
+  "title": "EXMORTIS Course Package 1.0",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "course"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 6000
+    },
+    "short": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "file": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,159}$"
+    },
+    "https": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 600
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "heading",
+            "info",
+            "goal",
+            "scene",
+            "warning",
+            "helpBox",
+            "summary",
+            "sources",
+            "lessonLink",
+            "shortText",
+            "longText",
+            "singleChoice",
+            "multiChoice",
+            "checklist"
+          ]
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "hint": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 12
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "allowOwn": {
+          "type": "boolean"
+        },
+        "askWhy": {
+          "type": "boolean"
+        },
+        "discussion": {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "additionalProperties": false
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "lesson": {
+          "$ref": "#/$defs/key"
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "url": {
+                "$ref": "#/$defs/https"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "shortText",
+                  "longText",
+                  "singleChoice",
+                  "multiChoice",
+                  "checklist"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "shortText",
+                  "longText",
+                  "singleChoice",
+                  "multiChoice"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "prompt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "singleChoice",
+                  "multiChoice",
+                  "checklist"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "options"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "info",
+                  "goal",
+                  "scene",
+                  "warning",
+                  "helpBox",
+                  "summary"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "lessonLink"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "lesson"
+            ]
+          }
+        }
+      ]
+    },
+    "card": {
+      "type": "object",
+      "required": [
+        "key",
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "kind": {
+          "enum": [
+            "start",
+            "card",
+            "practice",
+            "check",
+            "closing",
+            "info"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "eyebrow": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "title": {
+          "$ref": "#/$defs/short"
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "lead": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "scene": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 80,
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "discussionTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "discussion": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 3000
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "lessons": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/key"
+          }
+        },
+        "review": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "course": {
+      "type": "object",
+      "required": [
+        "key",
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "title": {
+          "$ref": "#/$defs/short"
+        },
+        "subtitle": {
+          "$ref": "#/$defs/short"
+        },
+        "author": {
+          "$ref": "#/$defs/short"
+        },
+        "contentVersion": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "const": "draft",
+          "description": "Informacyjne, panel pomija. Pierwszy import tworzy szkic, kolejne zachowują obecny status."
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "goals": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "forWhom": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "access": {
+          "type": "string",
+          "maxLength": 1500
+        }
+      }
+    },
+    "modules": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "title": {
+            "$ref": "#/$defs/short"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "order": {
+            "type": "number"
+          }
+        }
+      },
+      "minItems": 1,
+      "description": "Pominięta lub null = bez zmian. Pusta lista jest błędem."
+    },
+    "lessons": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "module",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "module": {
+            "$ref": "#/$defs/key"
+          },
+          "order": {
+            "type": "number"
+          },
+          "title": {
+            "$ref": "#/$defs/short"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "slides": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "videos": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "key"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "$ref": "#/$defs/key"
+                },
+                "title": {
+                  "$ref": "#/$defs/short"
+                },
+                "file": {
+                  "$ref": "#/$defs/file"
+                },
+                "url": {
+                  "$ref": "#/$defs/https"
+                }
+              }
+            }
+          },
+          "cards": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/$defs/key"
+            }
+          }
+        }
+      },
+      "minItems": 1,
+      "description": "Pominięta lub null = bez zmian. Pusta lista jest błędem."
+    },
+    "materials": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "title": {
+            "$ref": "#/$defs/short"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "file": {
+            "$ref": "#/$defs/file"
+          },
+          "kind": {
+            "enum": [
+              "pdf",
+              "inne"
+            ]
+          }
+        }
+      },
+      "description": "Pominięta lub null = bez zmian. Pusta lista usuwa wszystkie materiały kursu."
+    },
+    "workbook": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "key",
+        "version",
+        "cards"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "title": {
+          "$ref": "#/$defs/short"
+        },
+        "intro": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "cards": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 80,
+          "items": {
+            "$ref": "#/$defs/card"
+          }
+        }
+      },
+      "description": "Pominięty lub null = bez zmian. Podany zastępuje cały zeszyt."
+    }
+  }
+}

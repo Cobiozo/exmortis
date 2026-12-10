@@ -13,7 +13,10 @@ let lastPage = "";
 // Jeśli GA/Pixel były już wczytane wcześniej w tej wizycie, wyłączamy je oficjalnymi przełącznikami
 // (ga-disable-<id>, fbq consent revoke) na czas pobytu na teście i przywracamy po wyjściu.
 let quiet = false;
-const isQuiet = () => quiet || (typeof window !== "undefined" && (/^\/test\/?$/.test(window.location.pathname) || /^\/cisza(\/|$)/.test(window.location.pathname)));
+// Strony kursu (/konto/kurs/…, 10.12.2026): tam jest prywatny zeszyt uczestnika — żadnych skryptów zewnętrznych ani zdarzeń.
+const isQuiet = () => quiet || (typeof window !== "undefined" && (/^\/test\/?$/.test(window.location.pathname) || /^\/cisza(\/|$)/.test(window.location.pathname) || /^\/konto\/kurs(\/|$)/.test(window.location.pathname)));
+// Czy w tej wizycie wczytano już GA4 / Meta Pixel (wtedy strona kursu przeładowuje się raz, żeby ich nie było w pamięci).
+export const thirdPartyLoaded = () => gaOn || fbOn || (typeof window !== "undefined" && (!!window.fbq || !!window.gtag));
 export function setTrackingQuiet(on) {
   quiet = !!on;
   if (cfg.ga4_id) window[`ga-disable-${cfg.ga4_id}`] = quiet;

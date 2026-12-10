@@ -4,6 +4,7 @@
 // Profil (rola, imię) pochodzi z tabeli exm_user; sesja w pamięci przeglądarki.
 // Przełączenie ma sens dopiero razem z przeniesieniem zapisów i hostingu.
 
+import { wipeOnLogout as wipeWorkbooksOnLogout } from "@/components/account/kurs/workbookStore";
 import { SUPABASE_URL, ANON_KEY } from "./exmSupabase";
 
 const KEY = "exm_supa_session";
@@ -306,6 +307,8 @@ export const supaAuth = {
     if (s && s.access_token) {
       try { await api("/logout", { method: "POST", headers: headers(s.access_token), body: "{}" }); } catch { /* i tak czyścimy */ }
     }
+    // Zeszyty kursów (10.12.2026): odpowiedzi z kursów, w których wybrano „Usuwaj przy wylogowaniu”, znikają z urządzenia.
+    try { wipeWorkbooksOnLogout(); } catch { /* brak pamięci */ }
     drop();
     window.location.href = redirectUrl || "/";
   },

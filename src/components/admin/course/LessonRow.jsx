@@ -27,6 +27,8 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
   const [confirmDel, setConfirmDel] = useState(false);
   const [msg, setMsg] = useState("");
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  // Lekcja z pakietu kursu (courseKit): nagrania żyją w polu videos[] i zarządza nimi panel „Kurs online".
+  const kitLesson = !!lesson.key && Array.isArray(lesson.videos);
   const [test, setTest] = useState(null); // null | "load" | "ok" | "err"
   const [testInfo, setTestInfo] = useState("");
   const [testUrl, setTestUrl] = useState("");
@@ -85,7 +87,8 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
       {audio && <LessonCover value={f.cover || ""} onChange={(url) => { set("cover", url); save({ cover: url }); }} />}
       <textarea className={inp} rows={2} value={f.description || ""} onChange={(e) => set("description", e.target.value)} placeholder={audio ? "Opis / notatki pod nagraniem" : "Opis / notatki pod wideo"} />
       <LessonButtons value={f.buttons} onChange={(v) => set("buttons", v)} />
-      {!audio && <div className="space-y-1">
+      {kitLesson && <p className="text-xs text-foreground/55">Lekcja z pakietu kursu (<span className="font-mono">{lesson.key}</span>): nagrania i moduł ustawiasz w panelu „Kurs online” powyżej. Zmiany tytułu i opisu tutaj zastąpi kolejny import pakietu.</p>}
+      {!audio && !kitLesson && <div className="space-y-1">
         <input className={inp} value={f.video_url || ""} onChange={(e) => set("video_url", e.target.value)}
           placeholder="Adres filmu z Twojego serwera, np. https://wideo.exmortis.pl/kurs/lekcja-1.mp4" aria-label="Adres wideo" />
         {(() => { const v = videoSource(f.video_url); return v && !serverHost ? <p className={`text-xs ${v.ok ? "text-foreground/50" : "text-[#E8C547]"}`}>{v.label}</p> : null; })()}
@@ -124,12 +127,12 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
         )}
       </div>}
       <div className="flex flex-wrap items-center gap-3">
-        <label className="btn-ghost cursor-pointer !px-3 !py-2 text-[10px]">
+        {!kitLesson && <label className="btn-ghost cursor-pointer !px-3 !py-2 text-[10px]">
           {busy === "up" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {audio ? (f.video_uri ? "Zmień nagranie" : "Wgraj audio") : (f.video_uri ? "Zmień wideo" : "Wgraj wideo")}
           <input type="file" accept={audio ? ".mp3,.m4a,audio/mpeg,audio/mp4" : "video/*"} className="hidden" onChange={upload} disabled={!!busy} />
-        </label>
-        <span className="text-xs text-foreground/50">{f.video_name || (audio ? "brak nagrania" : f.video_url ? "wideo z adresu" : "brak wideo")}</span>
-        {f.video_uri && (
+        </label>}
+        <span className="text-xs text-foreground/50">{kitLesson ? `Nagrania: ${(lesson.videos || []).length}` : (f.video_name || (audio ? "brak nagrania" : f.video_url ? "wideo z adresu" : "brak wideo"))}</span>
+        {f.video_uri && !kitLesson && (
           <button type="button" onClick={() => { set("video_uri", ""); set("video_name", ""); save({ video_uri: "", video_name: "" }); }} disabled={!!busy}
             className="text-xs text-foreground/50 underline hover:text-[#E8C547]">usuń plik</button>
         )}

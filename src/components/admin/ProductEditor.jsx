@@ -7,6 +7,7 @@ import RichTextEditor from "./RichTextEditor";
 import ProductAccessFields from "./ProductAccessFields";
 import BundleItemsPicker from "./BundleItemsPicker";
 import LessonsManager from "./course/LessonsManager";
+import CourseKitPanel from "./course/kit/CourseKitPanel";
 import PriceSteps from "./PriceSteps";
 import CoverAiButton from "./CoverAiButton";
 import { HIGHLIGHT_OPTIONS, HIGHLIGHT_HINT, newUntil } from "@/lib/productHighlight";
@@ -537,7 +538,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
       <ProductAccessFields form={form} set={set} />
       {form.product_type === "pakiet" && <BundleItemsPicker form={form} set={set} onProducts={setCatalog} />}
       {["wideo", "kurs", "zestaw"].includes(form.product_type) && (
-        pid ? <LessonsManager productId={pid} /> : (
+        pid ? <>{form.product_type === "kurs" && <CourseKitPanel productId={pid} />}<LessonsManager productId={pid} /></> : (
           <div className="mb-10 space-y-3">
             <p className="technical text-[10px] gold-text">LEKCJE / WIDEO</p>
             <p className="text-sm text-foreground/50">Lekcje dodasz po pierwszym zapisie produktu. Ustaw stan „Ukryty”, jeśli kurs nie ma się jeszcze pojawić w Skarbcu.</p>
