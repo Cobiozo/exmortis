@@ -3,7 +3,7 @@ import { Loader2, Upload, Download, CheckCircle2, AlertTriangle } from "lucide-r
 import { kit, errText, downloadJson } from "@/lib/kurs";
 
 // Import pakietu EXMORTIS Course Package: wklejenie albo plik → podgląd → zatwierdzenie jednym przyciskiem.
-// Podgląd i zapis liczy serwer; zapis jest atomowy i zawsze tworzy szkic.
+// Podgląd i zapis liczy serwer; zapis jest atomowy. Pierwszy import tworzy szkic, kolejne zachowują status kursu.
 const Stat = ({ n, label, warn }) => (
   <div className={`border hairline p-3 ${warn ? "border-[#E8C547]/60" : ""}`}>
     <p className={`font-mono text-xl ${warn ? "text-[#E8C547]" : "text-[#F5EFE1]"}`}>{n}</p>
@@ -59,7 +59,7 @@ export default function KitImport({ productId, state, onDone }) {
     setBusy("apply"); setMsg(null);
     try {
       const r = await kit("admin_import_apply", { product_id: productId, package: text, base_hash: prev.base_hash, archive_missing: archive });
-      setMsg({ ok: `Zapisano: nowe lekcje ${r.result.inserted}, zaktualizowane ${r.result.updated}${r.result.archived ? `, zarchiwizowane ${r.result.archived}` : ""}. Kurs ma status „Szkic”.` });
+      setMsg({ ok: `Zapisano: nowe lekcje ${r.result.inserted}, zaktualizowane ${r.result.updated}${r.result.archived ? `, zarchiwizowane ${r.result.archived}` : ""}. ${prev.diff.firstImport ? "Kurs ma status „Szkic”." : "Status kursu bez zmian."}` });
       setPrev(null); setText("");
       onDone();
     } catch (e) { setMsg({ err: errText(e) }); } finally { setBusy(""); }
@@ -120,6 +120,13 @@ export default function KitImport({ productId, state, onDone }) {
               {prev.legacy_lessons ? ` Lekcje dodane ręcznie (${prev.legacy_lessons}) zostają bez zmian.` : ""}</p>
           )}
           {!prev.lessons_in_package && <p className="text-[13px] text-foreground/70">Pakiet nie zawiera lekcji — lekcje zostają bez zmian.{prev.workbook ? " Zostanie zaktualizowany zeszyt uczestnika." : ""}</p>}
+          {prev.diff.published && (prev.diff.cardsRemoved?.length || prev.diff.materialsRemoved?.length || prev.diff.materialsDetached?.length || prev.diff.videosDetached?.length) ? (
+            <p className="text-[13px] text-[#E8C547] flex items-start gap-2" role="alert"><AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" /> Ten kurs jest opublikowany. Uczestnicy od razu zobaczą usunięcia i odpięcia wymienione niżej.</p>
+          ) : null}
+          <List title="Karty zeszytu do usunięcia" items={prev.diff.cardsRemoved} warn />
+          <List title="Materiały do usunięcia" items={prev.diff.materialsRemoved} warn />
+          <List title="Materiały do odpięcia (zmieniona nazwa pliku)" items={prev.diff.materialsDetached} warn />
+          <List title="Nagrania do odpięcia lub zastąpienia" items={prev.diff.videosDetached} warn />
           <List title="Zmienione lekcje" items={prev.diff.changed} />
           <List title="Lekcje spoza pakietu" items={prev.diff.archive} warn />
           {prev.diff.archive.length > 0 && (
@@ -137,7 +144,7 @@ export default function KitImport({ productId, state, onDone }) {
             <button type="button" onClick={apply} disabled={!!busy} className="btn-relic !px-5 !py-2.5 text-[12px]">
               {busy === "apply" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Zatwierdź import
             </button>
-            <span className="text-[12px] text-foreground/55">Zapis jest atomowy: zapisze się całość albo nic. Kurs pozostanie szkicem.</span>
+            <span className="text-[12px] text-foreground/55">Zapis jest atomowy: zapisze się całość albo nic. {prev.diff.firstImport ? "Kurs powstanie jako szkic." : "Status kursu się nie zmieni."}</span>
           </div>
         </div>
       )}

@@ -272,7 +272,10 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string) {
   const modules = pkg.modules || spec?.modules || [];
   const modByKey = new Map(modules.map((m: any) => [m.key, m]));
   const rows: any[] = [];
-  const diff = { added: [] as string[], changed: [] as string[], unchanged: 0, archive: [] as string[] };
+  const diff = { added: [] as string[], changed: [] as string[], unchanged: 0, archive: [] as string[],
+    // Co import usunie lub odepnie — podgląd pokazuje to wprost (szczególnie ważne w opublikowanym kursie).
+    published, firstImport: !spec, cardsRemoved: [] as string[], materialsRemoved: [] as string[],
+    materialsDetached: [] as string[], videosDetached: [] as string[] };
   const missingVideos: string[] = [];
   if (pkg.lessons) {
     // Kolejność w module wg „order”, potem kolejność w pliku.
@@ -298,8 +301,14 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string) {
             : { key: v.key, title: v.title, file: v.file || "", uri: "", url: "", name: "", duration_s: 0 };
         }
         if (!out.uri && !out.url) missingVideos.push(`${l.key} / ${v.key}${v.file ? ` (${v.file})` : ""}`);
+        if ((prev.uri || prev.url) && !(out.uri === (prev.uri || "") && out.url === (prev.url || ""))) {
+          diff.videosDetached.push(`${l.key} / ${v.key}: ${prev.name || prev.url || prev.uri}${out.uri || out.url ? " → zastąpione" : " → odpięte (pakiet wskazuje inny plik)"}`);
+        }
         return out;
       });
+      for (const o of oldVideos as any[]) {
+        if ((o.uri || o.url) && !l.videos.some((v: any) => v.key === o.key)) diff.videosDetached.push(`${l.key} / ${o.key}: ${o.name || o.url || o.uri} → odpięte (nagrania nie ma w pakiecie)`);
+      }
       const data = {
         ...(old || {}),
         product_id: pid, key: l.key, title: l.title, description: l.description, slides: l.slides,
@@ -322,8 +331,17 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string) {
   const oldMat = new Map((spec?.materials || []).map((m: any) => [m.key, m]));
   const materials = pkg.materials
     ? pkg.materials.map((m: any) => { const o: any = oldMat.get(m.key) || {}; const same = !m.file || !o.file_name || o.file_name === m.file;
+      if (!same && o.file_uri) diff.materialsDetached.push(`${m.key}: ${o.file_name} → odpięty (pakiet oczekuje pliku ${m.file})`);
       return { ...m, file_uri: same ? o.file_uri || "" : "", file_name: same ? o.file_name || "" : "", size: same ? o.size || 0 : 0 }; })
     : spec?.materials || [];
+  if (pkg.materials) {
+    const inc = new Set(pkg.materials.map((m: any) => m.key));
+    for (const o of (spec?.materials || []) as any[]) if (!inc.has(o.key)) diff.materialsRemoved.push(`${o.key}${o.file_name ? ` (wgrany plik ${o.file_name} zostanie odpięty)` : ""}`);
+  }
+  if (pkg.workbook && spec?.workbook) {
+    const inc = new Set(pkg.workbook.cards.map((c: any) => c.key));
+    for (const c of spec.workbook.cards || []) if (!inc.has(c.key)) diff.cardsRemoved.push(`${c.label || c.key} — ${c.title || c.key}`);
+  }
   const nextSpec = {
     schemaVersion: SCHEMA_VERSION,
     status,
