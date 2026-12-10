@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Hourglass, Pause, Play } from "lucide-react";
 import { loadPublished } from "@/components/exmortis/podcast/podcastUtils";
@@ -12,6 +12,14 @@ import { track } from "@/lib/track";
 // Jedno zdanie opisu: pierwsze zdanie krótkiego opisu odcinka (bez akapitów), gdy panel nie podaje własnego tekstu.
 const firstSentence = (t) => { const x = String(t || "").replace(/\s+/g, " ").trim(); const m = x.match(/^.{20,220}?[.!?…](?=\s|$)/); return m ? m[0] : x.slice(0, 200); };
 const mins = (s) => (s > 0 ? `${Math.max(1, Math.round(s / 60))} min` : "");
+// Po pierwszym „Posłuchaj teraz” pojawia się belka odtwarzacza (wysokość w --exm-player-h). Gdy karta stała tuż przy dolnej
+// krawędzi ekranu, belka zasłaniałaby jej przyciski — wtedy strona przesuwa się o brakujące piksele. Odtwarzacz bez zmian.
+const keepAbovePlayer = (el) => setTimeout(() => {
+  if (!el) return;
+  const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--exm-player-h")) || 0;
+  const gap = el.getBoundingClientRect().bottom - (window.innerHeight - bar - 16);
+  if (bar > 0 && gap > 0) window.scrollBy({ top: gap, behavior: "smooth" });
+}, 450);
 let epsCache = null;
 const loadEps = () => (epsCache ||= loadPublished().catch(() => { epsCache = null; return []; }));
 
@@ -34,6 +42,7 @@ export function usePolecany(d = {}) {
 export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
   const { ep } = usePolecany(d);
   const player = usePodcastPlayer();
+  const box = useRef(null);
   const src = `${zrodloStrony}-polecany`;
   const eyebrow = d.etykieta || label || "NA POCZĄTEK";
 
@@ -47,6 +56,7 @@ export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
     if (current) { player.toggle(); return; }
     track("start_material", { material: `podcast:${ep.slug}`, src });
     player.play({ ...ep, href: `/glos/${ep.slug}` });
+    keepAbovePlayer(box.current);
   };
 
   const card = "flex flex-col gap-5 rounded-[var(--exm-r-card)] border border-exm-gold-line bg-gradient-to-br from-exm-surface-2 to-exm-surface p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-7";
@@ -58,7 +68,7 @@ export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
     </p>
   );
   return (
-    <div>
+    <div ref={box}>
       {ep ? (
         <div className={card}>
           {ep.okladka && <img src={ep.okladka} alt="" loading="lazy" className="hidden h-24 w-24 shrink-0 rounded-[var(--exm-r-field)] object-cover sm:block" />}
