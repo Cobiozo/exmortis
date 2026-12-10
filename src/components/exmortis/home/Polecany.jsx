@@ -56,7 +56,7 @@ export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
           <div className="min-w-0 flex-1">
             <p className="exm-eyebrow">{eyebrow}</p>
             <h2 id={`polecany-${zrodloStrony}`} className="mt-2 font-exm-serif text-[24px] leading-snug text-exm-ivory sm:text-[28px]">{ep.tytul}</h2>
-            <p className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-exm-muted">{d.tekst || ep.opis_krotki || "Rozmowa o powrocie, którą możesz posłuchać od razu na stronie."}</p>
+            <p className="mt-2 line-clamp-3 max-w-[62ch] text-[16px] leading-relaxed text-exm-muted">{d.tekst || ep.opis_krotki || "Rozmowa o powrocie, którą możesz posłuchać od razu na stronie."}</p>
             <p className="technical mt-3 text-[11px] text-exm-muted">PODCAST GŁOS{ep.numer != null ? ` · ODCINEK ${ep.numer}` : ""}{ep.dlugosc_s ? ` · ${mins(ep.dlugosc_s)}` : ""} · BEZ KONTA</p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:items-end">
