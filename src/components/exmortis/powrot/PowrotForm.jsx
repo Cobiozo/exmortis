@@ -125,6 +125,7 @@ export default function PowrotForm() {
           <p className="text-sm text-foreground/75 mb-8">
             Planowana cena: <span className="gold-text">{POWROT.priceFull}</span>
             <span className="block text-xs text-foreground/55 mt-1">{POWROT.installments}</span>
+            <span className="block text-xs text-foreground/55 mt-1">{POWROT.priceNote}</span>
           </p>
           {sent ? (
             <div className="border border-[#C9A24A]/40 p-8 md:p-10 flex flex-col items-center justify-center text-center gap-6 h-full">

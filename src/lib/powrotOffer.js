@@ -8,6 +8,8 @@ export const POWROT = {
   priceFull: "7 999 zł za pełny program",
   installments: "Możliwa płatność w ratach przez PayU, jeśli operator udostępni ją dla Twojej płatności. O przyznaniu i warunkach rat decyduje instytucja finansująca.",
   installmentsShort: "możliwa płatność w ratach przez PayU",
+  // 10.12.2026: cena planowana, nie oferta sprzedażowa — bez sprzedaży, płatności i kwalifikacji do czasu startu.
+  priceNote: "Ostateczne warunki uczestnictwa zostaną przedstawione po zakończeniu przygotowań programu.",
   sessions: 8,
   sessionsTitle: "Osiem sesji",
   sessionsWord: "osiem sesji",
@@ -66,4 +68,4 @@ export const POWROT_INCLUDES = [
   "Po programie: zamknięta ścieżka Listów powrotu dla absolwentów",
 ];
 
-export const POWROT_FAQ_PRICE = `${POWROT.priceText} za pełny program: ${POWROT.sessions} indywidualnych sesji po ${POWROT.lengthLong} i uzgodniony zakres pracy między nimi. ${POWROT.installments} Program jest w przygotowaniu — ${POWROT.start}.`;
+export const POWROT_FAQ_PRICE = `${POWROT.priceText} za pełny program: ${POWROT.sessions} indywidualnych sesji po ${POWROT.lengthLong} i uzgodniony zakres pracy między nimi. ${POWROT.installments} Program jest w przygotowaniu — ${POWROT.start}. ${POWROT.priceNote}`;

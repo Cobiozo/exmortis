@@ -63,6 +63,7 @@ export default function PowrotSummary() {
           <Row label="PLANOWANA CENA">
             <p className="text-foreground/90">{POWROT.priceFull}</p>
             <p className="mt-1 text-sm">{POWROT.installments}</p>
+            <p className="mt-1 text-sm">{POWROT.priceNote}</p>
           </Row>
           <Row label="START">{POWROT.start} · najwyżej {POWROT.capacity} osoby jednocześnie</Row>
         </div>
