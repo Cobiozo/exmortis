@@ -91,12 +91,14 @@ export async function ensureTzColumn(base44) {
 export function afterSaved(base44, ev, reg, d) {
   const tz = typeof d.tz === "string" && /^[A-Za-z_+\-\/0-9]{1,64}$/.test(d.tz) ? d.tz : null;
   if (tz) reg = { ...reg, tz };
-  const confirm = loadAppUrl(base44).then(() => sendConfirmationMail(base44, ev, reg));
-  const jobs = [confirm];
+  // Najpierw zapis na Listy (gdy zaznaczony), potem potwierdzenie spotkania — wtedy mail spotkania
+  // może zawierać przycisk potwierdzenia Listów (10.12.2026).
+  const sub = d.listy
+    ? import("./newsletter.ts").then((m) => m.addSubscriber(base44, { email: d.email, name: d.first_name, consentGiven: true }))
+    : Promise.resolve();
+  const confirm = sub.catch(() => {}).then(() => loadAppUrl(base44)).then(() => sendConfirmationMail(base44, ev, reg));
+  const jobs = [confirm, sub];
   if (tz) jobs.push(ensureTzColumn(base44).then(() => runSql(base44, `UPDATE public.registrations SET tz = ${escStr(tz)} WHERE id = ${escStr(reg.id)}`)));
-  if (d.listy) {
-    jobs.push(import("./newsletter.ts").then((m) => m.addSubscriber(base44, { email: d.email, name: d.first_name, consentGiven: true })));
-  }
   return Promise.allSettled(jobs);
 }
 

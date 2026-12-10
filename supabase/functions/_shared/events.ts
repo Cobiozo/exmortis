@@ -5,6 +5,7 @@ import { sendMail } from "./smtp.ts";
 
 import { APP_URL } from "./settings.ts";
 import { emailButton } from "./emailLayout.ts";
+import { runSql, escStr } from "./supabase.ts";
 import { regTicket, showCode, ticketUrl, ticketPdfUrl } from "./tickets.ts";
 export { APP_URL };
 // APP_URL wczytuje loadAppUrl(base44) na początku każdej funkcji.
@@ -185,6 +186,20 @@ function whatList(raw) {
   return `<p style="line-height:1.7;margin-bottom:6px;">W ramach uczestnictwa otrzymujesz:</p><ul style="margin:0 0 16px;padding-left:20px;line-height:1.7;">${items.map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>`;
 }
 
+// Listy powrotu w mailach spotkania (10.12.2026): połowa osób, które przy zapisie zaznaczyły zgodę na Listy,
+// nie klikała osobnego maila potwierdzającego, a niepotwierdzony zapis znika po 7 dniach (Polityka prywatności).
+// Dlatego dopóki zapis czeka na potwierdzenie, ten sam przycisk jest też w potwierdzeniu i przypomnieniu spotkania.
+// Bez zapisu „pending” (potwierdzony, wypisany, usunięty po 7 dniach) blok się nie pojawia — nie tworzymy nowej zgody.
+async function listyBlock(base44, email) {
+  const r = (await runSql(base44, `SELECT confirm_token FROM public.subscribers WHERE lower(email) = ${escStr(String(email || "").toLowerCase())}
+    AND status = 'pending' AND confirm_token IS NOT NULL LIMIT 1`, true).catch(() => []))[0];
+  if (!r?.confirm_token) return "";
+  return `<div style="margin:24px 0;padding:16px 18px;border:1px solid #3D3D3F;">` +
+    `<p style="margin:0 0 6px;line-height:1.7;"><strong>Listy powrotu — potwierdź adres</strong></p>` +
+    `<p style="margin:0 0 12px;line-height:1.7;color:#A3A3A6;">Przy zapisie zaznaczono zgodę na Listy powrotu. Bez potwierdzenia adresu listy nie będą przychodzić, a niepotwierdzony zapis usuwamy po 7 dniach.</p>` +
+    emailButton("POTWIERDZAM ZAPIS NA LISTY", `${APP_URL}/listy/potwierdz?t=${encodeURIComponent(r.confirm_token)}`) + `</div>`;
+}
+
 // Potwierdzenie zapisu (z załączonym plikiem .ics).
 export async function sendConfirmationMail(base44, ev, reg) {
   const jt = await joinToken(reg.cancel_token);
@@ -203,6 +218,7 @@ export async function sendConfirmationMail(base44, ev, reg) {
         whatList(ev.what_registered) +
         (waitlist ? "" : joinBlock(ev, jt)) + tix +
         `<p style="color:#8A8A8C;font-size:13px;">Spotkanie masz w załączonym pliku kalendarza (.ics).</p>` +
+        (await listyBlock(base44, reg.email)) +
         cancelLink(reg.cancel_token)
     ),
     attachments: [icsAttachment(ev, waitlist ? null : jt)],
@@ -240,7 +256,7 @@ export async function sendReminderMail(base44, ev, reg, kind) {
     kind: "przypomnienie", ref: reg.id, waznyDo: ev.start_datetime,
     to: reg.email,
     subject: `EXMORTIS · ${head} — ${ev.title}`,
-    html: shell(ev, `<h1 style="font-size:24px;">${head}</h1>${meetingLine(ev, reg)}<p style="line-height:1.7;">${lead}</p>${joinBlock(ev, jt)}${await ticketBlock(base44, ev, reg)}${cancelLink(reg.cancel_token)}`),
+    html: shell(ev, `<h1 style="font-size:24px;">${head}</h1>${meetingLine(ev, reg)}<p style="line-height:1.7;">${lead}</p>${joinBlock(ev, jt)}${await ticketBlock(base44, ev, reg)}${kind === "1h" ? "" : await listyBlock(base44, reg.email)}${cancelLink(reg.cancel_token)}`),
   });
 }
 
