@@ -40,10 +40,16 @@ async function mailAllowed(base44, email: string, type: string, max: number) {
 
 // Strona powrotu po potwierdzeniu adresu (10.12.2026): tylko ścieżka w obrębie serwisu, np. /glos/wideo/… —
 // bez adresów zewnętrznych, „//”, ukośników wstecznych, logowania i rejestracji. Niepoprawna = brak (konto/panel jak dotąd).
+// Sprawdzana także postać po zdekodowaniu (np. /%2F%2Fevil.com, /%5Cevil.com) — bez wyjątku: źle zakodowany adres = brak.
 const returnPath = (v: unknown) => {
   const p = String(v || "");
-  if (!p || p.length > 300 || !/^\/[A-Za-z0-9\-._~\/?=&%]*$/.test(p) || p.startsWith("//")) return "";
-  if (/^\/(login|register)(\/|\?|$)/.test(p)) return "";
+  if (!p || p.length > 300 || !/^\/[A-Za-z0-9\-._~\/?=&%]*$/.test(p)) return "";
+  let dec = "";
+  try { dec = decodeURIComponent(p); } catch { return ""; }
+  for (const s of [p, dec]) {
+    if (!s.startsWith("/") || s.startsWith("//") || s.includes("\\") || /[\u0000-\u001f\s]/.test(s) || s.includes("/../") || s.endsWith("/..")) return "";
+    if (/^\/+(login|register)(\/|\?|$)/i.test(s)) return "";
+  }
   return p;
 };
 const withReturn = (url: string, back: string) => back ? `${url}${url.includes("?") ? "&" : "?"}returnTo=${encodeURIComponent(back)}` : url;
