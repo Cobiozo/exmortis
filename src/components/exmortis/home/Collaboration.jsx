@@ -65,7 +65,8 @@ export default function Collaboration({ d = {}, label }) {
             <ul className="space-y-2 text-[15px] text-exm-muted">
               <Linia>{POWROT.installments}</Linia>
               <Linia>Najwyżej {POWROT.capacity} osoby jednocześnie.</Linia>
-              <Linia>Zgłoszenie → ankieta → bezpłatna rozmowa wstępna na zaproszenie → decyzja.</Linia>
+              {/* 10.12.2026: program w przygotowaniu — bez naboru i kwalifikacji. */}
+              <Linia>Cena planowana. Program w przygotowaniu: możesz niewiążąco wyrazić zainteresowanie.</Linia>
             </ul>
           </BrandCard>
         </div>

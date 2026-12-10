@@ -17,6 +17,18 @@ export default function ProductActions({ product, qty, setQty, onBuy, onAdd, add
   const onRequest = !soon && priceOnRequest(product);
   const soldOut = !!product.seats && product.seats.left <= 0;
 
+  // POWRÓT (10.12.2026): program w przygotowaniu — tylko niewiążące zainteresowanie na /powrot, bez koszyka, płatności i kwalifikacji.
+  if (product.slug === "powrot-mentoring") {
+    return (
+      <div className="space-y-3">
+        <Link to="/powrot#formularz" className="btn-relic w-full">Wyraź zainteresowanie programem <ArrowRight className="h-4 w-4" /></Link>
+        <p className="text-sm leading-relaxed text-exm-muted">
+          Program w przygotowaniu. Nie prowadzę jeszcze naboru ani sprzedaży. Wyrażenie zainteresowania jest bezpłatne i niewiążące.
+        </p>
+      </div>
+    );
+  }
+
   if (soon) {
     return (
       <div className="space-y-3">

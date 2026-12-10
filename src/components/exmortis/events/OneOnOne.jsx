@@ -10,7 +10,7 @@ import { zl } from "@/lib/productPrice";
 // po opłaceniu wybór terminu w kalendarzu). Dane i cena z produktu w Skarbcu; ukryty produkt → bez karty.
 const ITEMS = [
   { slug: "powrot-mentoring", label: "MENTORING 1:1", to: "/powrot", cta: "Poznaj POWRÓT",
-    name: "POWRÓT — mentoring 1:1", text: "", note: "Nie przez koszyk. Najpierw rozmawiamy." },
+    name: "POWRÓT — mentoring 1:1", text: "", note: "Program w przygotowaniu. Nie przez koszyk." },
   { slug: "rozmowa-na-progu", label: "POJEDYNCZE SPOTKANIE 1:1", cta: "ZOBACZ I UMÓW",
     name: "Rozmowa na progu", text: "", note: "Po opłaceniu wybierasz termin w kalendarzu." },
 ];

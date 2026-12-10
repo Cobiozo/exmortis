@@ -26,7 +26,9 @@ export default function ProductPurchase({ product, qty, setQty, onBuy, onAdd, ad
   const soon = product.status === "wkrótce";
   const promo = !soon && !product.is_free && product.product_type !== "karta" && isPromoActive(product);
   const linkUrl = (product.checkout_url || "").trim();
-  const pay = !product.is_free && !soon && !priceOnRequest(product);
+  // POWRÓT: cena planowana, bez płatności (program w przygotowaniu, 10.12.2026).
+  const planned = product.slug === "powrot-mentoring";
+  const pay = !planned && !product.is_free && !soon && !priceOnRequest(product);
   const meta = [
     ["FORMAT", product.format || product.format_details],
     ["CZAS", product.duration],
@@ -60,6 +62,7 @@ export default function ProductPurchase({ product, qty, setQty, onBuy, onAdd, ad
       )}
 
       <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        {planned && <span className="text-[14px] text-exm-muted">Planowana cena:</span>}
         <ShopPrice p={product} size="large" showEnd />
         {!promo && !soon && Number(product.old_price) > 0 && <s className="text-exm-muted">{zl(product.old_price)}</s>}
       </div>

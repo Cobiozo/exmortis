@@ -17,8 +17,10 @@ const COPY = {
   },
   "powrot-mentoring": {
     line: `${POWROT.sessions} sesji po ${POWROT.lengthLong}, ${POWROT.cadence}. ${POWROT.months} pracy indywidualnej.`,
-    cta: "Poznaj program POWRÓT",
-    note: null,
+    // 10.12.2026: program w przygotowaniu — bez sprzedaży, naboru i kwalifikacji; karta prowadzi do niewiążącego zainteresowania.
+    cta: "Wyraź zainteresowanie programem",
+    note: "Program w przygotowaniu. Wyrażenie zainteresowania jest niewiążące: to nie jest zapis do naboru ani zakup.",
+    planned: true,
   },
 };
 
@@ -38,7 +40,10 @@ function ServiceCard({ p }) {
       meta={p.slug === "powrot-mentoring" ? `${POWROT.sessions} sesji · ${POWROT.months}` : p.format_details || p.format || null}
       action={
         <div className="space-y-3">
-          <ShopPrice p={p} />
+          {copy.planned && <p className="exm-eyebrow">Program w przygotowaniu</p>}
+          {copy.planned
+            ? <p className="flex flex-wrap items-baseline gap-2"><span className="text-[13px] text-exm-muted">Planowana cena:</span><ShopPrice p={p} /></p>
+            : <ShopPrice p={p} />}
           <BrandButton to={hrefOf(p)} variant="secondary" className="w-full">{copy.cta}</BrandButton>
           {copy.note && <p className="text-[12px] leading-relaxed text-exm-muted">{copy.note}</p>}
         </div>
