@@ -5,6 +5,8 @@ import { getSetting, loadAppUrl } from "./settings.ts";
 import { sendConfirmationMail, plWhen } from "./events.ts";
 import { sendMail, adminTo } from "./smtp.ts";
 import { regulaminVersion } from "./legalDocs.ts";
+// Import statyczny (10.12.2026): dynamiczny import nie zawsze trafia do paczki wdrożenia (por. 29.11 w eventsPublic).
+import { addSubscriber } from "./newsletter.ts";
 
 // Zapisy na spotkania: dwa zapytania do Supabase (odczyt + INSERT), bez zmian struktury tabel.
 // Gdy Supabase nie odpowiada — zgłoszenie trafia do kolejki w bazie aplikacji i jest ponawiane.
@@ -93,9 +95,7 @@ export function afterSaved(base44, ev, reg, d) {
   if (tz) reg = { ...reg, tz };
   // Najpierw zapis na Listy (gdy zaznaczony), potem potwierdzenie spotkania — wtedy mail spotkania
   // może zawierać przycisk potwierdzenia Listów (10.12.2026).
-  const sub = d.listy
-    ? import("./newsletter.ts").then((m) => m.addSubscriber(base44, { email: d.email, name: d.first_name, consentGiven: true }))
-    : Promise.resolve();
+  const sub = d.listy ? addSubscriber(base44, { email: d.email, name: d.first_name }) : Promise.resolve();
   const confirm = sub.catch(() => {}).then(() => loadAppUrl(base44)).then(() => sendConfirmationMail(base44, ev, reg));
   const jobs = [confirm, sub];
   if (tz) jobs.push(ensureTzColumn(base44).then(() => runSql(base44, `UPDATE public.registrations SET tz = ${escStr(tz)} WHERE id = ${escStr(reg.id)}`)));

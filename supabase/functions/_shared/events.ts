@@ -6,6 +6,7 @@ import { sendMail } from "./smtp.ts";
 import { APP_URL } from "./settings.ts";
 import { emailButton } from "./emailLayout.ts";
 import { runSql, escStr } from "./supabase.ts";
+import { PENDING_SQL } from "./newsletter.ts";
 import { regTicket, showCode, ticketUrl, ticketPdfUrl } from "./tickets.ts";
 export { APP_URL };
 // APP_URL wczytuje loadAppUrl(base44) na początku każdej funkcji.
@@ -192,7 +193,7 @@ function whatList(raw) {
 // Bez zapisu „pending” (potwierdzony, wypisany, usunięty po 7 dniach) blok się nie pojawia — nie tworzymy nowej zgody.
 async function listyBlock(base44, email) {
   const r = (await runSql(base44, `SELECT confirm_token FROM public.subscribers WHERE lower(email) = ${escStr(String(email || "").toLowerCase())}
-    AND status = 'pending' AND confirm_token IS NOT NULL LIMIT 1`, true).catch(() => []))[0];
+    AND ${PENDING_SQL} AND confirm_token IS NOT NULL LIMIT 1`, true).catch(() => []))[0];
   if (!r?.confirm_token) return "";
   return `<div style="margin:24px 0;padding:16px 18px;border:1px solid #3D3D3F;">` +
     `<p style="margin:0 0 6px;line-height:1.7;"><strong>Listy powrotu — potwierdź adres</strong></p>` +

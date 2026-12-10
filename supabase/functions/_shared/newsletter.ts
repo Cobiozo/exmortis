@@ -8,6 +8,17 @@ import { WHATSAPP_CHANNEL, emailButton } from "./emailLayout.ts";
 // Niepotwierdzone po 7 dniach usuwa tick (eventsPublic → purgeUnconfirmed).
 
 const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Ważność niepotwierdzonego zapisu (Polityka prywatności: „niepotwierdzone zapisy usuwamy po 7 dniach”).
+// Liczona od wysłania maila potwierdzającego, a gdy wysyłka się nie udała — od utworzenia/odnowienia zapisu.
+export const PENDING_SQL = `status = 'pending' AND COALESCE(confirm_sent_at, updated_date) > now() - interval '7 days'`;
+
+// Zagregowane liczniki Listów (10.12.2026): dzienne sumy w site_stats (kind „listy”), bez adresów i identyfikatorów.
+export async function listyCount(base44, name: string, n = 1) {
+  if (!n) return;
+  await runSql(base44, `INSERT INTO public.site_stats (day, kind, name, n) VALUES ((now() AT TIME ZONE 'Europe/Warsaw')::date, 'listy', ${escStr(name)}, ${Math.round(n)})
+    ON CONFLICT (day, kind, name) DO UPDATE SET n = public.site_stats.n + EXCLUDED.n`).catch(() => {});
+}
+
 const newToken = () => crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
 
 export async function addSubscriber(base44, { email, name }) {
@@ -26,7 +37,10 @@ export async function addSubscriber(base44, { email, name }) {
      RETURNING id`
   );
   // Błąd wysyłki nie może przerwać zamówienia ani zapisu na spotkanie.
-  if (rows.length) await sendConfirmMail(base44, { email, name, token }).catch((e) => console.error("Listy: potwierdzenie", e.message));
+  if (rows.length) {
+    await listyCount(base44, "zgoda");
+    await sendConfirmMail(base44, { email, name, token }).catch((e) => console.error("Listy: potwierdzenie", e.message));
+  }
 }
 
 export async function sendConfirmMail(base44, { email, name, token }) {
@@ -62,9 +76,9 @@ export async function confirmSubscriber(base44, token) {
   const rows = await runSql(
     base44,
     `UPDATE public.subscribers SET status = 'active', consent_date = now(), confirmed_at = now(), updated_date = now()
-     WHERE confirm_token = ${escStr(token)} AND status = 'pending' RETURNING email, name, confirmed_at`
+     WHERE confirm_token = ${escStr(token)} AND ${PENDING_SQL} RETURNING email, name, confirmed_at`
   );
-  if (rows[0]) return { row: rows[0], already: false };
+  if (rows[0]) { await listyCount(base44, "potwierdzenie"); return { row: rows[0], already: false }; }
   const act = await runSql(base44, `SELECT email FROM public.subscribers WHERE confirm_token = ${escStr(token)} AND status = 'active' LIMIT 1`, true).catch(() => []);
   return act[0] ? { row: act[0], already: true } : null;
 }
@@ -83,6 +97,8 @@ export async function unsubscribeByToken(base44, token) {
 }
 
 export async function purgeUnconfirmed(base44) {
-  const r = await runSql(base44, `DELETE FROM public.subscribers WHERE status = 'pending' AND confirm_sent_at < now() - interval '7 days' RETURNING 1`);
+  // 10.12.2026: także zapisy bez daty wysyłki (nieudany mail) — wcześniej zostawały w bazie bezterminowo.
+  const r = await runSql(base44, `DELETE FROM public.subscribers WHERE status = 'pending' AND COALESCE(confirm_sent_at, updated_date) <= now() - interval '7 days' RETURNING 1`);
+  await listyCount(base44, "wygasle", r.length);
   return r.length;
 }
