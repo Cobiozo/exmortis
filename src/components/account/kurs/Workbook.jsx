@@ -14,6 +14,7 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
   const [state, setState] = useState(() => store.load(uid, pid, wb.key, wb.version, cfg.mode));
   const [savedAt, setSavedAt] = useState(null);
   const [printOpen, setPrintOpen] = useState(false);
+  const closePrint = useCallback(() => setPrintOpen(false), []);
   const [wipeAsk, setWipeAsk] = useState(false);
   const [info, setInfo] = useState(false);
   const older = useMemo(() => (canStore ? store.otherVersions(uid, pid, wb.key, wb.version) : []), [canStore, uid, pid, wb.key, wb.version]);
@@ -152,7 +153,7 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
         onPrint={() => setPrintOpen(true)} onClear={clearCard} />
 
       {printOpen && <WorkbookPrint cards={cards} current={current.key} answers={state.answers}
-        course={{ title: data.course.title, version: wb.version, wbTitle: "" }} onClose={() => setPrintOpen(false)} />}
+        course={{ title: data.course.title, version: wb.version, wbTitle: "" }} onClose={closePrint} />}
     </div>
   );
 }
