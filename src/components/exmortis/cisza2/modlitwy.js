@@ -87,9 +87,7 @@ export function krokiKoronki(kor) {
   s({ faza: "wstep", nazwa: "Zdrowaś Maryjo", tekst: F.zdrowas });
   s({ faza: "wstep", nazwa: "Wierzę w Boga", tekst: F.wierze });
   for (let dz = 1; dz <= 5; dz++) {
-    // Rozważanie do dziesiątki (z panelu, gdy jest) — przed dużym paciorkiem.
-    const t = kor.tajemnice?.[dz - 1];
-    if (t?.rozwazanie) s({ faza: "tajemnica", nazwa: `Dziesiątka ${dz}`, dz, tajemnica: t.temat || `Dziesiątka ${dz}`, rozwazanie: t.rozwazanie });
+    // Dziesiątek Koronki nie przerywamy rozważaniami ani intencjami (wskazanie Zgromadzenia Sióstr MBM) — rozważania są przed Koronką.
     s({ faza: "dziesiatka", nazwa: "Na dużym paciorku", tekst: F.przedwieczny, dz });
     for (let p = 1; p <= 10; p++) s({ faza: "dziesiatka", nazwa: "Na małym paciorku", tekst: F.bolesnej, dz, pac: p, z: 10 });
   }

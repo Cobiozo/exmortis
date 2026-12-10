@@ -9,6 +9,7 @@ export const UST_DEF = { tryb: "rozwazania", fatimska: true, dziesiatka: null, c
 export const CZESCI_ALL = ["radosne", "swiatla", "bolesne", "chwalebne", "koronka"];
 export const nazwaCzesci = (c) => (c === "koronka" ? "Koronka do Miłosierdzia Bożego" : CZESCI[c]?.nazwa || "");
 export const klucz = (czesc, nr) => `${czesc}-${nr}`;
+export const RZYM = ["I", "II", "III", "IV", "V"];
 
 // Opisy alternatywne serii symbolicznej (obrazy bez wizerunków osób).
 export const ALT_TAJEMNIC = {
@@ -33,10 +34,10 @@ export const ALT_TAJEMNIC = {
   "chwalebne-4": "Kamienny sarkofag pełen białych lilii i róż",
   "chwalebne-5": "Złota korona wśród dwunastu gwiazd na granatowym niebie",
   "koronka-1": "Uchylone drzwi, przez które do ciemnej sieni wpada światło",
-  "koronka-2": "Misa z wodą, lniane płótno i dzbanek oliwy",
-  "koronka-3": "Dopalająca się świeca na parapecie, za oknem świt",
-  "koronka-4": "Zielony pęd wyrastający ze spękanej ziemi",
-  "koronka-5": "Dwa promienie światła, blady i czerwony, na posadzce kaplicy",
+  "koronka-2": "Dwa promienie światła, blady i czerwony, na posadzce kaplicy",
+  "koronka-3": "Zielony pęd wyrastający ze spękanej ziemi",
+  "koronka-4": "Misa z wodą, lniane płótno i dzbanek oliwy",
+  "koronka-5": "Dopalająca się świeca na parapecie, za oknem świt",
 };
 
 // Część modlitwy gotowa do wyświetlenia albo null, gdy nie ma treści.
@@ -76,11 +77,18 @@ export function modlitwa(data, czesc) {
   };
 }
 
-// Lista odtwarzania „Odtwarzaj całość”: ekran 0 = wstęp, 1–5 = tajemnice, 6 = zakończenie.
-export function listaOdtwarzania(m) {
+// Lista odtwarzania „Odtwarzaj całość”: ekran 0 = wstęp, 1–5 = tajemnice / dziesiątki, 6 = zakończenie.
+// Koronka: wybrane rozważania (przed Koronką) grają na ekranie 0, potem same dziesiątki — bez przerywania rozważaniami.
+export function listaOdtwarzania(m, wybrane = []) {
   if (!m) return [];
   const out = [];
   if (m.audio.wprowadzenie) out.push({ ekran: 0, rodzaj: "wprowadzenie", ...m.audio.wprowadzenie });
+  if (m.czesc === "koronka") {
+    wybrane.forEach((i) => { const t = m.tajemnice[i]; if (t?.audio_rozwazanie) out.push({ ekran: 0, rodzaj: "rozwazanie", ...t.audio_rozwazanie }); });
+    m.tajemnice.forEach((t) => out.push(t.audio_dziesiatka ? { ekran: t.nr, rodzaj: "dziesiatka", ...t.audio_dziesiatka } : { ekran: t.nr, rodzaj: "dziesiatka", brak: true }));
+    if (m.audio.zakonczenie) out.push({ ekran: 6, rodzaj: "zakonczenie", ...m.audio.zakonczenie });
+    return out;
+  }
   m.tajemnice.forEach((t) => {
     if (t.audio_rozwazanie) out.push({ ekran: t.nr, rodzaj: "rozwazanie", ...t.audio_rozwazanie });
     out.push(t.audio_dziesiatka ? { ekran: t.nr, rodzaj: "dziesiatka", ...t.audio_dziesiatka } : { ekran: t.nr, rodzaj: "dziesiatka", brak: true });
@@ -94,10 +102,11 @@ export function moznaCalosc(m) {
   if (!m) return false;
   const roz = m.tajemnice.filter((t) => t.audio_rozwazanie).length;
   const dz = m.tajemnice.filter((t) => t.audio_dziesiatka).length;
+  if (m.czesc === "koronka") return m.ust.calosc_komplet ? dz === 5 : dz > 0 || !!m.audio.wprowadzenie;
   if (m.ust.calosc_komplet) {
-    // Komplet = nagranie każdego rozważania, które ma tekst (Koronka bez rozważań: komplet dziesiątek).
+    // Komplet = nagranie każdego rozważania, które ma tekst.
     const zTekstem = m.tajemnice.filter((t) => t.rozwazanie);
-    return zTekstem.length ? zTekstem.every((t) => t.audio_rozwazanie) : dz === 5;
+    return zTekstem.length > 0 && zTekstem.every((t) => t.audio_rozwazanie);
   }
   return roz + dz + (m.audio.wprowadzenie ? 1 : 0) + (m.audio.zakonczenie ? 1 : 0) > 0;
 }
