@@ -20,8 +20,8 @@ export default function CoursePlayer() {
   // wcześniej w tej wizycie, jedno przeładowanie strony usuwa je z pamięci przeglądarki (track.js nie wczyta ich ponownie tutaj).
   useEffect(() => {
     if (thirdPartyLoaded()) {
-      let again = false;
-      try { again = sessionStorage.getItem("exm_kurs_reload") === location.pathname; sessionStorage.setItem("exm_kurs_reload", location.pathname); } catch { /* bez pamięci */ }
+      let again = true; // bez sessionStorage nie przeładowujemy (brak ochrony przed pętlą)
+      try { again = sessionStorage.getItem("exm_kurs_reload") === location.pathname; sessionStorage.setItem("exm_kurs_reload", location.pathname); } catch { again = true; }
       if (!again) { window.location.reload(); return; }
     }
     try { sessionStorage.removeItem("exm_kurs_reload"); } catch { /* bez pamięci */ }
