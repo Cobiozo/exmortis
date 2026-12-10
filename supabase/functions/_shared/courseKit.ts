@@ -80,7 +80,8 @@ export function normalizePackage(raw: unknown) {
   if (!course.title) err("course.title", "Brak tytułu kursu.");
   if (c.status && str(c.status) !== "draft") warn("course.status", "Status kursu ustawia panel: pierwszy import tworzy szkic, kolejne zachowują obecny status. Pole course.status jest pomijane.");
 
-  const has = (k: string) => Object.prototype.hasOwnProperty.call(pkg, k);
+  // Sekcja pominięta albo równa null = „bez zmian”. Sekcja podana = zastępuje obecną.
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(pkg, k) && pkg[k] != null;
   const modules = has("modules") ? arr(pkg.modules).slice(0, MAX.modules).map((m: any, i: number) => ({
     key: key(m?.key, `modules[${i}].key`),
     title: clean(m?.title, MAX.short) || (err(`modules[${i}].title`, "Brak tytułu modułu."), ""),
@@ -124,8 +125,8 @@ export function normalizePackage(raw: unknown) {
   }) : null;
   if (has("lessons") && arr(pkg.lessons).length > MAX.lessons) err("lessons", `Najwyżej ${MAX.lessons} lekcji.`);
   // Pusta lista modułów lub lekcji nie oznacza „usuń wszystko” — to najczęściej pomyłka. Aby nie zmieniać sekcji, pomiń ją.
-  if (has("modules") && pkg.modules != null && !arr(pkg.modules).length) err("modules", "Pusta lista modułów. Jeśli nie chcesz zmieniać modułów, pomiń sekcję „modules”.");
-  if (has("lessons") && pkg.lessons != null && !arr(pkg.lessons).length) err("lessons", "Pusta lista lekcji. Jeśli nie chcesz zmieniać lekcji, pomiń sekcję „lessons”.");
+  if (has("modules") && !arr(pkg.modules).length) err("modules", "Pusta lista modułów. Jeśli nie chcesz zmieniać modułów, pomiń sekcję „modules”.");
+  if (has("lessons") && !arr(pkg.lessons).length) err("lessons", "Pusta lista lekcji. Jeśli nie chcesz zmieniać lekcji, pomiń sekcję „lessons”.");
   if (modules && !lessons) warn("modules", "Moduły bez lekcji: zmieni się tylko opis modułów w kursie. Nowe tytuły modułów trafią do lekcji przy imporcie z sekcją „lessons”.");
 
   const materials = has("materials") ? arr(pkg.materials).slice(0, MAX.materials).map((m: any, i: number) => {
