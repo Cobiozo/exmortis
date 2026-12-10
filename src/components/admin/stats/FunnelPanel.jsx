@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import FunnelRows from "./FunnelRows";
 import TrafficPanel from "./TrafficPanel";
 import PlaysPanel from "./PlaysPanel";
+import ListyPanel from "./ListyPanel";
 import { testCounts, sumDays } from "@/lib/testCount";
 
 const RANGES = [7, 30, 90];
@@ -94,6 +95,8 @@ export default function FunnelPanel() {
       <TrafficPanel range={range} />
 
       <PlaysPanel range={range} />
+
+      <ListyPanel range={range} />
 
       <FunnelRows rows={rows} />
 
