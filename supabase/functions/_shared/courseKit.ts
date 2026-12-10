@@ -261,14 +261,18 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string) {
       const oldVideos = old ? lessonVideos(old) : [];
       const videos = l.videos.map((v: any) => {
         const prev: any = oldVideos.find((o: any) => o.key === v.key) || {};
-        // Plik wgrany wcześniej zostaje; adres z pakietu (url) ma pierwszeństwo, gdy jest podany.
-        const keepUri = !v.url && prev.uri && (!v.file || prev.name === v.file || prev.file === v.file);
-        const out = {
-          key: v.key, title: v.title, file: v.file || prev.file || "",
-          uri: v.url ? "" : (keepUri ? prev.uri : ""), url: v.url || (keepUri ? "" : (v.file ? "" : prev.url || "")),
-          name: keepUri ? prev.name || "" : (v.url ? v.url.split("/").pop() : ""),
-          duration_s: (keepUri || (prev.url && prev.url === v.url)) ? Number(prev.duration_s) || 0 : 0,
-        };
+        // Adres z pakietu (url) ma pierwszeństwo. Bez adresu zostaje nagranie przypisane wcześniej
+        // (wgrany plik albo adres), o ile pakiet nie wskazuje innego pliku.
+        let out: any;
+        if (v.url) {
+          out = { key: v.key, title: v.title, file: v.file || "", uri: "", url: v.url, name: decodeURIComponent(v.url.split("?")[0].split("/").pop() || ""),
+            duration_s: prev.url === v.url ? Number(prev.duration_s) || 0 : 0 };
+        } else {
+          const keep = (prev.uri || prev.url) && (!v.file || prev.file === v.file || prev.name === v.file);
+          out = keep
+            ? { key: v.key, title: v.title, file: v.file || prev.file || "", uri: prev.uri || "", url: prev.url || "", name: prev.name || "", duration_s: Number(prev.duration_s) || 0 }
+            : { key: v.key, title: v.title, file: v.file || "", uri: "", url: "", name: "", duration_s: 0 };
+        }
         if (!out.uri && !out.url) missingVideos.push(`${l.key} / ${v.key}${v.file ? ` (${v.file})` : ""}`);
         return out;
       });
