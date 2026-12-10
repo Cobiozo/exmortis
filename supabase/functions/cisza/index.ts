@@ -264,7 +264,7 @@ const handler = async function (req) {
       const czesci = Object.keys(M_SLUG).map((c) => {
         const r = rows.find((x) => x.czesc === c);
         const z = r?.dane || (() => { const t = teksty.find((x) => x.slug === M_SLUG[c]); return t ? mParse(c, t.tekst || "") : mClean(c, {}); })();
-        return { czesc, slug: M_SLUG[c], dane: z, szkic: r?.szkic || null, nowa: !r?.dane, opublikowano_at: r?.opublikowano_at || null, updated_at: r?.updated_at || null, zmienil: r?.zmienil || null };
+        return { czesc: c, slug: M_SLUG[c], dane: z, szkic: r?.szkic || null, nowa: !r?.dane, opublikowano_at: r?.opublikowano_at || null, updated_at: r?.updated_at || null, zmienil: r?.zmienil || null };
       });
       return Response.json({ czesci, ustawienia: mUst(await getSetting(base44, M_SETTING).catch(() => null)) });
     }
