@@ -1,5 +1,6 @@
 import React from "react";
-import { ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ChevronDown, Headphones } from "lucide-react";
 
 // Wspólne elementy stron MISERICORDIA i ROSARIUM (9.12.2026).
 
@@ -53,4 +54,23 @@ export function Schemat({ duzy = "duży paciorek", maly = "mały paciorek" }) {
       </figcaption>
     </figure>
   );
+}
+
+// Wejście do modlitwy (10.12.2026): dwa sposoby — „Z rozważaniami” i „Paciorek po paciorku”.
+// Kolejność według ustawienia w panelu (domyślnie z rozważaniami). base = adres modlitwy z ?czesc=… albo bez.
+export const nagrania = (m) => !!m && (!!m.audio.calosc || !!m.audio.wprowadzenie || m.tajemnice.some((t) => t.audio_rozwazanie || t.audio_dziesiatka));
+export function WejscieModlitwy({ base, m, big }) {
+  const sep = base.includes("?") ? "&" : "?";
+  const size = big ? "!min-h-12 !px-5 text-[15px]" : "!min-h-11 !px-4 text-[14px]";
+  const roz = (
+    <Link key="r" to={`${base}${sep}tryb=rozwazania`} className={`${big ? "btn-relic" : "btn-ghost"} inline-flex items-center gap-2 ${size}`}>
+      {nagrania(m) ? <Headphones className="h-4 w-4" aria-hidden="true" /> : null}Módl się z rozważaniami <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </Link>
+  );
+  const pac = (
+    <Link key="p" to={`${base}${sep}tryb=paciorki`} className={big ? `btn-ghost inline-flex items-center gap-2 ${size}` : "inline-flex min-h-11 items-center px-2 text-[14px] text-exm-muted hover:text-exm-gold"}>
+      Paciorek po paciorku
+    </Link>
+  );
+  return m?.ust?.tryb === "paciorki" ? <>{pac}{roz}</> : <>{roz}{pac}</>;
 }

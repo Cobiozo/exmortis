@@ -1,21 +1,22 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, Headphones } from "lucide-react";
-import { useCisza, mmss, treschPath } from "@/components/exmortis/cisza2/ciszaData";
+import { BookOpen } from "lucide-react";
+import { useCisza, treschPath } from "@/components/exmortis/cisza2/ciszaData";
+import { modlitwa } from "@/components/exmortis/cisza2/modlitwyDane";
 import { Back, CiszaPage } from "@/components/exmortis/cisza2/ui";
-import { F, KORONKA_SLUG } from "@/components/exmortis/cisza2/modlitwy";
-import { Instrukcja, Krok, Schemat } from "@/components/exmortis/cisza2/modlitwyUi";
+import { F } from "@/components/exmortis/cisza2/modlitwy";
+import { Instrukcja, Krok, Schemat, WejscieModlitwy } from "@/components/exmortis/cisza2/modlitwyUi";
 import { OBRAZ_JM } from "@/components/exmortis/cisza2/obrazy";
 import { usePageMeta } from "@/lib/usePageMeta";
 
 // /cisza/coram-deo/koronka — MISERICORDIA (9.12.2026). Najważniejsze działanie bez przewijania na telefonie:
-// „Módl się” (prowadzona, paciorek po paciorku); gdy w panelu jest nagranie — „Módl się z nagraniem · m:ss” jako pierwsze.
+// „Módl się z rozważaniami” albo „Paciorek po paciorku” (10.12.2026; kolejność według ustawienia w panelu).
 // Instrukcja domyślnie zwinięta. Formuły bez zmian (pakiet CORAM DEO v1.2, zgodne z faustyna.pl).
 export default function Koronka() {
   const { data } = useCisza();
   usePageMeta({ canonical: "/cisza/coram-deo/koronka" });
-  const row = data?.tresci?.find((t) => t.slug === KORONKA_SLUG);
-  const audio = row?.audio_url;
+  const m = modlitwa(data, "koronka");
+  const row = m?.tresc || null;
   const go = "/cisza/coram-deo/koronka/modlitwa";
 
   return (
@@ -33,16 +34,9 @@ export default function Koronka() {
             Modlitwa, w której powierzamy Bogu Ojcu siebie i cały świat przez mękę Jezusa Chrystusa. Uczy ufności w Boże miłosierdzie i czynienia miłosierdzia wobec bliźnich.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            {audio ? (
-              <>
-                <Link to={`${go}?nagranie=1`} className="btn-relic inline-flex !min-h-12 items-center gap-2 !px-5 text-[15px]"><Headphones className="h-4 w-4" aria-hidden="true" /> Módl się z nagraniem{row.dlugosc_s ? ` · ${mmss(row.dlugosc_s)}` : ""}</Link>
-                <Link to={go} className="btn-ghost inline-flex !min-h-12 items-center gap-2 !px-5 text-[15px]">Odmawiaj samodzielnie</Link>
-              </>
-            ) : (
-              <Link to={go} className="btn-relic inline-flex !min-h-12 items-center gap-2 !px-6 text-[15px]">Módl się <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-            )}
+            {m ? <WejscieModlitwy base={go} m={m} big /> : <span className="text-[14px] text-exm-muted">{data ? "Wkrótce" : "Wczytywanie…"}</span>}
           </div>
-          <p className="mt-3 text-[13.5px] text-exm-muted">Pięć dziesiątek, paciorek po paciorku — w swoim tempie.</p>
+          <p className="mt-3 text-[13.5px] text-exm-muted">Pięć dziesiątek w swoim tempie: z rozważaniem przy każdej dziesiątce albo paciorek po paciorku.</p>
         </div>
       </section>
 

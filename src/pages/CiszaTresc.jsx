@@ -57,7 +57,7 @@ export default function CiszaTresc() {
             {t.audio_url && <PlayButton t={t} />}
             {(/^rozaniec-tajemnice-/.test(t.slug) || t.slug === "koronka-do-milosierdzia-bozego") && (
               <Link to={t.slug.startsWith("rozaniec") ? `/cisza/coram-deo/rozaniec/modlitwa?czesc=${t.slug.replace("rozaniec-tajemnice-", "")}` : "/cisza/coram-deo/koronka/modlitwa"}
-                className="btn-relic inline-flex !min-h-11 items-center !px-5 !py-2 text-[14px]">Módl się paciorek po paciorku</Link>
+                className="btn-relic inline-flex !min-h-11 items-center !px-5 !py-2 text-[14px]">Módl się z tą modlitwą</Link>
             )}
             {t.tekst && (
               <Tekst text={t.tekst} />
