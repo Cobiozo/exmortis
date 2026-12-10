@@ -146,6 +146,7 @@ const AuthenticatedApp = () => {
           <Route element={<Layout />}>
             <Route path="/konto" element={<Account />} />
             <Route path="/konto/kurs/:accessId" element={<CoursePlayer />} />
+            <Route path="/konto/kurs/podglad/:productId" element={<CoursePlayer />} />
             <Route path="/konto/czytaj/:accessId" element={<Czytnik />} />
             <Route path="/konto/rozdroza/*" element={<Rozdroza />} />
           </Route>
