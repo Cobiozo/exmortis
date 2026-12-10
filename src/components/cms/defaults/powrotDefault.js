@@ -20,11 +20,11 @@ export const POWROT_BLOCKS = [
     // Parametry programu pokazuje siatka faktów (fakty: true) — bez powtórzenia ich w zdaniu pod nagłówkiem.
     fakty: true,
     // 10.12.2026 (pierwsza wizyta): obok zgłoszenia — zapis na najbliższe spotkanie i nagranie minionego Wieczoru powrotu.
-    // Nagranie jest bezpłatne, ale wymaga darmowego konta — mówi o tym dopisek pod przyciskami.
+    // Nagranie jest bezpłatne, ale wymaga darmowego konta — mówi o tym podpis pod tym przyciskiem.
     przyciski: [ZGLOS,
       { etykieta: "Zapisz się na najbliższy Wieczór powrotu", link: "/spotkania?src=powrot-hero", styl: "obrys", strzalka: false },
-      { etykieta: "Zobacz, jak prowadzę Wieczór powrotu", link: "/glos/wideo/wieczor-powrotu-1-tesknisz-za-dawnym-zyciem-czy-naprawde-chcesz-do-niego-wrocic?src=powrot-hero", styl: "obrys", strzalka: false }],
-    dopisek: "Bezpłatne nagranie dostępne po zalogowaniu",
+      { etykieta: "Zobacz, jak prowadzę Wieczór powrotu", link: "/glos/wideo/wieczor-powrotu-1-tesknisz-za-dawnym-zyciem-czy-naprawde-chcesz-do-niego-wrocic?src=powrot-hero", styl: "obrys", strzalka: false,
+        podpis: "Bezpłatne nagranie dostępne po zalogowaniu" }],
     tlo: HERO, tlo_mobile: HERO_M, przyciemnienie: 62 }),
 
   // 2. Otwarcie — wąska kolumna.
