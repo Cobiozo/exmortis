@@ -1,3 +1,4 @@
+import { wipeOnLogout as wipeWorkbooksOnLogout } from "@/components/account/kurs/workbookStore";
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { AUTH_BACKEND } from '@/api/exmAdapter';

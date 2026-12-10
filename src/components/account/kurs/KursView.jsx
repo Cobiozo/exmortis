@@ -147,7 +147,7 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
   return (
     <div className="pt-28 pb-24 px-5 md:px-10 mx-auto max-w-[1300px]">
       {data.preview && <p className="mb-6 border border-[#C9A24A]/60 px-4 py-3 text-[13px] text-foreground/80" role="status">Podgląd administratora: widzisz kurs jak uczestnik (także szkic). Postęp nie jest zapisywany.</p>}
-      <Link to={data.preview ? "/admin/produkty" : "/konto"} className="inline-flex items-center gap-2 technical text-[10px] text-foreground/55 hover:gold-text min-h-11"><ArrowLeft className="h-4 w-4" /> {data.preview ? "PANEL" : "MOJE PRODUKTY"}</Link>
+      <Link to={data.preview ? "/admin/skarbiec" : "/konto"} className="inline-flex items-center gap-2 technical text-[10px] text-foreground/55 hover:gold-text min-h-11"><ArrowLeft className="h-4 w-4" /> {data.preview ? "PANEL" : "MOJE PRODUKTY"}</Link>
       <h1 className="shop-heading text-3xl md:text-4xl text-[#F5EFE1] mt-4">{data.spec.course?.title || data.name}</h1>
       {data.spec.course?.subtitle && <p className="mt-2 text-foreground/65 text-[16px]">{data.spec.course.subtitle}</p>}
       <div className="mt-4 max-w-md">
