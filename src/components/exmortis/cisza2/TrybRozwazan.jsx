@@ -2,13 +2,15 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, Settings2, Square } from "lucide-react";
 import { F } from "./modlitwy";
-import { listaOdtwarzania, moznaCalosc } from "./modlitwyDane";
-import { mmss } from "./ciszaData";
+import { RZYM, listaOdtwarzania, moznaCalosc } from "./modlitwyDane";
+import { dzisIndex, mmss } from "./ciszaData";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 
 // Tryb „Z rozważaniami” (10.12.2026): jeden ekran na tajemnicę — obraz, rozważanie i zwięzły blok modlitwy
 // („Ojcze nasz · 10 × Zdrowaś Maryjo · Chwała Ojcu · O mój Jezu”); pełny tekst każdej modlitwy po dotknięciu.
-// Ekrany: 0 wstęp, 1–5 tajemnice (dziesiątki Koronki), 6 zakończenie, 7 „Amen.”. Przechodzenie wyłącznie ręczne;
+// Ekrany: 0 wstęp, 1–5 tajemnice (dziesiątki Koronki), 6 zakończenie, 7 „Amen.”.
+// Koronka: dziesiątek nie przerywamy rozważaniami ani intencjami (wskazanie Zgromadzenia Sióstr MBM, faustyna.pl) —
+// na ekranie 0 osoba wybiera jedno z pięciu rozważań albo wszystkie, a potem odmawia Koronkę w niezmienionej formie. Przechodzenie wyłącznie ręczne;
 // jedynie „Odtwarzaj całość” (świadomy wybór) przewija ekrany razem z nagraniem. Dźwięk gra w tym oknie (własny element audio),
 // wspólny odtwarzacz zostaje zatrzymany, żeby nic nie grało równocześnie. Miejsce przerwania pamiętane tylko w przeglądarce.
 const ls = {
@@ -73,6 +75,10 @@ export default function TrybRozwazan({ typ, czesc, m, back, backLabel, od, onTry
   const [dodatki, setDodatki] = useState(() => ls.get("exm_modl_dodatki", m.ust.fatimska));
   const [obrazy, setObrazy] = useState(() => ls.get("exm_modl_obrazy", true));
   const [menu, setMenu] = useState(false);
+  const rozw = kor ? m.tajemnice.map((x, i) => (x.rozwazanie ? i : -1)).filter((i) => i >= 0) : [];
+  const [wybor, setWybor] = useState(() => { const z = ls.get("exm_kor_wybor", null); if (z === "all") return "all"; return rozw.length ? (rozw.includes(z) ? z : rozw[dzisIndex(rozw.length)]) : null; });
+  const wybrane = !kor ? [] : wybor === "all" ? rozw : wybor != null ? [wybor] : [];
+  const wybierz = (v) => { setWybor(v); ls.set("exm_kor_wybor", v); };
   const [gra, setGra] = useState(null); // { klucz, playing, t, d, rodzaj }
   const [czeka, setCzeka] = useState(false);
   const [blad, setBlad] = useState("");
@@ -133,7 +139,7 @@ export default function TrybRozwazan({ typ, czesc, m, back, backLabel, od, onTry
   };
   const calosc = () => {
     const start = ekran >= 7 ? 0 : ekran;
-    lista.current = { items: listaOdtwarzania(m).filter((x) => x.ekran >= start), i: -1 };
+    lista.current = { items: listaOdtwarzania(m, wybrane).filter((x) => x.ekran >= start), i: -1 };
     setResume(null);
     H.current.nastepny();
   };
@@ -167,7 +173,9 @@ export default function TrybRozwazan({ typ, czesc, m, back, backLabel, od, onTry
   const setS = (v) => { setSize(v); ls.set("exm_modl_rozmiar", v); };
   const btn = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-[14px] text-exm-muted hover:text-exm-ivory";
   const t = ekran >= 1 && ekran <= 5 ? m.tajemnice[ekran - 1] : null;
-  const obraz = !obrazy || ekran === 7 ? null : t ? { src: t.obraz, alt: t.obraz_alt, pos: `${t.fokus?.x ?? 50}% ${t.fokus?.y ?? 50}%`, fit: "cover" }
+  const jedno = kor && ekran === 0 && wybrane.length === 1 ? m.tajemnice[wybrane[0]] : null;
+  const fot = (x) => ({ src: x.obraz, alt: x.obraz_alt, pos: `${x.fokus?.x ?? 50}% ${x.fokus?.y ?? 50}%`, fit: "cover" });
+  const obraz = !obrazy || ekran === 7 ? null : t && !kor ? fot(t) : jedno?.obraz ? fot(jedno)
     : { src: m.obraz, alt: m.obraz_alt, pos: "50% 30%", fit: kor ? "contain" : "cover" };
   const co = kor ? "Dziesiątka" : "Tajemnica";
   const etyk = ekran === 0 ? "Rozpoczęcie" : ekran === 6 ? "Zakończenie" : ekran === 7 ? "Koniec modlitwy" : `${co} ${ekran} z 5`;
@@ -253,21 +261,43 @@ export default function TrybRozwazan({ typ, czesc, m, back, backLabel, od, onTry
                   <AudioBtn label="Posłuchaj wprowadzenia" a={m.audio.wprowadzenie} aktywny={gra?.klucz === "wpr"} gra={gra} onClick={() => graj(m.audio.wprowadzenie, "wpr")} />
                 </div>
                 {m.wprowadzenie && <p className={`mt-6 whitespace-pre-line font-exm-serif leading-relaxed text-[#efe7d6] ${SIZES[size]}`}>{m.wprowadzenie}</p>}
+                {kor && rozw.length > 0 && (
+                  <section aria-labelledby="kor-rozw" className="mt-8">
+                    <h3 id="kor-rozw" className="text-[12px] font-semibold uppercase tracking-[0.12em] text-exm-gold">Rozważanie przed Koronką</h3>
+                    <p className="mt-2 text-[14px] leading-relaxed text-exm-muted">Dziesiątek Koronki nie przerywa się rozważaniami. Wybierz jedno z rozważań albo wszystkie, a potem odmów Koronkę.</p>
+                    <div role="radiogroup" aria-label="Wybór rozważania" className="mt-3 flex flex-wrap gap-2">
+                      {rozw.map((i) => (
+                        <button key={i} type="button" role="radio" aria-checked={wybor === i} onClick={() => wybierz(i)} title={m.tajemnice[i].temat}
+                          className={`min-h-11 min-w-11 rounded-full border px-3 text-[14px] ${wybor === i ? "border-exm-gold bg-exm-gold/15 text-exm-ivory" : "border-exm-line-strong text-exm-muted hover:text-exm-ivory"}`}>{RZYM[i]}</button>
+                      ))}
+                      <button type="button" role="radio" aria-checked={wybor === "all"} onClick={() => wybierz("all")}
+                        className={`min-h-11 rounded-full border px-4 text-[14px] ${wybor === "all" ? "border-exm-gold bg-exm-gold/15 text-exm-ivory" : "border-exm-line-strong text-exm-muted hover:text-exm-ivory"}`}>Wszystkie</button>
+                    </div>
+                    {wybrane.map((i) => { const x = m.tajemnice[i]; return (
+                      <article key={i} className="mt-6">
+                        <h4 className="font-exm-serif text-[22px] leading-snug text-exm-ivory sm:text-[26px]">{RZYM[i]}. {x.temat}</h4>
+                        <div className="mt-3"><AudioBtn label="Posłuchaj rozważania" a={x.audio_rozwazanie} aktywny={gra?.klucz === `r${x.nr}`} gra={gra} onClick={() => graj(x.audio_rozwazanie, `r${x.nr}`)} /></div>
+                        <p className={`mt-3 whitespace-pre-line font-exm-serif leading-relaxed text-[#efe7d6] ${SIZES[size]}`}>{x.rozwazanie}</p>
+                        {x.siglum && <p className="mt-2 text-[13px] italic text-exm-muted">{x.siglum}</p>}
+                      </article>
+                    ); })}
+                  </section>
+                )}
                 <BlokModlitwy key="s" tytul="Modlitwy na początek" items={modlitwyStart} />
               </div>
             )}
 
             {t && (
               <div className="mt-3">
-                <h2 className="font-exm-serif text-[28px] leading-tight text-exm-ivory sm:text-[34px]">{kor ? t.temat || `Dziesiątka ${t.nr}` : t.tytul}</h2>
-                {t.siglum && <p className="mt-2 text-[14px] italic text-exm-muted">{t.siglum}</p>}
+                <h2 className="font-exm-serif text-[28px] leading-tight text-exm-ivory sm:text-[34px]">{kor ? `Dziesiątka ${t.nr}` : t.tytul}</h2>
+                {!kor && t.siglum && <p className="mt-2 text-[14px] italic text-exm-muted">{t.siglum}</p>}
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <AudioBtn label="Posłuchaj rozważania" a={t.audio_rozwazanie} aktywny={gra?.klucz === `r${t.nr}`} gra={gra} onClick={() => graj(t.audio_rozwazanie, `r${t.nr}`)} />
+                  {!kor && <AudioBtn label="Posłuchaj rozważania" a={t.audio_rozwazanie} aktywny={gra?.klucz === `r${t.nr}`} gra={gra} onClick={() => graj(t.audio_rozwazanie, `r${t.nr}`)} />}
                   <AudioBtn label="Módl się z nagraniem dziesiątki" a={t.audio_dziesiatka} aktywny={gra?.klucz === `d${t.nr}`} gra={gra} onClick={() => graj(t.audio_dziesiatka, `d${t.nr}`)} />
                 </div>
-                {t.rozwazanie && <p className={`mt-5 whitespace-pre-line font-exm-serif leading-relaxed text-[#efe7d6] ${SIZES[size]}`}>{t.rozwazanie}</p>}
-                {t.intencja && <p className="mt-4 font-exm-serif text-[17px] italic text-exm-ivory">{t.intencja}</p>}
-                {t.rozwazanie && <p className="mt-5 text-[14px] text-exm-muted">Zatrzymaj się chwilę w ciszy.</p>}
+                {!kor && t.rozwazanie && <p className={`mt-5 whitespace-pre-line font-exm-serif leading-relaxed text-[#efe7d6] ${SIZES[size]}`}>{t.rozwazanie}</p>}
+                {!kor && t.intencja && <p className="mt-4 font-exm-serif text-[17px] italic text-exm-ivory">{t.intencja}</p>}
+                {!kor && t.rozwazanie && <p className="mt-5 text-[14px] text-exm-muted">Zatrzymaj się chwilę w ciszy.</p>}
                 <BlokModlitwy key={`d${t.nr}`} tytul={kor ? "Dziesiątka" : "Dziesiątka różańca"} items={modlitwyDz} />
               </div>
             )}

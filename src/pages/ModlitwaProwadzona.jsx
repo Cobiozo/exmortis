@@ -89,7 +89,7 @@ function TrybPaciorki({ typ, onTryb }) {
   const oprawy = useMemo(() => {
     // „Obraz tajemnicy” zmienia się z dziesiątką; na wprowadzeniu i zakończeniu pokazuje obraz główny.
     const own = typ === "koronka"
-      ? [{ id: "taj", nazwa: "Obraz dziesiątki", obraz: OBRAZ_JM, fit: "contain", taj: true }, { id: "jm", nazwa: "Jezus Miłosierny", obraz: OBRAZ_JM, fit: "contain" }]
+      ? [{ id: "jm", nazwa: "Jezus Miłosierny", obraz: OBRAZ_JM, fit: "contain" }]
       : [{ id: "taj", nazwa: "Obraz tajemnicy", obraz: OBRAZ_ROZANIEC, fit: "cover", taj: true }, { id: "roz", nazwa: "Różaniec", obraz: OBRAZ_ROZANIEC, fit: "cover" }];
     const rest = (data?.oprawy || []).map((o) => ({ id: o.id, nazwa: o.nazwa, obraz: o.obraz, fit: "cover" }));
     return [...own, ...rest, { id: "brak", nazwa: "Bez obrazu", obraz: "" }];
