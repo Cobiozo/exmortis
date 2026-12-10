@@ -5,10 +5,13 @@ import { base44 } from "@/api/base44Client";
 import { EXCLUDED_SLUGS } from "@/components/exmortis/shop/cardBits";
 import WhatsAppChannelLink from "@/components/exmortis/WhatsAppChannelLink";
 import { useAuth } from "@/lib/AuthContext";
+import Polecany from "@/components/exmortis/home/Polecany";
 
 // „Zacznij bezpłatnie” (audyt 17.11.2026, X-39): jedno wejście do wszystkiego, co na exmortis.pl jest bezpłatne.
 // Nic tu nie zmienia dostępu do materiałów — strona tylko zbiera istniejące drogi w jednym miejscu.
 // Bezpłatne PDF-y czytane na żywo ze Skarbca (produkty „bezpłatne” i dostępne), reszta to stałe odnośniki.
+// 10.12.2026 (pierwsza wizyta): na górze ten sam polecany materiał co na stronie głównej (ustawienie modułu „Polecany
+// materiał” z opublikowanej strony głównej), niżej trzy wejścia według intencji, potem reszta jak dotąd.
 const ROZDROZA = "/konto/rozdroza/biblioteka";
 
 function Item({ to, title, text, meta, cta }) {
@@ -35,6 +38,12 @@ function Group({ label, title, children }) {
 export default function Zacznij() {
   const { user } = useAuth();
   const [pdfs, setPdfs] = useState([]);
+  const [polecany, setPolecany] = useState(undefined);
+  useEffect(() => {
+    base44.entities.PublishedPage.filter({ slug: "home" }, { limit: 1 })
+      .then((p) => setPolecany((p.items?.[0]?.bloki || []).find((b) => b.widoczny !== false && b.dane?.modul === "polecany")?.dane || {}))
+      .catch(() => setPolecany({}));
+  }, []);
   useEffect(() => {
     base44.functions.invoke("shopProducts", {})
       .then((r) => setPdfs((r.data.products || []).filter((p) => p.is_free && p.status !== "wkrótce" && p.status !== "ukryty" && !EXCLUDED_SLUGS.includes(p.slug))))
@@ -55,11 +64,15 @@ export default function Zacznij() {
           </p>
         </header>
 
-        <Group label="01 · KILKA MINUT" title="Na początek">
-          <Item to="/test?src=zacznij" meta="KILKA MINUT" title="Która śmierć jest Twoja?"
-            text="Piętnaście stwierdzeń, które oceniasz tylko dla siebie. Pomagają nazwać, przez co przechodzisz, i podpowiadają pierwszy krok." cta="Zrób test" />
-          <Item to="/cisza/chwila?src=zacznij" meta="TYLE, ILE CHCESZ" title="Chwila ciszy"
+        {polecany !== undefined && <div className="-mx-5 md:-mx-10"><Polecany d={{ etykieta: "POLECAM NA POCZĄTEK", ...polecany }} zrodloStrony="zacznij" /></div>}
+
+        <Group label="01 · OD CZEGO ZACZĄĆ" title="Czego teraz potrzebujesz?">
+          <Item to="/cisza/chwila?src=zacznij" meta="CHCĘ SIĘ ZATRZYMAĆ" title="Chwila ciszy"
             text="Minutnik ciszy w przeglądarce. Wybierasz czas, siadasz i po prostu jesteś. Bez rozpraszaczy." cta="Wejdź w ciszę" />
+          <Item to="/test?src=zacznij" meta="CHCĘ NAZWAĆ TO, PRZEZ CO PRZECHODZĘ" title="Zrób krótką autorefleksję"
+            text="Piętnaście stwierdzeń, które oceniasz tylko dla siebie. To nie diagnoza — pomagają nazwać, przez co przechodzisz, i podpowiadają pierwszy krok." cta="Zacznij autorefleksję" />
+          <Item to="/spotkania?src=zacznij-sposob" meta="CHCĘ POZNAĆ TWÓJ SPOSÓB PRACY" title="Najbliższe otwarte spotkanie"
+            text="Bezpłatne spotkanie online, na którym zobaczysz, jak rozmawiam o powrocie. Możesz mówić albo po prostu słuchać, kamera nieobowiązkowa." cta="Zobacz najbliższy termin" />
         </Group>
 
         <Group label="02 · DO CZYTANIA I SŁUCHANIA" title="Na kolejne dni">
@@ -75,8 +88,6 @@ export default function Zacznij() {
         </Group>
 
         <Group label="03 · Z INNYMI" title="Kiedy chcesz wyjść z tym do ludzi">
-          <Item to="/spotkania?src=zacznij" meta="ONLINE · KAMERA NIEOBOWIĄZKOWA" title="Otwarte spotkania"
-            text="Spotkania na żywo o powrocie po kryzysie. Możesz mówić albo po prostu słuchać." cta="Zobacz terminy" />
           <div className="flex flex-col justify-between border hairline bg-[#070708] p-6 md:p-8">
             <div>
               <p className="technical text-[10px] text-foreground/55 mb-3">WhatsApp</p>
