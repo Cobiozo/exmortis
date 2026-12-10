@@ -4,6 +4,8 @@ import { ArrowRight, Hourglass, Pause, Play } from "lucide-react";
 import { loadPublished } from "@/components/exmortis/podcast/podcastUtils";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import { track } from "@/lib/track";
+import Section from "@/components/exmortis/ui/Section";
+import Container from "@/components/exmortis/ui/Container";
 
 // Polecany materiał (10.12.2026, pierwsza wizyta): jedna rzecz, którą można zrobić od razu, bez konta.
 // Wybór w panelu (Treści stron → moduł „Polecany materiał”): najnowszy odcinek podcastu (domyślnie), wskazany odcinek
@@ -13,11 +15,12 @@ import { track } from "@/lib/track";
 const firstSentence = (t) => { const x = String(t || "").replace(/\s+/g, " ").trim(); const m = x.match(/^.{20,220}?[.!?…](?=\s|$)/); return m ? m[0] : x.slice(0, 200); };
 const mins = (s) => (s > 0 ? `${Math.max(1, Math.round(s / 60))} min` : "");
 // Po pierwszym „Posłuchaj teraz” pojawia się belka odtwarzacza (wysokość w --exm-player-h). Gdy karta stała tuż przy dolnej
-// krawędzi ekranu, belka zasłaniałaby jej przyciski — wtedy strona przesuwa się o brakujące piksele. Odtwarzacz bez zmian.
+// krawędzi ekranu, belka zasłaniałaby jej przyciski — wtedy strona przesuwa się o brakujące piksele (z zapasem na przycisk
+// „Nagła pomoc”, który unosi się nad belką). Odtwarzacz bez zmian.
 const keepAbovePlayer = (el) => setTimeout(() => {
   if (!el) return;
   const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--exm-player-h")) || 0;
-  const gap = el.getBoundingClientRect().bottom - (window.innerHeight - bar - 16);
+  const gap = el.getBoundingClientRect().bottom - (window.innerHeight - bar - 64);
   if (bar > 0 && gap > 0) window.scrollBy({ top: gap, behavior: "smooth" });
 }, 450);
 let epsCache = null;
@@ -46,8 +49,10 @@ export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
   const src = `${zrodloStrony}-polecany`;
   const eyebrow = d.etykieta || label || "NA POCZĄTEK";
 
-  // Odstępy i tło daje sekcja strony (edytor) albo strona /zacznij — moduł rysuje samą kartę.
-  if (ep === undefined) return <div aria-hidden="true" className="h-40" />;
+  // Na stronie głównej moduł (blok bez własnej sekcji w edytorze) rysuje sekcję i szerokość treści jak inne moduły;
+  // na /zacznij kartę obejmuje już kontener strony.
+  const wrap = (node) => (zrodloStrony === "home" ? <Section className="!pt-2 md:!pt-4"><Container>{node}</Container></Section> : node);
+  if (ep === undefined) return wrap(<div aria-hidden="true" className="h-40" />);
 
   const current = !!(ep && player?.ep?.id === ep.id);
   const playing = current && player?.playing;
@@ -67,7 +72,7 @@ export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
       </Link>
     </p>
   );
-  return (
+  return wrap(
     <div ref={box}>
       {ep ? (
         <div className={card}>
