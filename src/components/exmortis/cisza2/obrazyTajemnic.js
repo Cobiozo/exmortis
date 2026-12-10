@@ -19,6 +19,11 @@ export const OBRAZY_TAJEMNIC = {
   "chwalebne-3": "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/cbbe40b6d3d8cf5f8e190696658f3745_generated_image.png",
   "chwalebne-4": "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/82be860648ed68ac02975765ec590209_generated_image.png",
   "chwalebne-5": "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/6326e4db75378e64c038c8e3202d0e0e_generated_image.png",
+  "koronka-1": "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/12f5fa67a3ae2c9cd0c3ec394e392e1e_generated_image.png",
+  "koronka-2": "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/14119ad1ea79266552a545a608801da2_generated_image.png",
+  "koronka-3": "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/5af7b8e02bf32f32d1c13b67be36dcbf_generated_image.png",
+  "koronka-4": "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/243d6e89899da3640dcaf64ab1d626a9_generated_image.png",
+  "koronka-5": "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/527e500aa0ddf4377d24d44596e4ecb7_generated_image.png",
 };
 
 // Obrazy symboliczne wygenerowane w Base44 — bez wizerunków osób.
