@@ -8,7 +8,7 @@ import { signServerVideo } from "../_shared/videoSign.ts";
 import { publicButtons } from "../_shared/lessonButtons.ts";
 import {
   normalizePackage, planImport, applyAtomic, summarize, readSpec, readLessons, writeSpec, updateLessonData,
-  exportPackage, lessonVideos, legacyFields, sha, STATUSES,
+  exportPackage, lessonVideos, legacyFields, sha, STATUSES, linkCards,
 } from "../_shared/courseKit.ts";
 
 // Kursy online (10.12.2026): import pakietu JSON, nagrania zbiorczo, materiały, zeszyt uczestnika.
@@ -229,7 +229,8 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
 
     if (body.action === "outline") {
       if (!spec) return Response.json({ spec: null });
-      const lessons = (await readLessons(base44, pid)).filter(visible).sort((a, b) => (a.order || 0) - (b.order || 0));
+      const linked = linkCards(spec, (await readLessons(base44, pid)).filter(visible).sort((a, b) => (a.order || 0) - (b.order || 0)));
+      const lessons = linked.lessons;
       const prog = (preview ? [] : await sr.LessonProgress.filter({ user_email: email, product_id: pid }, "-updated_date", 300)) as any[];
       const byL = new Map(prog.map((p: any) => [p.lesson_id, p]));
       const last = prog[0]?.lesson_id || null;
@@ -238,7 +239,7 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
         spec: {
           status: spec.status, course: spec.course, modules: spec.modules || [],
           materials: (spec.materials || []).filter((m: any) => m.file_uri).map((m: any) => ({ key: m.key, title: m.title, description: m.description || "", version: m.version || "", size: m.size || 0, file_name: m.file_name || "" })),
-          workbook: spec.workbook ? { key: spec.workbook.key, version: spec.workbook.version, title: spec.workbook.title || "", cards: spec.workbook.cards.map((c: any) => ({ key: c.key, label: c.label, title: c.title, kind: c.kind, lessons: c.lessons || [] })) } : null,
+          workbook: linked.workbook ? { key: linked.workbook.key, version: linked.workbook.version, title: linked.workbook.title || "", cards: linked.workbook.cards.map((c: any) => ({ key: c.key, label: c.label, title: c.title, kind: c.kind, lessons: c.lessons || [] })) } : null,
         },
         lessons: lessons.map((l) => lessonOut(l, byL.get(l.id))),
       });
@@ -246,8 +247,9 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
 
     if (body.action === "workbook") {
       if (!spec?.workbook) return bad("Ten kurs nie ma zeszytu.", 404);
-      const lessons = (await readLessons(base44, pid)).filter(visible);
-      return Response.json({ workbook: spec.workbook, course: { title: spec.course?.title || access.product_name, version: spec.course?.contentVersion || "" },
+      const linked = linkCards(spec, (await readLessons(base44, pid)).filter(visible).sort((a, b) => (a.order || 0) - (b.order || 0)));
+      const lessons = linked.lessons;
+      return Response.json({ workbook: linked.workbook, course: { title: spec.course?.title || access.product_name, version: spec.course?.contentVersion || "" },
         lessons: lessons.map((l) => ({ id: l.id, key: l.key, title: l.title, cards: l.cards || [] })) });
     }
 
