@@ -21,6 +21,8 @@ export const PAGES = {
   "/cisza/chwila": { t: "Chwila ciszy — minutnik | exmortis", d: "Kilka minut ciszy w przeglądarce: wybierz czas, usiądź, oddychaj. Bez rozpraszaczy, we własnym tempie." },
   "/cisza/coram-deo": { t: "Coram Deo — w obecności Boga | Cisza exmortis", d: "Chrześcijańska część Ciszy: liturgia dnia, pieśni AETERNUM w trybie skupienia, modlitwy i rozważania." },
   "/cisza/coram-deo/liturgia": { t: "Liturgia dnia — Coram Deo | exmortis", d: "Czytania, psalm i Ewangelia na dziś (źródło: Niedziela.pl)." },
+  "/cisza/coram-deo/rozaniec": { t: "Różaniec Święty — Coram Deo | exmortis", d: "Różaniec prowadzony paciorek po paciorku: część na dziś, rozważania tajemnic, instrukcja dla początkujących. Bezpłatnie, bez konta." },
+  "/cisza/coram-deo/koronka": { t: "Koronka do Miłosierdzia Bożego — Coram Deo | exmortis", d: "Koronka prowadzona paciorek po paciorku z obrazem Jezusa Miłosiernego i instrukcją, jak ją odmawiać. Bezpłatnie, bez konta." },
   "/cisza/medytacje": { t: "Medytacje prowadzone — Cisza | exmortis", d: "Nagrania prowadzone głosem — chwila uważności, do której możesz wracać." },
   "/cisza/dobre-slowo": { t: "Dobre słowo — Cisza | exmortis", d: "Krótkie słowa na dziś i na później." },
   "/7-wieczorow": { t: "7 wieczorów ciszy — exmortis", d: "Siedem wieczornych nagrań na czas świąt, od 25 grudnia. Na wieczory, które bywają najtrudniejsze." },

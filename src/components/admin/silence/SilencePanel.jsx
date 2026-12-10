@@ -11,10 +11,11 @@ import { useSearchParams } from "react-router-dom";
 import { ViewTabs } from "@/components/admin/ui/kit";
 import TresciTab from "./cisza2/TresciTab";
 import CoramTab from "./cisza2/CoramTab";
+import RozaniecTab from "./cisza2/modlitwy/RozaniecTab";
 
 // CISZA 2.0 (9.12.2026): trzy zakładki — Chwila ciszy (dotychczasowy minutnik), Treści (medytacje, dobre słowo,
-// modlitwy, rozważania, lectio), Coram Deo (liturgia, oprawy, refleksje AETERNUM). Zakładka w adresie (?tab=).
-const TABS = [["chwila", "Chwila ciszy"], ["tresci", "Treści"], ["coram", "Coram Deo"]];
+// modlitwy, rozważania, lectio), Coram Deo (liturgia, oprawy, refleksje AETERNUM), Różaniec i Koronka (10.12.2026). Zakładka w adresie (?tab=).
+const TABS = [["chwila", "Chwila ciszy"], ["tresci", "Treści"], ["coram", "Coram Deo"], ["rozaniec", "Różaniec i Koronka"]];
 export default function SilencePanel() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.some(([k]) => k === params.get("tab")) ? params.get("tab") : "chwila";
@@ -24,6 +25,7 @@ export default function SilencePanel() {
       {tab === "chwila" && <Minutnik />}
       {tab === "tresci" && <TresciTab />}
       {tab === "coram" && <CoramTab />}
+      {tab === "rozaniec" && <RozaniecTab />}
     </div>
   );
 }

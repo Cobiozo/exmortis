@@ -48,6 +48,9 @@ const CiszaTresc = lazyPage(() => import('@/pages/CiszaTresc'));
 const CoramDeo = lazyPage(() => import('@/pages/CoramDeo'));
 const CoramLiturgia = lazyPage(() => import('@/pages/CoramLiturgia'));
 const AeternumFocus = lazyPage(() => import('@/pages/AeternumFocus'));
+const ModlitwaProwadzona = lazyPage(() => import('@/pages/ModlitwaProwadzona'));
+const Rozaniec = lazyPage(() => import('@/pages/Rozaniec'));
+const Koronka = lazyPage(() => import('@/pages/Koronka'));
 const Karta = lazyPage(() => import('@/pages/Karta'));
 const Bilet = lazyPage(() => import('@/pages/Bilet'));
 const Skaner = lazyPage(() => import('@/pages/Skaner'));
@@ -150,6 +153,8 @@ const AuthenticatedApp = () => {
         {/* Minutnik (pełny ekran, bez nagłówka) i tryb skupienia AETERNUM — poza układem strony. */}
         <Route path="/cisza/chwila" element={<Cisza />} />
         <Route path="/cisza/coram-deo/aeternum/:slug" element={<AeternumFocus />} />
+        <Route path="/cisza/coram-deo/rozaniec/modlitwa" element={<ModlitwaProwadzona typ="rozaniec" />} />
+        <Route path="/cisza/coram-deo/koronka/modlitwa" element={<ModlitwaProwadzona typ="koronka" />} />
         <Route path="/karta" element={<Karta />} />
         <Route path="/bilet" element={<Bilet />} />
         <Route element={<Layout />}>
@@ -158,6 +163,8 @@ const AuthenticatedApp = () => {
           <Route path="/cisza/dobre-slowo" element={<CiszaLista typ="dobre_slowo" />} />
           <Route path="/cisza/t/:slug" element={<CiszaTresc />} />
           <Route path="/cisza/coram-deo" element={<CoramDeo />} />
+          <Route path="/cisza/coram-deo/rozaniec" element={<Rozaniec />} />
+          <Route path="/cisza/coram-deo/koronka" element={<Koronka />} />
           <Route path="/cisza/coram-deo/liturgia" element={<CoramLiturgia />} />
           <Route path="/" element={<HomeSwitch />} />
           <Route path="/o-mnie" element={<About />} />

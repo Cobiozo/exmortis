@@ -29,6 +29,122 @@ async function uniqueSlug(base44, want: string, id: string | null) {
 const TRESC_PUB = `t.status = 'opublikowane' AND (t.publikacja_od IS NULL OR t.publikacja_od <= now())`;
 const TRESC_COLS = `t.id, t.typ, t.przestrzen, t.kategoria, t.pora, t.rodzaj_tekstu, t.tytul, t.slug, t.opis, t.tekst, t.audio_url, t.dlugosc_s, t.zrodlo, t.zrodlo_url, t.kolejnosc`;
 
+// ===== MISERICORDIA i ROSARIUM (10.12.2026): ustrukturyzowane części modlitwy =====
+// dane = opublikowane, szkic = zmiany z panelu. Po publikacji tekst strony /cisza/t/<slug> jest składany z tych danych,
+// więc redakcja poprawia rozważanie w jednym miejscu. Formuł modlitw nie przechowujemy — są stałe (pakiet CORAM DEO v1.2).
+const M_SLUG: Record<string, string> = {
+  radosne: "rozaniec-tajemnice-radosne", swiatla: "rozaniec-tajemnice-swiatla", bolesne: "rozaniec-tajemnice-bolesne",
+  chwalebne: "rozaniec-tajemnice-chwalebne", koronka: "koronka-do-milosierdzia-bozego",
+};
+const M_SETTING = "cisza_modlitwy";
+const M_DEF = { tryb: "rozwazania", fatimska: true, dziesiatka: null, calosc_komplet: true };
+const ZNAK = "W imię Ojca i Syna, i Ducha Świętego. Amen.";
+const KORONKA_SRODEK = [
+  "Koronka\n" + ZNAK + "\nOjcze nasz, któryś jest w niebie, święć się imię Twoje, przyjdź królestwo Twoje, bądź wola Twoja jako w niebie, tak i na ziemi. Chleba naszego powszedniego daj nam dzisiaj i odpuść nam nasze winy, jako i my odpuszczamy naszym winowajcom. I nie wódź nas na pokuszenie, ale nas zbaw ode złego. Amen.",
+  "Zdrowaś Maryjo, łaski pełna, Pan z Tobą, błogosławionaś Ty między niewiastami i błogosławiony owoc żywota Twojego, Jezus. Święta Maryjo, Matko Boża, módl się za nami grzesznymi, teraz i w godzinę śmierci naszej. Amen.",
+  "Wierzę w Boga, Ojca wszechmogącego, Stworzyciela nieba i ziemi. I w Jezusa Chrystusa, Syna Jego jedynego, Pana naszego, który się począł z Ducha Świętego, narodził się z Maryi Panny, umęczon pod Ponckim Piłatem, ukrzyżowan, umarł i pogrzebion. Zstąpił do piekieł, trzeciego dnia zmartwychwstał. Wstąpił na niebiosa, siedzi po prawicy Boga Ojca wszechmogącego. Stamtąd przyjdzie sądzić żywych i umarłych. Wierzę w Ducha Świętego, święty Kościół powszechny, świętych obcowanie, grzechów odpuszczenie, ciała zmartwychwstanie, żywot wieczny. Amen.",
+  "Pięć dziesiątek. Na dużym paciorku:\nOjcze Przedwieczny, ofiaruję Ci Ciało i Krew, Duszę i Bóstwo najmilszego Syna Twojego, a Pana naszego Jezusa Chrystusa, na przebłaganie za grzechy nasze i całego świata.",
+  "Na każdym z dziesięciu małych paciorków:\nDla Jego bolesnej męki miej miłosierdzie dla nas i całego świata.",
+  "Na zakończenie trzy razy:\nŚwięty Boże, Święty Mocny, Święty Nieśmiertelny, zmiłuj się nad nami i nad całym światem.",
+].join("\n\n");
+
+class Bad extends Error {}
+const RZYM = ["I", "II", "III", "IV", "V"];
+const paras = (t: string) => String(t || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+const bezNaglowka = (p: string) => p.split("\n").slice(1).filter((l) => l.trim() !== ZNAK).join("\n").trim();
+
+// Pierwsze wypełnienie panelu z dotychczasowego tekstu (nic nie zapisuje).
+function mParse(czesc: string, tekst: string) {
+  const d = { wprowadzenie: "", przebieg: "", zakonczenie: "", tajemnice: [] as Record<string, string>[] };
+  let wDziesiatkach = czesc !== "koronka";
+  for (const p of paras(tekst)) {
+    const first = p.split("\n")[0].trim();
+    if (/^Wprowadzenie$/i.test(first)) d.wprowadzenie = bezNaglowka(p);
+    else if (/^Zakończenie$/i.test(first)) d.zakonczenie = bezNaglowka(p);
+    else if (/^Przebieg:/i.test(first)) d.przebieg = p;
+    else if (/^Rozważania (do dziesiątek|przed Koronką)/i.test(first)) wDziesiatkach = true;
+    else if (/^Koronka$/i.test(first)) wDziesiatkach = false;
+    else if (czesc === "koronka" && wDziesiatkach && /^(I|II|III|IV|V)\.\s/.test(first)) {
+      const l = p.split("\n");
+      const zrodla = l.length > 2 ? l[l.length - 1].trim() : "";
+      d.tajemnice.push({ temat: first.replace(/^[IV]+\.\s*/, ""), rozwazanie: l.slice(1, zrodla ? -1 : undefined).join("\n").trim(), siglum: zrodla });
+    }
+    else if (czesc !== "koronka" && /^\d\.\s/.test(first)) {
+      const l = p.split("\n");
+      d.tajemnice.push({ tytul: first.replace(/^\d\.\s*/, ""), siglum: (l[1] || "").trim(), rozwazanie: l.slice(2).join("\n").trim() });
+    }
+  }
+  return mClean(czesc, d);
+}
+
+function mAudio(o) {
+  const url = str(o?.url, 500);
+  if (!url) return null;
+  if (!okUrl(url)) throw new Bad("Nieprawidłowy adres nagrania.");
+  const s = Math.round(Number(o?.s) || 0);
+  return { url, s: s > 0 && s <= 14400 ? s : 0 };
+}
+function mObraz(v) {
+  const u = str(v, 500);
+  if (u && !okUrl(u)) throw new Bad("Nieprawidłowy adres obrazu.");
+  return u;
+}
+const pct = (v, def = 50) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : def; };
+
+function mClean(_czesc: string, d) {
+  d = d || {};
+  const a = d.audio || {};
+  const t = Array.isArray(d.tajemnice) ? d.tajemnice : [];
+  return {
+    wprowadzenie: str(d.wprowadzenie, 4000), przebieg: str(d.przebieg, 2000), zakonczenie: str(d.zakonczenie, 3000),
+    obraz: mObraz(d.obraz), obraz_alt: str(d.obraz_alt, 200),
+    audio: { wprowadzenie: mAudio(a.wprowadzenie), zakonczenie: mAudio(a.zakonczenie), dziesiatki: mAudio(a.dziesiatki), calosc: mAudio(a.calosc) },
+    tajemnice: [0, 1, 2, 3, 4].map((i) => {
+      const x = t[i] || {};
+      return {
+        tytul: str(x.tytul, 200), siglum: str(x.siglum, 120), temat: str(x.temat, 160), rozwazanie: str(x.rozwazanie, 4000),
+        intencja: str(x.intencja, 300), obraz: mObraz(x.obraz), obraz_alt: str(x.obraz_alt, 200),
+        fokus: { x: pct(x.fokus?.x), y: pct(x.fokus?.y) },
+        audio_rozwazanie: mAudio(x.audio_rozwazanie), audio_dziesiatka: mAudio(x.audio_dziesiatka),
+      };
+    }),
+  };
+}
+
+// Tekst strony z treścią (ten sam układ, który czyta modlitwa prowadzona przy braku danych).
+function mCompose(czesc: string, d) {
+  const out = [`Wprowadzenie\n${czesc === "koronka" ? "" : ZNAK + "\n"}${d.wprowadzenie}`.trim()];
+  if (czesc === "koronka") {
+    // Rozważania PRZED Koronką — dziesiątek nie przerywamy (wskazanie Zgromadzenia Sióstr MBM).
+    if (d.tajemnice.some((x) => x.rozwazanie)) {
+      out.push("Rozważania przed Koronką\nMożna rozważyć jedno z nich albo wszystkie, a potem odmówić Koronkę bez przerw.");
+      d.tajemnice.forEach((x, i) => { if (x.rozwazanie) out.push(`${RZYM[i]}. ${x.temat || `Rozważanie ${RZYM[i]}`}\n${x.rozwazanie}${x.siglum ? `\n${x.siglum}` : ""}`); });
+    }
+    out.push(KORONKA_SRODEK);
+  } else {
+    if (d.przebieg) out.push(d.przebieg);
+    d.tajemnice.forEach((x, i) => out.push(`${i + 1}. ${x.tytul}\n${x.siglum}\n${x.rozwazanie}`));
+  }
+  if (d.zakonczenie) out.push(`Zakończenie\n${d.zakonczenie}\n${ZNAK}`);
+  return out.join("\n\n");
+}
+
+function mDoPublikacji(czesc: string, d) {
+  const co = czesc === "koronka" ? "Rozważanie" : "Tajemnica";
+  d.tajemnice.forEach((x, i) => {
+    if (czesc !== "koronka" && (!x.tytul || !x.rozwazanie)) throw new Bad(`${co} ${i + 1}: uzupełnij tytuł i rozważanie przed publikacją.`);
+    if (x.obraz && !x.obraz_alt) throw new Bad(`${co} ${i + 1}: dodaj opis obrazu (dla czytników ekranu).`);
+  });
+  if (d.obraz && !d.obraz_alt) throw new Bad("Dodaj opis obrazu głównego (dla czytników ekranu).");
+}
+
+const mUst = (s) => {
+  const v = { ...M_DEF, ...(s || {}) };
+  let dz = null;
+  try { dz = mAudio(v.dziesiatka); } catch { dz = null; }
+  return { tryb: v.tryb === "paciorki" ? "paciorki" : "rozwazania", fatimska: v.fatimska !== false, dziesiatka: dz, calosc_komplet: v.calosc_komplet !== false };
+};
+
 const handler = async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -40,11 +156,13 @@ const handler = async function (req) {
       const oprawy = await runSql(base44, `SELECT id, nazwa, alt, obraz FROM public.cisza_oprawy WHERE aktywna ORDER BY kolejnosc, nazwa`, true);
       const refleksje = await runSql(base44, `SELECT utwor_id, modlitwa, pytania, oprawa_id, lrc FROM public.cisza_refleksje WHERE status = 'opublikowane'`, true);
       const s = { ...DEF, ...((await getSetting(base44, SETTING).catch(() => null)) || {}) };
-      return Response.json({ tresci, oprawy, refleksje, ustawienia: { widget: !!s.widget, widget_domyslny: s.widget_domyslny === "pelny" ? "pelny" : "skrot" } });
+      const modlitwy = await runSql(base44, `SELECT czesc, dane FROM public.cisza_modlitwy WHERE dane IS NOT NULL`, true).catch(() => []);
+      const modlitwy_ust = mUst(await getSetting(base44, M_SETTING).catch(() => null));
+      return Response.json({ tresci, oprawy, refleksje, ustawienia: { widget: !!s.widget, widget_domyslny: s.widget_domyslny === "pelny" ? "pelny" : "skrot" }, modlitwy, modlitwy_ust });
     }
 
     // ===== Panel (tylko admin) =====
-    await requireAdmin(base44);
+    const admin = await requireAdmin(base44);
     const id = String(body.id || "");
     const okId = UUID.test(id);
 
@@ -146,6 +264,46 @@ const handler = async function (req) {
       return Response.json({ ok: true });
     }
 
+    // ----- Różaniec i Koronka -----
+    if (action === "modlitwy_admin") {
+      const rows = await runSql(base44, `SELECT czesc, dane, szkic, opublikowano_at, updated_at, zmienil FROM public.cisza_modlitwy`, true);
+      const teksty = await runSql(base44, `SELECT slug, tekst FROM public.cisza_tresci WHERE slug IN (${Object.values(M_SLUG).map(escStr).join(",")})`, true);
+      const czesci = Object.keys(M_SLUG).map((c) => {
+        const r = rows.find((x) => x.czesc === c);
+        const z = r?.dane || (() => { const t = teksty.find((x) => x.slug === M_SLUG[c]); return t ? mParse(c, t.tekst || "") : mClean(c, {}); })();
+        return { czesc: c, slug: M_SLUG[c], dane: z, szkic: r?.szkic || null, nowa: !r?.dane, opublikowano_at: r?.opublikowano_at || null, updated_at: r?.updated_at || null, zmienil: r?.zmienil || null };
+      });
+      return Response.json({ czesci, ustawienia: mUst(await getSetting(base44, M_SETTING).catch(() => null)) });
+    }
+    if (action === "modlitwa_szkic" || action === "modlitwa_publikuj" || action === "modlitwa_odrzuc") {
+      const czesc = String(body.czesc || "");
+      if (!M_SLUG[czesc]) return bad("Nieznana część modlitwy.");
+      const kto = escStr(String(admin?.email || admin?.full_name || "admin").slice(0, 120));
+      if (action === "modlitwa_odrzuc") {
+        await runSql(base44, `UPDATE public.cisza_modlitwy SET szkic = NULL, updated_at = now(), zmienil = ${kto} WHERE czesc = ${escStr(czesc)}`);
+        return Response.json({ ok: true });
+      }
+      const d = mClean(czesc, body.dane);
+      const json = `${escStr(JSON.stringify(d))}::jsonb`;
+      if (action === "modlitwa_szkic") {
+        await runSql(base44, `INSERT INTO public.cisza_modlitwy (czesc, szkic, updated_at, zmienil) VALUES (${escStr(czesc)}, ${json}, now(), ${kto})
+          ON CONFLICT (czesc) DO UPDATE SET szkic = EXCLUDED.szkic, updated_at = now(), zmienil = EXCLUDED.zmienil`);
+        return Response.json({ ok: true });
+      }
+      mDoPublikacji(czesc, d);
+      await runSql(base44, `INSERT INTO public.cisza_modlitwy (czesc, dane, szkic, opublikowano_at, updated_at, zmienil) VALUES (${escStr(czesc)}, ${json}, NULL, now(), now(), ${kto})
+        ON CONFLICT (czesc) DO UPDATE SET dane = EXCLUDED.dane, szkic = NULL, opublikowano_at = now(), updated_at = now(), zmienil = EXCLUDED.zmienil`);
+      const cal = d.audio.calosc;
+      await runSql(base44, `UPDATE public.cisza_tresci SET tekst = ${escStr(mCompose(czesc, d))}, audio_url = ${cal ? escStr(cal.url) : "NULL"},
+        dlugosc_s = ${cal?.s ? cal.s : "NULL"}, updated_at = now() WHERE slug = ${escStr(M_SLUG[czesc])}`);
+      return Response.json({ ok: true });
+    }
+    if (action === "modlitwy_ustawienia") {
+      const d = body.dane || {};
+      await saveSetting(base44, M_SETTING, { tryb: d.tryb === "paciorki" ? "paciorki" : "rozwazania", fatimska: d.fatimska !== false, dziesiatka: mAudio(d.dziesiatka), calosc_komplet: d.calosc_komplet !== false });
+      return Response.json({ ok: true });
+    }
+
     if (action === "ustawienia_save") {
       const d = body.dane || {};
       await saveSetting(base44, SETTING, { widget: d.widget === true, widget_domyslny: d.widget_domyslny === "pelny" ? "pelny" : "skrot" });
@@ -155,6 +313,7 @@ const handler = async function (req) {
     return bad("Nieznana akcja");
   } catch (error) {
     const msg = String(error?.message || error);
+    if (error instanceof Bad) return bad(msg);
     if (msg === "FORBIDDEN") return bad("Brak uprawnień", 403);
     if (/cisza_tresci_tresc/.test(msg)) return bad("Do publikacji potrzebny jest tekst albo nagranie.");
     console.error("cisza:", msg.slice(0, 300));
