@@ -238,15 +238,15 @@
     {
       "key": "M01-ZESZYT-PDF",
       "title": "Zeszyt uczestnika (PDF do druku)",
-      "version": "5.1-R",
-      "file": "EXMORTIS_M01_Zeszyt_uczestnika_V5_1_R_podglad.pdf",
+      "version": "5.2-R",
+      "file": "EXMORTIS_M01_Zeszyt_uczestnika_V5_2_R.pdf",
       "kind": "pdf",
       "description": "Oryginalny zeszyt — do pobrania, druku i pracy niezależnie od platformy."
     }
   ],
   "workbook": {
     "key": "M01-ZESZYT",
-    "version": "5.1-R",
+    "version": "5.2-R",
     "title": "Sztuka słuchania — zeszyt uczestnika",
     "intro": "Najpierw własna odpowiedź. Potem porównanie. Na końcu jedna rzecz, którą możesz zrobić inaczej.",
     "cards": [
@@ -326,9 +326,6 @@
             "prompt": "Jakie jedno moje zachowanie w zwyczajnej rozmowie chcę lepiej rozumieć?",
             "rows": 3
           }
-        ],
-        "review": [
-          "Neutralność płciowa: było „…chciałbym lepiej rozumieć?”, jest „…chcę lepiej rozumieć?”."
         ]
       },
       {
@@ -385,10 +382,6 @@
         ],
         "lessons": [
           "M01-L02"
-        ],
-        "review": [
-          "Neutralność płciowa (scena): było „Wczoraj zwyczajnie rozmawiałyście o pracy”, jest „Wczoraj zwyczajnie rozmawiała z Tobą o pracy”.",
-          "Neutralność płciowa (omówienie): było „wczoraj rozmawiałyście o pracy”, jest „wczoraj rozmowa o pracy przebiegła zwyczajnie”."
         ]
       },
       {
@@ -500,9 +493,6 @@
         "lessons": [
           "M01-L04",
           "M01-L05"
-        ],
-        "review": [
-          "Neutralność płciowa (omówienie): było „Czy chcesz też, żebym zapytał organizatora o szczegóły…”, jest „Czy mam też zapytać organizatora o szczegóły…”."
         ]
       },
       {
@@ -521,7 +511,7 @@
             "type": "longText",
             "key": "M01-D-Q1",
             "prompt": "Mój pierwszy odruch",
-            "hint": "Jaką odpowiedź prawdopodobnie daję automatycznie? Jaką potrzebę ta odpowiedź zakłada?"
+            "hint": "Jaka odpowiedź przychodzi mi odruchowo? Jaką potrzebę ta odpowiedź zakłada?"
           },
           {
             "type": "longText",
@@ -533,7 +523,7 @@
             "type": "longText",
             "key": "M01-D-Q3",
             "prompt": "Potrzeba konkretnej rady",
-            "hint": "Wyobraź sobie, że przyjaciel pyta, co zrobić na jego miejscu. Jak udzielisz rady bez podejmowania decyzji za niego?"
+            "hint": "Wyobraź sobie, że przyjaciel prosi Cię o radę dotyczącą swojej sytuacji. Jak udzielisz rady bez podejmowania decyzji za niego?"
           },
           {
             "type": "longText",
@@ -547,7 +537,7 @@
         "discussion": [
           {
             "label": "Dwie potrzeby",
-            "text": "Wysłuchanie: „Co w tych zmianach jest dla Ciebie najtrudniejsze?”. Rada, o którą poproszono: „Mogę powiedzieć, co biorę pod uwagę w podobnej sytuacji, a Ty zdecydujesz”. Gdy nie wiesz: „Chcesz mi o tym opowiedzieć, czy wolisz, żebyśmy poszukali rozwiązania?”."
+            "text": "Wysłuchanie: „Co w tych zmianach jest dla Ciebie najtrudniejsze?”. Rada, o którą poproszono: „Mogę powiedzieć, jakie rozwiązania warto rozważyć, a Ty zdecydujesz”. Gdy nie wiesz: „Chcesz mi o tym opowiedzieć, czy wolisz, żebyśmy poszukali rozwiązania?”."
           },
           {
             "label": "Sprawdź siebie",
@@ -557,11 +547,6 @@
         "lessons": [
           "M01-L05",
           "M01-L06"
-        ],
-        "review": [
-          "Neutralność płciowa: było „Jaką odpowiedź prawdopodobnie dałbym automatycznie?”, jest „Jaką odpowiedź prawdopodobnie daję automatycznie?”.",
-          "Neutralność płciowa: było „…przyjaciel pyta, co byś zrobił na jego miejscu”, jest „…przyjaciel pyta, co zrobić na jego miejscu”.",
-          "Neutralność płciowa (omówienie): było „Mogę powiedzieć, co rozważyłbym na Twoim miejscu, a Ty zdecydujesz”, jest „Mogę powiedzieć, co biorę pod uwagę w podobnej sytuacji, a Ty zdecydujesz”."
         ]
       },
       {
@@ -579,7 +564,7 @@
           {
             "type": "longText",
             "key": "M01-E-Q1",
-            "prompt": "Co właściwie zostało powiedziane?",
+            "prompt": "Co dokładnie mówi rozmówca?",
             "hint": "Oddaj wypowiedź bez przypisywania motywów."
           },
           {
@@ -611,10 +596,6 @@
         ],
         "lessons": [
           "M01-L07"
-        ],
-        "review": [
-          "Neutralność płciowa: było „Co właściwie usłyszałem?”, jest „Co właściwie zostało powiedziane?”.",
-          "Omówienie E: pierwsze zdanie zmienione decyzją właściciela z 10.12.2026 (było „Wiem, że dziś nie ma czasu i termin jest jutro.”). Ta sama zmiana jest potrzebna w PDF."
         ]
       },
       {
@@ -691,12 +672,12 @@
           {
             "type": "longText",
             "key": "M01-PR-Q2",
-            "prompt": "Co zauważam w swoim odruchu?",
-            "hint": "Np. szybka rada, dopowiadanie, własna historia. Co robię po korekcie?"
+            "prompt": "Jaki własny odruch udało mi się zauważyć?",
+            "hint": "Np. szybka rada, dopowiadanie, własna historia. Jak wyglądała moja reakcja na korektę?"
           },
           {
             "type": "heading",
-            "text": "Jeśli pracujesz w pojedynkę"
+            "text": "Jeśli ćwiczysz samodzielnie"
           },
           {
             "type": "scene",
@@ -719,11 +700,6 @@
         ],
         "lessons": [
           "M01-L09"
-        ],
-        "review": [
-          "Neutralność płciowa: było „Co zrobiłem, co pomagało słuchać?”, jest „Jakie moje zachowanie pomagało słuchać?”.",
-          "Neutralność płciowa: było „Co zauważyłem w swoim odruchu? … Co zrobiłem po korekcie?”, jest „Co zauważam w swoim odruchu? … Co robię po korekcie?”.",
-          "Neutralność płciowa: było „Jeśli pracujesz sam”, jest „Jeśli pracujesz w pojedynkę”."
         ]
       },
       {
@@ -735,14 +711,14 @@
         "goal": "Intencja może wyjaśniać zachowanie, lecz nie zastępuje odpowiedzialności za nie.",
         "scene": {
           "label": "Scena fikcyjna",
-          "text": "Ktoś mówi: „Przestałem opowiadać Ci o swoich planach, odkąd mój pomysł spotkał się z Twoim śmiechem”. Przyjmij na potrzeby ćwiczenia, że Twoją reakcją rzeczywiście był żart przed wysłuchaniem planu."
+          "text": "Ktoś mówi: „Przestałem opowiadać Ci o swoich planach po tym, jak mój pomysł wywołał u Ciebie śmiech”. Przyjmij na potrzeby ćwiczenia, że Twoją pierwszą reakcją rzeczywiście był żart, jeszcze przed wysłuchaniem całego planu."
         },
         "items": [
           {
             "type": "longText",
             "key": "M01-G-Q1",
             "prompt": "Nazwać zachowanie",
-            "hint": "Co rzeczywiście się wydarzyło z mojej strony? Jaki był mój zamiar? Co rozmówca mówi o skutku? Rozróżnij te trzy sprawy.",
+            "hint": "Na czym polegało moje zachowanie? Jaki był mój zamiar? Co rozmówca mówi o skutku? Rozróżnij te trzy sprawy.",
             "rows": 5
           },
           {
@@ -765,18 +741,12 @@
         "discussion": [
           {
             "label": "Omówienie",
-            "text": "„Mój żart z Twojego pomysłu padł, zanim go wysłuchałem. Przepraszam. Następnym razem najpierw chcę poznać Twój plan. Rozumiem, jeśli teraz nie chcesz rozmawiać”. Nie oczekuj wybaczenia jako zapłaty za przeprosiny."
+            "text": "„Nie było w porządku z mojej strony żartować z Twojego pomysłu przed wysłuchaniem całego planu. Przepraszam. Następnym razem najpierw chcę poznać Twój plan. Rozumiem, jeśli teraz nie chcesz rozmawiać”. Nie oczekuj wybaczenia jako zapłaty za przeprosiny."
           }
         ],
         "lessons": [
           "M01-L10",
           "M01-L11"
-        ],
-        "review": [
-          "Neutralność płciowa (scena): było „…odkąd śmiałeś się z mojego pomysłu” oraz „…że rzeczywiście zareagowałeś żartem przed wysłuchaniem planu”, jest „…odkąd mój pomysł spotkał się z Twoim śmiechem” oraz „…że Twoją reakcją rzeczywiście był żart przed wysłuchaniem planu”.",
-          "Neutralność płciowa: było „Co rzeczywiście zrobiłem? Co chciałem osiągnąć?”, jest „Co rzeczywiście się wydarzyło z mojej strony? Jaki był mój zamiar?”.",
-          "Neutralność płciowa (omówienie): było „Zażartowałem z Twojego pomysłu, zanim…”, jest „Mój żart z Twojego pomysłu padł, zanim…” (zmiana częściowa — dalszy ciąg do decyzji, patrz uwaga poniżej).",
-          "Omówienie G nadal zawiera formę „zanim go wysłuchałem” — brak naturalnej formy neutralnej bez zmiany sensu przykładowej wypowiedzi. Do decyzji redakcyjnej (np. „zanim Cię wysłuchałem/wysłuchałam”)."
         ]
       },
       {
@@ -788,7 +758,7 @@
         "goal": "Nie wszystko da się cofnąć. Można jednak ograniczać skutki własnego zachowania, gdy to bezpieczne i możliwe.",
         "scene": {
           "label": "Scena fikcyjna",
-          "text": "Osoba z zespołu powiedziała Ci w zaufaniu, że rozważa zmianę stanowiska. Bez jej zgody ta informacja padła z Twojej strony w rozmowie z kolejną osobą. Rozmówca dowiedział się o tym i prosi o nieprzekazywanie informacji dalej."
+          "text": "Osoba z zespołu powiedziała Ci w zaufaniu, że rozważa zmianę stanowiska. Bez zgody tej osoby informacja została przez Ciebie przekazana komuś innemu. Rozmówca dowiedział się o tym i prosi o nieprzekazywanie informacji dalej."
         },
         "items": [
           {
@@ -827,9 +797,6 @@
         "lessons": [
           "M01-L11",
           "M01-L12"
-        ],
-        "review": [
-          "Neutralność płciowa (scena): było „Bez jej zgody wspomniałeś o tym w rozmowie z kolejną osobą. Rozmówca dowiedział się o tym i prosi, byś nie przekazywał informacji dalej”, jest „Bez jej zgody ta informacja padła z Twojej strony w rozmowie z kolejną osobą. Rozmówca dowiedział się o tym i prosi o nieprzekazywanie informacji dalej”."
         ]
       },
       {
@@ -844,14 +811,14 @@
             "type": "longText",
             "key": "M01-H-Q1",
             "prompt": "Codzienne wydarzenie",
-            "hint": "Co pomogło mi pozwolić dokończyć? Jakie pytanie wynikało z wypowiedzi rozmówcy? Co nowego wiem?",
+            "hint": "W jaki sposób udało mi się pozwolić drugiej osobie dokończyć wypowiedź? Jakie pytanie wynikało z wypowiedzi rozmówcy? Co nowego wiem?",
             "rows": 5
           },
           {
             "type": "longText",
             "key": "M01-H-Q2",
             "prompt": "Różnica zdań",
-            "hint": "Jak udało mi się oddać czyjś punkt widzenia? Czy udało mi się przyjąć korektę i osobno przedstawić własne stanowisko?",
+            "hint": "Jak udało mi się oddać czyjś punkt widzenia? Jak wyglądało przyjęcie przeze mnie korekty? Czy udało mi się osobno przedstawić własne stanowisko?",
             "rows": 5
           },
           {
@@ -867,17 +834,11 @@
         "discussion": [
           {
             "label": "Omówienie",
-            "text": "Zapisuj własne zachowanie, np. „pozwolenie dokończyć; sprawdzenie sensu; uszanowanie odmowy i propozycja terminu wspólnej decyzji”. Nie oceniaj drugiej osoby i nie traktuj jej reakcji jako wyniku testu."
+            "text": "Zapisuj własne zachowanie, np. „uważne wysłuchanie do końca; sprawdzenie rozumienia; uszanowanie odmowy i zaproponowanie terminu wspólnej decyzji”. Nie oceniaj drugiej osoby i nie traktuj jej reakcji jako wyniku testu."
           }
         ],
         "lessons": [
           "M01-L12"
-        ],
-        "review": [
-          "Neutralność płciowa: było „Co zrobiłem, żeby pozwolić dokończyć? … Czego się dowiedziałem?”, jest „Co pomogło mi pozwolić dokończyć? … Co nowego wiem?”.",
-          "Neutralność płciowa: było „Jak oddałem czyjś punkt widzenia? Czy potrafiłem przyjąć korektę…”, jest „Jak udało mi się oddać czyjś punkt widzenia? Czy udało mi się przyjąć korektę…”.",
-          "Neutralność płciowa: było „Jak uszanowałem odmowę?”, jest „Jak udało mi się uszanować odmowę?”.",
-          "Neutralność płciowa (omówienie): było „pozwoliłem dokończyć; sprawdziłem sens; uszanowałem odmowę i zaproponowałem termin wspólnej decyzji”, jest „pozwolenie dokończyć; sprawdzenie sensu; uszanowanie odmowy i propozycja terminu wspólnej decyzji”."
         ]
       },
       {
@@ -1030,9 +991,6 @@
         "note": "Nie obliczaj wyniku. Nie sumuj odpowiedzi. Jeśli któraś sprawa jest dla Ciebie niejasna, wróć do odpowiedniego nagrania i karty.",
         "lessons": [
           "M01-L12"
-        ],
-        "review": [
-          "Neutralność płciowa: było „Przyznałeś, że zareagowałeś nietrafnie.”, jest „Przyznajesz, że Twoja reakcja była nietrafna.”."
         ]
       },
       {
@@ -1058,7 +1016,7 @@
             "type": "longText",
             "key": "M01-DOM-Q3",
             "prompt": "Po kilku dniach (dobrowolnie)",
-            "hint": "Co rzeczywiście udało mi się zrobić? Co nowego wiem? Co zmienię dalej? Nie musisz mieć rezultatu, jeśli nie było okazji."
+            "hint": "Jak wyglądało moje działanie w praktyce? Co nowego wiem? Co zmienię dalej? Nie musisz mieć rezultatu, jeśli nie było okazji."
           },
           {
             "type": "sources",
@@ -1084,9 +1042,6 @@
           "M01-L12"
         ],
         "review": [
-          "Decyzja właściciela z 10.12.2026: odwołanie doprecyzowane do slajdu 4 (było „Wracam do pytania z początku kursu”). Ta sama zmiana jest potrzebna w PDF.",
-          "Neutralność płciowa: było „Kiedy czułem się wysłuchany?”, jest „W jakiej sytuacji ktoś naprawdę mnie wysłuchał?”.",
-          "Neutralność płciowa: było „Co rzeczywiście zrobiłem? Czego się dowiedziałem?”, jest „Co rzeczywiście udało mi się zrobić? Co nowego wiem?”.",
           "Odnośniki gov.pl sprawdzić ponownie przed publikacją."
         ]
       }
