@@ -48,7 +48,6 @@ export default function KitVideos({ productId, state, onDone }) {
     queue.filter((x) => x.match && x.status !== "done").forEach((x) => { const k = `${x.match.lesson_key}|${x.match.video_key}`; c.set(k, (c.get(k) || 0) + 1); });
     return new Set([...c.entries()].filter(([, n]) => n > 1).map(([k]) => k));
   }, [queue]);
-  const ready = queue.filter((x) => x.status === "ready" || x.status === "error" && x.retry);
   const canRun = queue.some((x) => x.status === "ready") && queue.filter((x) => x.status === "ready").every((x) => x.match && !dup.has(`${x.match.lesson_key}|${x.match.video_key}`));
 
   const run = async () => {
@@ -143,7 +142,6 @@ export default function KitVideos({ productId, state, onDone }) {
             </button>
             {queue.some((x) => x.status === "done") && <button type="button" onClick={() => setQueue((q) => q.filter((x) => x.status !== "done"))} className="btn-ghost !px-3 !py-2 text-[12px]">Wyczyść gotowe</button>}
             {!canRun && queue.some((x) => x.status === "ready") && <span className="text-[12px] text-[#E8C547]">Każdy plik musi mieć jednoznaczne przypisanie.</span>}
-            {ready.length === 0 && null}
           </div>
         </div>
       )}
