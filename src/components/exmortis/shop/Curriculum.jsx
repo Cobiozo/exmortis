@@ -7,10 +7,14 @@ const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 
 
 export default function Curriculum({ productId, type }) {
   const [lessons, setLessons] = useState(null);
+  const [meta, setMeta] = useState(null);
   useEffect(() => {
     base44.functions.invoke("shopProducts", { action: "curriculum", product_id: productId })
       .then((r) => setLessons(r.data?.lessons || [])).catch(() => setLessons([]));
-  }, [productId]);
+    // Kurs z pakietu (tylko opublikowany): liczba modułów, zeszyt uczestnika i materiały — z rzeczywistych danych.
+    if (type === "kurs") base44.functions.invoke("courseKit", { action: "public_meta", product_id: productId })
+      .then((r) => setMeta(r.data?.meta || null)).catch(() => setMeta(null));
+  }, [productId, type]);
   if (!lessons || !lessons.length) return null;
   const total = lessons.reduce((s, l) => s + (Number(l.duration_min) || 0), 0);
   let last = null;
@@ -30,7 +34,12 @@ export default function Curriculum({ productId, type }) {
         );
       })() : (
         <p id="curr-h" className="technical text-[10px] gold-text mb-4">
-          PROGRAM · {lessons.length} {plural(lessons.length, "LEKCJA", "LEKCJE", "LEKCJI")}{total ? ` · OK. ${total >= 90 ? `${Math.round(total / 6) / 10} H` : `${total} MIN`}` : ""}
+          PROGRAM · {meta?.modules > 1 ? `${meta.modules} ${plural(meta.modules, "MODUŁ", "MODUŁY", "MODUŁÓW")} · ` : ""}{lessons.length} {plural(lessons.length, "LEKCJA", "LEKCJE", "LEKCJI")}{total ? ` · OK. ${total >= 90 ? `${Math.round(total / 6) / 10} H` : `${total} MIN`}` : ""}
+        </p>
+      )}
+      {meta?.workbook && (
+        <p className="text-[14px] text-foreground/75 mb-4">
+          Zeszyt uczestnika: {meta.workbook.cards} {plural(meta.workbook.cards, "karta", "karty", "kart")} pracy przypisanych do lekcji — do wypełniania prywatnie w przeglądarce albo do wydruku{meta.materials.length ? " (PDF do pobrania)" : ""}.
         </p>
       )}
       <ol className="border hairline divide-y divide-[#3D3D3F]/60">
