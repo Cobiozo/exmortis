@@ -38,9 +38,25 @@ async function mailAllowed(base44, email: string, type: string, max: number) {
   return await ipAllowed(base44, "m:" + (await sha256hex(email)).slice(0, 24), type, max, 3600000);
 }
 
-async function confirmMail(base44, email: string, name: string, token: string) {
+// Strona powrotu po potwierdzeniu adresu (10.12.2026): tylko ścieżka w obrębie serwisu, np. /glos/wideo/… —
+// bez adresów zewnętrznych, „//”, ukośników wstecznych, logowania i rejestracji. Niepoprawna = brak (konto/panel jak dotąd).
+// Sprawdzana także postać po zdekodowaniu (np. /%2F%2Fevil.com, /%5Cevil.com) — bez wyjątku: źle zakodowany adres = brak.
+const returnPath = (v: unknown) => {
+  const p = String(v || "");
+  if (!p || p.length > 300 || !/^\/[A-Za-z0-9\-._~\/?=&%]*$/.test(p)) return "";
+  let dec = "";
+  try { dec = decodeURIComponent(p); } catch { return ""; }
+  for (const s of [p, dec]) {
+    if (!s.startsWith("/") || s.startsWith("//") || s.includes("\\") || /[\u0000-\u001f\s]/.test(s) || s.includes("/../") || s.endsWith("/..")) return "";
+    if (/^\/+(login|register)(\/|\?|$)/i.test(s)) return "";
+  }
+  return p;
+};
+const withReturn = (url: string, back: string) => back ? `${url}${url.includes("?") ? "&" : "?"}returnTo=${encodeURIComponent(back)}` : url;
+
+async function confirmMail(base44, email: string, name: string, token: string, back = "") {
   await loadAppUrl(base44).catch(() => {});
-  const url = `${APP_URL}/register?potwierdz=${encodeURIComponent(token)}`;
+  const url = withReturn(`${APP_URL}/register?potwierdz=${encodeURIComponent(token)}`, back);
   const gift = await welcomeEnabled(base44).catch(() => false);
   const html = `<h1>Dziękuję za założenie konta</h1>
     <p>${name ? `${h(first(name))}, z` : "Z"}ostało jedno kliknięcie: potwierdź, że ten adres należy do Ciebie. Dopiero wtedy konto zacznie działać.</p>
@@ -51,11 +67,11 @@ async function confirmMail(base44, email: string, name: string, token: string) {
   await sendMail(base44, { kind: "konto_potwierdzenie", to: email, subject: "EXMORTIS · Potwierdź adres e-mail", html, preheader: "Jedno kliknięcie i Twoje konto exmortis jest gotowe." });
 }
 
-async function existsMail(base44, email: string) {
+async function existsMail(base44, email: string, back = "") {
   await loadAppUrl(base44).catch(() => {});
   const html = `<h1>To konto już istnieje</h1>
     <p>Ktoś — najpewniej Ty — próbował założyć konto exmortis na ten adres. Konto na ten adres już jest, więc wystarczy się zalogować.</p>
-    ${emailButton("ZALOGUJ SIĘ", `${APP_URL}/login`)}
+    ${emailButton("ZALOGUJ SIĘ", withReturn(`${APP_URL}/login`, back))}
     <p>Nie pamiętasz hasła? Ustawisz nowe w kilka chwil.</p>
     ${emailButton("USTAW NOWE HASŁO", `${APP_URL}/forgot-password`, { secondary: true })}
     <p style="color:#A3A3A6;font-size:14px;">Jeśli to nie Ty, zignoruj tę wiadomość — na koncie nic się nie zmieniło.</p>
@@ -80,6 +96,7 @@ const handler = async function (req) {
     const body = await req.json().catch(() => ({}));
     const ip = clientIp(req);
     const action = String(body.action || "");
+    const back = returnPath(body.return_to);
 
     if (action === "register") {
       const email = emailField(body);
@@ -94,7 +111,7 @@ const handler = async function (req) {
       const redirect_to = `${await loadAppUrl(base44).catch(() => APP_URL)}/register`;
       const g = await authAdmin("/admin/generate_link", { method: "POST", body: JSON.stringify({ type: "signup", email, password, data, redirect_to }) });
       if (g.status === 422 && /exist|registered/i.test(JSON.stringify(g.d))) {
-        await existsMail(base44, email).catch((e) => console.error("authMail istnieje:", e?.message));
+        await existsMail(base44, email, back).catch((e) => console.error("authMail istnieje:", e?.message));
         return Response.json({ ok: true });
       }
       if (!g.ok || !tokenOf(g.d)) {
@@ -108,7 +125,7 @@ const handler = async function (req) {
       if (u?.id && u.created_at && Date.now() - Date.parse(u.created_at) > 60000) {
         await authAdmin(`/admin/users/${u.id}`, { method: "PUT", body: JSON.stringify({ password }) }).catch(() => null);
       }
-      await confirmMail(base44, email, name, tokenOf(g.d));
+      await confirmMail(base44, email, name, tokenOf(g.d), back);
       return Response.json({ ok: true });
     }
 
@@ -120,7 +137,7 @@ const handler = async function (req) {
       const g = await authAdmin("/admin/generate_link", { method: "POST", body: JSON.stringify({ type: "signup", email }) });
       if (g.ok && tokenOf(g.d)) {
         const u = userOf(g.d);
-        await confirmMail(base44, email, String(u?.user_metadata?.imie || u?.user_metadata?.full_name || ""), tokenOf(g.d));
+        await confirmMail(base44, email, String(u?.user_metadata?.imie || u?.user_metadata?.full_name || ""), tokenOf(g.d), back);
       }
       return Response.json({ ok: true });
     }
