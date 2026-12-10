@@ -47,6 +47,8 @@ const buildGroups = (list) =>
     { key: "nowosci", label: "Nowości", items: list.filter((p) => !isSoon(p) && isNewProduct(p)).sort((a, b) => newSortKey(b) - newSortKey(a)) },
     // Pakiety (26.11.2026): kilka produktów w korzystniejszej cenie — zakładka tylko, gdy jakiś pakiet jest w sprzedaży.
     { key: "pakiety", label: "Pakiety", items: list.filter((p) => p.product_type === "pakiet" && !isSoon(p)).sort((a, b) => (Number(b.bundle?.save) || 0) - (Number(a.bundle?.save) || 0)) },
+    // Kursy (10.12.2026): kursy online i zestawy z nagraniami — niezależnie od kategorii tematycznej.
+    { key: "kursy", label: "Kursy", items: list.filter((p) => ["kurs", "zestaw"].includes(p.product_type) && !isSoon(p)) },
     { key: "bezplatnie", label: "Bezpłatnie", items: list.filter((p) => p.is_free && !isSoon(p)).sort((a, b) => freeRank(a) - freeRank(b)) },
     { key: "ksiazki", label: "Książki", items: list.filter((p) => !p.is_free && !isSoon(p) && p.product_type !== "usluga" && p.product_type !== "karta" && p.product_type !== "pakiet") },
     { key: "praca", label: "Praca indywidualna", items: list.filter((p) => !p.is_free && !isSoon(p) && p.product_type === "usluga") },
