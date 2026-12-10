@@ -131,7 +131,7 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
           {busy === "up" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {audio ? (f.video_uri ? "Zmień nagranie" : "Wgraj audio") : (f.video_uri ? "Zmień wideo" : "Wgraj wideo")}
           <input type="file" accept={audio ? ".mp3,.m4a,audio/mpeg,audio/mp4" : "video/*"} className="hidden" onChange={upload} disabled={!!busy} />
         </label>}
-        <span className="text-xs text-foreground/50">{kitLesson ? `${(lesson.videos || []).length} nagr.` : null}{!kitLesson && f.video_name || (audio ? "brak nagrania" : f.video_url ? "wideo z adresu" : "brak wideo")}</span>
+        <span className="text-xs text-foreground/50">{kitLesson ? `Nagrania: ${(lesson.videos || []).length}` : (f.video_name || (audio ? "brak nagrania" : f.video_url ? "wideo z adresu" : "brak wideo"))}</span>
         {f.video_uri && !kitLesson && (
           <button type="button" onClick={() => { set("video_uri", ""); set("video_name", ""); save({ video_uri: "", video_name: "" }); }} disabled={!!busy}
             className="text-xs text-foreground/50 underline hover:text-[#E8C547]">usuń plik</button>
