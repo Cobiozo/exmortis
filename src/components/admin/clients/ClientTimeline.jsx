@@ -16,7 +16,7 @@ const SUB = { active: "zapisana/y", pending: "czeka na potwierdzenie", unsubscri
 // Zgody (28.11.2026): rejestr zgód z kasy, formularzy i newslettera — rodzaj, data, wersja dokumentu, wycofanie.
 const CONSENT = {
   newsletter: "Newsletter (Listy Powrotu)", regulamin: "Regulamin sklepu", tresci_cyfrowe: "Dostęp do treści cyfrowych przed upływem 14 dni",
-  usluga: "Rozpoczęcie usługi przed upływem 14 dni", konto: "Założenie konta", umowa_powrot: "Umowa POWRÓT", wydarzenie: "Zapis na wydarzenie",
+  usluga: "Rozpoczęcie usługi przed upływem 14 dni", konto: "Założenie konta", umowa_powrot: "Umowa POWRÓT", wydarzenie: "Zapis na wydarzenie", powrot_nabor: "Informacja o naborze POWRÓT",
 };
 // Ponowne wysłanie dostępu z karty osoby (28.11.2026): nowy link do materiałów z wybranego opłaconego zamówienia.
 function ResendAccess({ orders, email }) {

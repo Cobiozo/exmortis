@@ -2,12 +2,21 @@ import { createClientFromRequest } from "../_shared/compat.ts";
 import { waitUntil } from "../_shared/shim.ts";
 import { runSql, esc, escStr, textField, emailField, clientIp } from "../_shared/supabase.ts";
 import { ipAllowed, TOO_MANY } from "../_shared/rateLimit.ts";
-import { isUrgent, notifyUrgent } from "../_shared/crisis.ts";
 import { loadAppUrl, APP_URL as APP } from "../_shared/settings.ts";
 import { sendMail, adminTo } from "../_shared/smtp.ts";
-import { wrap, escHtml, num1to10, list, jsonb } from "../_shared/powrotSurvey.ts";
+import { wrap, escHtml, num1to10, list, jsonb, ensureSurveyColumns } from "../_shared/powrotSurvey.ts";
 
-const HELP = `<p style="font-size:18px;color:#C9A24A;line-height:1.7"><b>116 123</b> · <b>800 70 2222</b> (całą dobę, bezpłatnie) · <b>112</b></p>`;
+// 10.12.2026: osobna, dobrowolna zgoda na JEDNĄ informację o rozpoczęciu naboru — nie do innych kampanii, ofert ani cyklicznych wiadomości.
+// Dowód w rejestrze zgód: e-mail, treść, wersja, data z godziną, formularz (source) i zgłoszenie (ref_id); wycofanie: status + withdrawn_at.
+// Bez adresu IP — do wykazania zgody wystarcza powiązanie z adresem e-mail i zgłoszeniem.
+// Przed wysyłką: zgłoszenie istnieje (nie minęło 6 miesięcy), consent_nabor_at ustawione, consent_nabor_withdrawn_at puste.
+const NABOR_TEXT = "Chcę otrzymać jednorazową informację e-mail o rozpoczęciu naboru do programu POWRÓT.";
+const NABOR_VERSION = "powrot_nabor 2026-12-10";
+const saveNabor = (base44, email, refId) => base44.asServiceRole.entities.Consent.create({
+  email, kind: "powrot_nabor", text: NABOR_TEXT, doc_version: NABOR_VERSION, source: "formularz /powrot",
+  ref_id: refId, given_at: new Date().toISOString(), status: "udzielona",
+});
+const optOut = () => `<p>Jeśli zechcesz zrezygnować z dalszego kontaktu lub otrzymania informacji o rozpoczęciu naboru, wystarczy, że odpowiesz na tę wiadomość. Możesz również skorzystać ze swoich praw dotyczących danych osobowych, opisanych w <a style="color:#C9A24A" href="${APP}/polityka-prywatnosci">polityce prywatności</a>.</p>`;
 
 // Nowe kolumny formularza kwalifikacyjnego (tele jest zgodne z encją PowrotApplication).
 const COLUMNS = [
@@ -33,14 +42,6 @@ const COLUMNS = [
   ["consent_adult", "boolean"],
 ];
 let adultCol = false;
-// Znacznik „pilne" na zgłoszeniu; kolumna zakładana raz na instancję.
-let pilneCol = false;
-async function ensurePilne(base44) {
-  if (pilneCol) return;
-  const has = await runSql(base44, `SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'powrot_applications' AND column_name = 'pilne'`, true);
-  if (!(Array.isArray(has) && has.length)) await runSql(base44, `ALTER TABLE public.powrot_applications ADD COLUMN IF NOT EXISTS pilne boolean`);
-  pilneCol = true;
-}
 
 // wrap, escHtml, num1to10, list i jsonb — wspólne z ankietą (_shared/powrotSurvey.ts), żeby oba etapy pisały tak samo.
 
@@ -51,13 +52,14 @@ const handler = async function (req) {
 
     const fullName = textField(body, "full_name", { max: 200 });
     // Telefon opcjonalny od 17.11.2026 (plan naprawczy 2.6) — osoba w kryzysie może najpierw tylko napisać.
-    const phone = textField(body, "phone", { max: 50, required: false });
+    // 10.12.2026: bez telefonu na etapie zainteresowania (minimalizacja) — pole ignorowane, zapisane wcześniej numery zostają.
+    const phone = null;
     const email = emailField(body);
 
     const age = textField(body, "age", { max: 20, required: false });
     const returnOther = textField(body, "return_from_other", { max: 500, required: false });
     // Etap 1: krótkie zgłoszenie — „co jest dla Ciebie ważne właśnie teraz” trafia do kolumny situation.
-    const situation = textField(body, "situation", { max: 5000 });
+    const situation = textField(body, "situation", { max: 5000, required: false });
     const duration = textField(body, "duration", { max: 60, required: false });
     const triedBefore = textField(body, "tried_before", { max: 5000, required: false });
     const therapySupport = textField(body, "therapy_support", { max: 40, required: false });
@@ -80,10 +82,12 @@ const handler = async function (req) {
     // Etap 1: pełnoletność. Dane przetwarzane w ramach działań przed umową (art. 6 ust. 1 lit. b) — bez osobnej zgody (4.11.2026).
     if (!consentAdult) return Response.json({ error: "Zaznacz wymagane zgody (w tym potwierdzenie ukończenia 18 lat)." }, { status: 400 });
     // Od 18.11.2026: potwierdzenie znajomości ceny i zasad kwalifikacji przed wysłaniem zgłoszenia.
-    if (!consentPaid) return Response.json({ error: "Potwierdź, że znasz cenę programu i zasady kwalifikacji." }, { status: 400 });
+    // 10.12.2026: bez wymaganego potwierdzenia ceny — informacja o statusie i cenie jest w treści strony.
+    const consentNabor = body.consent_nabor === true;
     if (!adultCol) { await runSql(base44, `ALTER TABLE public.powrot_applications ADD COLUMN IF NOT EXISTS consent_adult boolean`); adultCol = true; }
-    const pilne = isUrgent(situation, triedBefore, goal, obstacle, anythingElse, returnOther);
-    await ensurePilne(base44);
+    // 10.12.2026 (decyzja właściciela): formularz nie ocenia sytuacji kryzysowej — bez analizy treści i bez znacznika „pilne”.
+    // Kolumna pilne i historyczne znaczniki zostają (panel je pokazuje); mechanizm kryzysowy innych części serwisu bez zmian.
+    await ensureSurveyColumns(base44);
 
     // Limit zgłoszeń z jednego połączenia (ochrona przed zasypaniem formularza).
     if (!(await ipAllowed(base44, clientIp(req), "powrot", 5, 3600000))) return Response.json({ error: TOO_MANY }, { status: 429 });
@@ -93,13 +97,13 @@ const handler = async function (req) {
       WHERE lower(email) = lower(${esc(email)}) AND created_date::timestamptz > now() - interval '24 hours'
         AND COALESCE(status, 'nowe') = 'nowe' ORDER BY created_date DESC LIMIT 1`, true).catch(() => []);
     if (Array.isArray(dupe) && dupe[0]) {
-      await runSql(base44, `UPDATE public.powrot_applications SET full_name = ${esc(fullName)}, phone = ${esc(phone)},
+      await runSql(base44, `UPDATE public.powrot_applications SET full_name = ${esc(fullName)},${consentNabor ? " consent_nabor_at = now(), consent_nabor_withdrawn_at = NULL," : ""}
         situation = ${esc(situation)}, consent_paid = ${consentPaid}, consent_adult = ${consentAdult},
-        pilne = (COALESCE(pilne, FALSE) OR ${pilne ? "TRUE" : "FALSE"}), updated_date = now() WHERE id = ${esc(dupe[0].id)}`);
+        updated_date = now() WHERE id = ${esc(dupe[0].id)}`);
       await runSql(base44, `INSERT INTO public.powrot_log (application_id, kind, summary, actor)
         VALUES (${esc(dupe[0].id)}, 'system', 'Ponowne wysłanie zgłoszenia — dane zaktualizowane, bez nowego rekordu', 'kandydat')`).catch(() => {});
-      if (pilne) waitUntil(notifyUrgent(base44).catch(() => {}));
-      return Response.json({ ok: true, id: dupe[0].id, pilne, updated: true });
+      if (consentNabor) await saveNabor(base44, email, dupe[0].id);
+      return Response.json({ ok: true, id: dupe[0].id, updated: true });
     }
 
     const rows = await runSql(
@@ -108,14 +112,14 @@ const handler = async function (req) {
          (id, full_name, phone, email, age, return_from, return_from_other, situation,
           duration, affected_areas, tried_before, therapy_support, goal, obstacle,
           readiness, weekly_time, work_form, investment, anything_else, source,
-          contact_pref, consent_rodo, consent_paid, consent_adult, pilne, status, status_at, created_date, updated_date)
+          contact_pref, consent_rodo, consent_paid, consent_adult, consent_nabor_at, status, status_at, created_date, updated_date)
        VALUES
          (gen_random_uuid()::text, ${esc(fullName)}, ${esc(phone)}, ${esc(email)}, ${esc(age)},
           ${jsonb(returnFrom)}, ${esc(returnOther)}, ${esc(situation)}, ${esc(duration)},
           ${jsonb(affectedAreas)}, ${esc(triedBefore)}, ${esc(therapySupport)}, ${esc(goal)},
           ${esc(obstacle)}, ${esc(readiness)}, ${esc(weeklyTime)}, ${esc(workForm)},
           ${esc(investment)}, ${esc(anythingElse)}, ${esc(source)}, ${esc(contactPref)},
-          ${consentRodo}, ${consentPaid}, ${consentAdult}, ${esc(pilne)}, 'nowe', now(), now(), now())
+          ${consentRodo}, ${consentPaid}, ${consentAdult}, ${consentNabor ? "now()" : "NULL"}, 'nowe', now(), now(), now())
        RETURNING id`
     );
 
@@ -123,23 +127,19 @@ const handler = async function (req) {
     const appId = rows && rows[0] ? rows[0].id : null;
     if (appId) await runSql(base44, `INSERT INTO public.powrot_log (application_id, kind, to_status, summary, actor)
       VALUES (${esc(appId)}, 'status', 'nowe', 'Zgłoszenie wysłane ze strony /powrot', 'kandydat')`).catch(() => {});
+    if (appId && consentNabor) await saveNabor(base44, email, appId);
     await loadAppUrl(base44).catch(() => {});
     waitUntil((async () => {
       const admin = await adminTo(base44).catch(() => null);
       const link = `${APP}/admin/powrot`;
-      if (pilne) {
-        await sendMail(base44, { kind: "powrot", ref: appId, to: email, subject: "Dziękuję za Twoją wiadomość",
-          html: wrap(`<p>Dziękuję za tę wiadomość. Przeczytam Twoje zgłoszenie osobiście.</p><p>Jeśli jest Ci teraz bardzo ciężko, nie czekaj na moją odpowiedź. Zadzwoń teraz:</p>${HELP}<p>Twoja historia poczeka. Teraz najważniejsze jest Twoje bezpieczeństwo.</p><p>Dawid, exmortis</p>`) }).catch(() => {});
-        await notifyUrgent(base44);
-      } else {
-        await sendMail(base44, { kind: "powrot", ref: appId, to: email, subject: "Twoje zgłoszenie do programu POWRÓT",
-          html: wrap(`<p>Dziękuję za przesłanie zgłoszenia do programu POWRÓT.</p><p>Przeczytam je osobiście i odpowiem w ciągu 72 godzin. Jeśli zobaczę sens dalszej rozmowy, wyślę Ci link do szczegółowej ankiety, a po niej — zaproszenie do wyboru terminu krótkiej rozmowy wstępnej.</p><p>Samo zgłoszenie nie zobowiązuje Cię do zakupu i nie oznacza automatycznego przyjęcia do programu.</p><p>Dawid<br>EXMORTIS</p>`) }).catch(() => {});
-        if (admin) await sendMail(base44, { kind: "powrot", ref: appId, to: admin, subject: "Nowe zgłoszenie kwalifikacyjne POWRÓT",
-          html: wrap(`<p>Nowe zgłoszenie POWRÓT: ${escHtml(fullName)}. Odpowiedź do 72 godzin.</p><p>Treść jest tylko w panelu.</p><p><a style="color:#C9A24A" href="${link}">Otwórz panel</a></p>`) }).catch(() => {});
-      }
+        // 10.12.2026: program w przygotowaniu — potwierdzenie niewiążącego zainteresowania, bez obietnicy ankiety i rozmowy wstępnej.
+        await sendMail(base44, { kind: "powrot", ref: appId, to: email, subject: "Dziękuję za zainteresowanie programem POWRÓT",
+          html: wrap(`<p>Dziękuję za zainteresowanie programem POWRÓT.${situation ? " Przeczytam Twoją wiadomość osobiście." : ""}</p><p>Program jest w przygotowaniu i nie prowadzę jeszcze naboru.${consentNabor ? " Zgodnie z Twoją prośbą wyślę Ci jednorazową informację e-mail o rozpoczęciu naboru." : ""}</p><p>Ta wiadomość nie jest zgłoszeniem do naboru ani zakupem i do niczego Cię nie zobowiązuje.</p>${optOut()}<p>Dawid<br>EXMORTIS</p>`) }).catch(() => {});
+        if (admin) await sendMail(base44, { kind: "powrot", ref: appId, to: admin, subject: "Nowe zainteresowanie programem POWRÓT",
+          html: wrap(`<p>Nowe zainteresowanie programem POWRÓT: ${escHtml(fullName)}. Program w przygotowaniu — bez naboru. Zgoda na informację o naborze: ${consentNabor ? "tak" : "nie"}.</p><p>Treść jest tylko w panelu.</p><p><a style="color:#C9A24A" href="${link}">Otwórz panel</a></p>`) }).catch(() => {});
     })());
 
-    return Response.json({ ok: true, id: appId, pilne });
+    return Response.json({ ok: true, id: appId });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 400 });
   }

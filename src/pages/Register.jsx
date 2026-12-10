@@ -7,7 +7,7 @@ import AuthSwitch from "@/components/auth/AuthSwitch";
 import AuthField from "@/components/auth/AuthField";
 import GoogleButton from "@/components/auth/GoogleButton";
 import PasswordStrength from "@/components/auth/PasswordStrength";
-import { afterLoginTarget, providerReturnTo } from "@/lib/afterLogin";
+import { afterLoginTarget, providerReturnTo, pageTarget } from "@/lib/afterLogin";
 import useLoginText from "@/content/useLoginText";
 import { track } from "@/lib/track";
 import { TXT } from "@/content/legal/seller";
@@ -40,7 +40,7 @@ export default function Register() {
     if (!terms) return setError("Zaakceptuj regulamin i politykę prywatności.");
     setLoading(true);
     try {
-      await base44.auth.register({ email, password, name: name.trim(), letters });
+      await base44.auth.register({ email, password, name: name.trim(), letters, returnTo: pageTarget() || "" });
       setShowOtp(true);
     } catch (err) {
       setError(err.message || "Nie udało się założyć konta.");
@@ -100,7 +100,7 @@ export default function Register() {
   const handleResend = async () => {
     setError("");
     try {
-      await base44.auth.resendOtp(email);
+      await base44.auth.resendOtp(email, pageTarget() || "");
       setInfo("Wysłałem nowy link. Sprawdź skrzynkę (także folder spam).");
     } catch (err) {
       setError(err.message || "Nie udało się wysłać kodu.");

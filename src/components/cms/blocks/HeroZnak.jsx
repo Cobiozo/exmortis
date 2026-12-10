@@ -58,17 +58,17 @@ export default function HeroZnak({ d = {} }) {
       ];
 
   return (
-    <section className="relative isolate flex min-h-[88svh] items-center justify-center overflow-hidden bg-exm-bg">
+    <section className="relative isolate flex min-h-[80svh] items-center sm:min-h-[88svh] justify-center overflow-hidden bg-exm-bg">
       <Tlo d={d} />
 
-      <div className="relative z-10 mx-auto w-full max-w-[var(--exm-container)] px-[var(--exm-pad)] py-14 text-center md:py-20">
-        <Logo className="mx-auto h-16 w-16 sm:h-20 sm:w-20 md:h-24 md:w-24" />
+      <div className="relative z-10 mx-auto w-full max-w-[var(--exm-container)] px-[var(--exm-pad)] py-10 text-center sm:py-14 md:py-20">
+        <Logo className="mx-auto h-14 w-14 sm:h-20 sm:w-20 md:h-24 md:w-24" />
 
         {d.etykieta && <p className="exm-eyebrow mt-6">{d.etykieta}</p>}
 
         {/* Napis marki — jeden H1 dla czytników, bez podwójnego odczytu. */}
         <h1 className="sr-only">{`${napis} — ${dopelnienie}`}</h1>
-        <p aria-hidden="true" className="mt-5 md:mt-7">
+        <p aria-hidden="true" className="mt-4 sm:mt-5 md:mt-7">
           <span className="exm-wordmark block whitespace-nowrap text-exm-ivory text-[clamp(2.4rem,12vw,6.5rem)] tracking-[0.16em] sm:tracking-[0.24em]">
             {napis}
           </span>
@@ -78,22 +78,22 @@ export default function HeroZnak({ d = {} }) {
         </p>
 
         {d.lead && (
-          <p className="no-hyph mx-auto mt-7 max-w-[26ch] text-balance font-exm-serif text-exm-ivory text-[clamp(1.125rem,2.6vw,1.75rem)] leading-snug md:mt-9 md:max-w-[34ch]">
+          <p className="no-hyph mx-auto mt-5 max-w-[26ch] text-balance font-exm-serif text-exm-ivory text-[clamp(1.125rem,2.6vw,1.75rem)] leading-snug sm:mt-7 md:mt-9 md:max-w-[34ch]">
             {d.lead}
           </p>
         )}
 
-        <span aria-hidden="true" className="mx-auto mt-8 block h-px w-14 bg-exm-gold md:mt-10" />
+        <span aria-hidden="true" className="mx-auto mt-5 block h-px w-14 bg-exm-gold sm:mt-8 md:mt-10" />
 
         {/* 10.12.2026: podpis i opis jaśniejsze (kontrast ≥ 4,5:1 także na kadrze mobilnym). */}
-        {d.autor_podpis && <p className="mt-6 text-[15px] font-medium tracking-wide text-exm-ivory">{d.autor_podpis}</p>}
+        {d.autor_podpis && <p className="mt-4 text-[15px] font-medium tracking-wide text-exm-ivory sm:mt-6">{d.autor_podpis}</p>}
         {d.podlead && (
-          <p className="no-hyph mx-auto mt-3 max-w-[48ch] text-[16px] leading-relaxed text-[#e4dccb] md:text-[17px]">
+          <p className="no-hyph mx-auto mt-2 max-w-[48ch] text-[15px] leading-relaxed text-[#e4dccb] sm:mt-3 sm:text-[16px] md:text-[17px]">
             {d.podlead}
           </p>
         )}
 
-        <div className="mx-auto mt-8 flex w-full max-w-md flex-col gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4">
+        <div className="mx-auto mt-6 flex w-full max-w-md flex-col gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4">
           {przyciski.map((b, i) => <HeroBtn key={i} b={b} />)}
         </div>
 

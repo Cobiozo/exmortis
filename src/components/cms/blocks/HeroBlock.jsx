@@ -69,7 +69,10 @@ function HeroButtons({ d, className = "", center }) {
         <CmsButton b={first} />
         <Podpis t={d.podpis_przycisku} />
       </div>
-      {rest.map((b, i) => <CmsButton key={i} b={b} />)}
+      {/* Kolejne przyciski mogą mieć własny drobny podpis pod spodem (np. „Bezpłatne nagranie dostępne po zalogowaniu”). */}
+      {rest.map((b, i) => b.podpis
+        ? <div key={i} className="flex flex-col gap-3"><CmsButton b={b} /><Podpis t={b.podpis} /></div>
+        : <CmsButton key={i} b={b} />)}
     </div>
   );
 }

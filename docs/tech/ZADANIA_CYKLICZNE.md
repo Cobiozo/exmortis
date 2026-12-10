@@ -16,3 +16,12 @@ Pliki: `base44/workflows/*.jsonc`. Wywołują funkcje serwera z tokenem (`tick_t
 | SpotkaniaTick.jsonc | Spotkania — przypomnienia i higiena danych | WYŁĄCZONY — praca przeniesiona do „Zadania cykliczne” (o pełnych kwadransach). Co 15 minut: przypomnienia 24 h / 1 h przed spotkaniami, podziękowania z nagraniem 12 h po oraz usuwanie zapisów 90 dni po wydarzeniu (tick w | co 15 minutes | eventsPublic |
 | ZadaniaCykliczne.jsonc | Zadania cykliczne | Jeden przebieg co 5 minut (czas polski) obsługuje wszystkie zadania w tle: publikację zaplanowanych stron, wysyłkę i higienę biblioteki, rozgrzanie funkcji startowej i strony /dolacz, a o pełnych kwadransach (:00, :15, : | */5 * * * * | cronTick |
 | ZmianaAdresuTick.jsonc | Zmiana adresu e-mail — ponawianie | WYŁĄCZONY — praca przeniesiona do „Zadania cykliczne” (o pełnych kwadransach). Co 15 minut: wykrywa przyjęte zaproszenia, ponawia nieudane przeniesienia, oznacza wygasłe linki. | */15 * * * * | emailChange |
+
+
+## ZADANIE TECHNICZNE (zapisane 10.12.2026): POWRÓT — retencja dowodów zgód i jednorazowe powiadomienie o naborze
+
+Status: do wykonania. Nie jest osobnym projektem.
+
+1. **Automatyczne usuwanie dowodów zgód** (`purgeNaborProofs` w `base44/shared/retention.ts`): dowody zgody `kind = powrot_nabor` usuwane po 3 latach od wygaśnięcia zgody, najpóźniej 42 miesiące od udzielenia. Kod jest na gałęzi, ale zacznie działać dopiero przy najbliższym wdrożeniu funkcji wydarzeń (zadania cykliczne). **Termin: wdrożyć i sprawdzić na danych testowych najpóźniej do 31.12.2028** — pierwsze usunięcie może wypaść w 2029 r. (zgoda wycofana wcześnie = wygaśnięcie wcześniej niż po 6 mies.). Sprawdzić: usuwa tylko `powrot_nabor`, nie rusza innych zgód, wpis w dzienniku zadań.
+2. **Przed pierwszą rzeczywistą wysyłką informacji o naborze** (bez osobnego modułu wysyłkowego): powiadomienie może pójść tylko raz i tylko gdy jednocześnie: zgłoszenie istnieje; `consent_nabor_at` jest ustawione, a `consent_nabor_withdrawn_at` puste; od `consent_nabor_at` nie minęło 6 miesięcy; powiadomienie nie zostało wcześniej wysłane. Przed wysyłką dodać znacznik wykorzystania zgody (np. kolumna `nabor_notified_at` w `powrot_applications` + `used_at` w dowodzie zgody) i ustawiać go atomowo przy wysyłce, tak by druga wysyłka była niemożliwa. Po wysyłce zgoda wygasa.
+3. **Przed rozpoczęciem właściwego naboru**: ponowna weryfikacja prawna §3 pkt 10 lit. b polityki prywatności (oraz okresu 3 lat dla dowodów zgód).

@@ -177,6 +177,7 @@ export default function PowrotAppCard({ a, onClose, onDelete, onReload }) {
           <div><p className="technical text-[10px] text-foreground/45 mb-1">ANKIETA</p><p className={st.key === "done" ? "gold-text" : st.key === "expired" ? "blood-text" : "text-foreground/70"}>{st.label}</p></div>
           {a.invite_sent_at && <div><p className="technical text-[10px] text-foreground/45 mb-1">ROZMOWA WSTĘPNA</p><p className="text-foreground/70">{detail?.booking ? `${dt(detail.booking.starts_at)} · ${detail.booking.status === "POTWIERDZONA" ? "potwierdzona" : detail.booking.status.toLowerCase()}` : `zaproszenie ${dd(a.invite_sent_at)}, ważne do ${dd(a.invite_expires_at)}`}</p></div>}
           <div><p className="technical text-[10px] text-foreground/45 mb-1">CZAS OBSŁUGI</p><p className="text-foreground/70">{a.czas_min || 0} min</p></div>
+          <div><p className="technical text-[10px] text-foreground/45 mb-1">INFORMACJA O NABORZE</p><p className="text-foreground/70">{!a.consent_nabor_at ? "bez zgody" : a.consent_nabor_withdrawn_at ? `zgoda wycofana ${dd(a.consent_nabor_withdrawn_at)}` : <>zgoda {dd(a.consent_nabor_at)} <button onClick={() => run("nabor", { action: "nabor_wycofaj" }, "Zgoda wycofana.", "Oznaczyć wycofanie zgody na informację o naborze?")} disabled={!!busy} className="ml-2 text-xs gold-text underline">Oznacz wycofanie</button></>}</p></div>
         </div>
         <div className="flex flex-wrap gap-2 md:justify-end">
           {!a.survey_done_at && <button onClick={() => run("survey", { action: "survey" }, (r) => (r?.mail === "wyslany" ? "Ankieta wysłana." : "Ankieta czeka w kolejce wysyłki."), `Wysłać ankietę do ${a.full_name}?`)} disabled={!!busy} className="btn-ghost !py-2 !px-3 text-xs">{busy === "survey" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} {st.key === "none" ? "Wyślij ankietę" : "Wyślij ankietę ponownie"}</button>}
@@ -199,7 +200,7 @@ export default function PowrotAppCard({ a, onClose, onDelete, onReload }) {
       )}
 
       <div className="grid md:grid-cols-2 gap-5">
-        <Line label="CO SPRAWIA, ŻE TERAZ" value={a.situation} />
+        <Line label="WIADOMOŚĆ" value={a.situation} />
         <Line label="ZMIANA W 6 MIESIĘCY" value={a.goal} />
         <Line label="OBSZAR" value={lists(a.return_from) + (a.return_from_other ? ` — ${a.return_from_other}` : "")} />
         <Line label="OD JAK DAWNA" value={a.duration} />

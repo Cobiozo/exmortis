@@ -53,6 +53,12 @@ async function purgeContactAndEvents(base44) {
   return { kontakt_12m: (kontakt?.length || 0) + (kontaktApp?.length || 0), zapisy_anonim: zapisy?.length || 0 };
 }
 
+// 10.12.2026: dowody zgody na jednorazową informację o naborze POWRÓT (rejestr zgód, rodzaj powrot_nabor).
+// Zgoda wygasa najpóźniej po 6 miesiącach (wycofanie, wysyłka albo usunięcie zgłoszenia); dowód zostaje 3 lata od wygaśnięcia,
+// czyli jest usuwany 42 miesiące od udzielenia. Wyłącznie rozliczalność i ochrona roszczeń — nie do dalszej komunikacji.
+const purgeNaborProofs = (base44) => runSql(base44, `DELETE FROM public.exm_consent WHERE data->>'kind' = 'powrot_nabor'
+  AND (data->>'given_at')::timestamptz < now() - interval '42 months' RETURNING 1`).then((r) => (Array.isArray(r) ? r.length : 0)).catch(() => 0);
+
 export async function runRetention(base44) {
   const withdrawn = await consentFilter(base44, { kind: "test_art9", status: "wycofana" }, "-created_date", 1000);
   const emails = [...new Set(withdrawn.map((c) => String(c.email).toLowerCase()))];
@@ -70,7 +76,8 @@ export async function runRetention(base44) {
     purgeLogs(base44.asServiceRole.entities.SecurityLog, before),
   ]);
   const podcast_6m = await purgePodcastApps(base44);
+  const powrot_zgody_nabor = await purgeNaborProofs(base44);
   const { kontakt_12m, zapisy_anonim } = await purgeContactAndEvents(base44);
   return { podcast_6m, kontakt_12m, zapisy_anonim, quiz_12m: quiz.length, quiz_wycofane: quizW.length, powrot: powrot.length, listy_niepotwierdzone: listy,
-    dziennik_odtworzen, dziennik_bezpieczenstwa };
+    dziennik_odtworzen, dziennik_bezpieczenstwa, powrot_zgody_nabor };
 }
