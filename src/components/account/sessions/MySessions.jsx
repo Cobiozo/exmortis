@@ -66,7 +66,7 @@ export default function MySessions() {
   const head = (
     <div className="mb-10">
       <p className="technical text-[10px] gold-text mb-3">UMÓW INDYWIDUALNE SPOTKANIE</p>
-      <p className="text-sm text-foreground/60 max-w-[640px]">Tu umawiasz indywidualne spotkania 1:1: sesje programu POWRÓT albo <Link to="/skarbiec/rozmowa-na-progu" className="gold-text underline underline-offset-4">Rozmowę na progu</Link> — osobną, jednorazową usługę. Termin wybierasz z dostępnych godzin.</p>
+      <p className="text-sm text-foreground/60 max-w-[640px]">Tu umawiasz indywidualne spotkania: sesje programu POWRÓT albo <Link to="/skarbiec/rozmowa-na-progu" className="gold-text underline underline-offset-4">Rozmowę na progu</Link> — osobną, jednorazową usługę. Termin wybierasz z dostępnych godzin.</p>
     </div>
   );
 

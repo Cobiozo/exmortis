@@ -180,7 +180,7 @@ export default function StartPanel({ state, go }) {
           <h2 id="st-qa" className={h2}>Szybkie akcje</h2>
           <div className="grid grid-cols-2 gap-2 mt-4">
             {[
-              ["sesje", "Umów spotkanie 1:1", "Wolne terminy", CalendarPlus],
+              ["sesje", "Umów spotkanie indywidualne", "Wolne terminy", CalendarPlus],
               ["zakupy", "Zakupy i faktury", "Historia zamówień", Receipt],
               [null, "Skarbiec", "Materiały na drogę", Gem, "/skarbiec"],
               ["ustawienia", "Ustawienia konta", "Dane, hasło, zgody", Settings],

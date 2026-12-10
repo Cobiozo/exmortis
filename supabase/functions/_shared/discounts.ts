@@ -51,6 +51,13 @@ export async function applyDiscount(base44, rawCode, lines, buyerEmail = "", ses
   const rows = pids.length ? await runSql(base44, `SELECT id::text AS id FROM public.products WHERE product_type = 'karta' AND id::text IN (${pids.map(escStr).join(",")})`, true) : [];
   const cards = rows.map((r) => r.id);
   const fromCard = String(found.opis || "").startsWith("Karta podarunkowa");
+  // Zasada właściciela (10.12.2026): kody rabatowe nie obniżają usług — Rozmowy na progu, programu POWRÓT
+  // (product_type „usluga”) ani kart podarunkowych. Wyjątki: kod z karty podarunkowej (to zapłacone pieniądze)
+  // i kod, który w panelu wprost wskazuje daną usługę w „product_ids”.
+  if (!fromCard && pids.length) {
+    const uslugi = await runSql(base44, `SELECT id::text AS id FROM public.products WHERE product_type = 'usluga' AND id::text IN (${pids.map(escStr).join(",")})`, true).catch(() => []);
+    for (const r of uslugi || []) if (!ids.map(String).includes(String(r.id)) && !bezIds.includes(String(r.id))) bezIds.push(String(r.id));
+  }
   // Pakiety „bez kodów rabatowych” (26.11.2026): pakiet ma już obniżoną cenę, więc zwykły kod go nie obejmuje.
   // Kod z karty podarunkowej to zapłacone pieniądze — działa także na takie pakiety.
   if (!fromCard && pids.length) {
@@ -84,7 +91,7 @@ export async function applyDiscount(base44, rawCode, lines, buyerEmail = "", ses
     .reduce((s, l) => s + l.unit * l.qty, 0);
   const onlyCards = lines.length > 0 && lines.every((l) => cards.includes(String(l.product_id)));
   if (base === 0 && found.bez_promocji === true && !onlyCards && allowed && allowed.size === 0) throw bad("Ten kod działa tylko w cenie regularnej — teraz obowiązuje niższa cena promocyjna");
-  if (base === 0 && bezIds.length && !onlyCards && lines.every((l) => bezIds.includes(String(l.product_id)) || cards.includes(String(l.product_id)))) throw bad("Ten kod nie obejmuje programu POWRÓT ani Rozmowy na progu");
+  if (base === 0 && bezIds.length && !onlyCards && lines.every((l) => bezIds.includes(String(l.product_id)) || cards.includes(String(l.product_id)))) throw bad("Kody rabatowe nie obejmują programu POWRÓT ani Rozmowy na progu");
   if (base === 0) throw new Error(onlyCards ? (fromCard ? "Kodem z karty podarunkowej nie opłacisz innej karty podarunkowej" : "Kodów rabatowych nie łączy się z kartą podarunkową") : "Kod nie obejmuje produktów w koszyku");
   // Minimalna wartość objętych kodem produktów (np. kod 20 zł po zakupie: od 49 zł).
   // Każdy kod rabatowy działa od 29 zł (wyższy próg kodu — min_zl — wygrywa). Karta podarunkowa to zapłacone pieniądze — bez progu.

@@ -15,7 +15,7 @@ export default function PowrotTeaser({ label } = {}) {
   const facts = [
     ["Czas", POWROT.months],
     ["Sesje", `${POWROT.sessions} × ${POWROT.length}`],
-    ["Forma", `1:1 · ${POWROT.form}`],
+    ["Forma", `Indywidualnie · ${POWROT.form}`],
     ["Start", POWROT.start],
   ];
   return (
