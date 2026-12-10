@@ -208,6 +208,30 @@ function normalizeItem(it: any, p: string, key: Function, err: Function) {
   return base;
 }
 
+// Powiązania kart z lekcjami w obie strony: lessons[].cards ∪ workbook.cards[].lessons (także po imporcie samego zeszytu).
+export function linkCards(spec: any, lessons: any[]) {
+  const wcards = spec?.workbook?.cards || [];
+  const known = new Set(wcards.map((c: any) => c.key));
+  const lessonKeys = new Set(lessons.map((l) => l.key).filter(Boolean));
+  const byLesson = new Map<string, Set<string>>();
+  const byCard = new Map<string, Set<string>>();
+  const add = (lk: string, ck: string) => {
+    if (!lk || !lessonKeys.has(lk) || !known.has(ck)) return;
+    byLesson.set(lk, new Set([...(byLesson.get(lk) || []), ck]));
+    byCard.set(ck, new Set([...(byCard.get(ck) || []), lk]));
+  };
+  for (const l of lessons) for (const ck of l.cards || []) add(l.key, ck);
+  for (const c of wcards) for (const lk of c.lessons || []) add(lk, c.key);
+  // Kolejność kart przy lekcji = kolejność w zeszycie.
+  const order = new Map(wcards.map((c: any, i: number) => [c.key, i]));
+  const sortCards = (s?: Set<string>) => [...(s || [])].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  const lessonOrder = new Map(lessons.map((l, i) => [l.key, (l.order ?? i)]));
+  return {
+    lessons: lessons.map((l) => ({ ...l, cards: l.key ? sortCards(byLesson.get(l.key)) : (l.cards || []) })),
+    workbook: spec?.workbook ? { ...spec.workbook, cards: wcards.map((c: any) => ({ ...c, lessons: [...(byCard.get(c.key) || [])].sort((a, b) => (lessonOrder.get(a) ?? 0) - (lessonOrder.get(b) ?? 0)) })) } : null,
+  };
+}
+
 // ---------- odczyt stanu ----------
 export async function readSpec(base44, pid: string) {
   const [row] = await runSql(base44, `SELECT value FROM public.app_settings WHERE key = ${escStr(SPEC_KEY(pid))}`, true).catch(() => []);
