@@ -24,7 +24,7 @@ export async function ensurePayColumns(base44) {
 export const PAY_DAYS = 7;
 export const PAY_MIN = 100;
 export const PAY_MAX = 20000;
-export const PROGRAM_NAME = "Program POWRÓT — 8 sesji mentoringowych 1:1";
+export const PROGRAM_NAME = "Program POWRÓT — 8 sesji mentoringu indywidualnego";
 
 export const payLink = (appUrl: string, token: string) => `${appUrl}/powrot/platnosc?t=${token}`;
 

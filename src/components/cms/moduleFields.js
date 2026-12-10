@@ -8,6 +8,13 @@ const TYTUL = { k: "tytul", label: "Nagłówek sekcji", typ: "textarea", max: 80
 const LEAD = { k: "tekst", label: "Wstęp pod nagłówkiem (zwykły tekst)", typ: "textarea", max: 260 };
 
 export const MODULE_FIELDS = {
+  // Polecany materiał (10.12.2026): co pokazać pod pierwszym ekranem i na górze /zacznij.
+  polecany: [
+    ETYKIETA,
+    { k: "zrodlo", label: "Co polecić", typ: "select", opcje: [["najnowszy", "Najnowszy odcinek podcastu (domyślnie)"], ["odcinek", "Wybrany odcinek podcastu"], ["cisza", "Chwila ciszy"]] },
+    { k: "odcinek", label: "Wybrany odcinek — adres (np. 01-po-drugiej-stronie); tylko przy „Wybrany odcinek”", typ: "text", max: 90 },
+    { k: "tekst", label: "Jedno zdanie o wartości (puste = krótki opis odcinka)", typ: "textarea", max: 200 },
+  ],
   krotka_historia: [
     ETYKIETA,
     { k: "zdjecie", label: "Portret (kadr 4:5, kadrowanie wybierasz przy zdjęciu)", typ: "image" },

@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Logo from "@/components/exmortis/Logo";
+import { track } from "@/lib/track";
 
 // Pierwszy ekran strony głównej — wariant „znak” (etap 2, 18.11.2026).
 // Sygnet → EXMORTIS → ZE ŚMIERCI → zdanie → złota linia → Dawid, mentor powrotu → opis → dwa przyciski.
@@ -13,10 +14,12 @@ function HeroBtn({ b }) {
   const cls = `${STY[b.styl] || STY.zloty} w-full sm:w-auto`;
   const inner = <>{b.etykieta}{b.strzalka && <ArrowRight className="h-4 w-4" aria-hidden="true" />}</>;
   const link = b.link || "/";
+  // Pomiar (10.12.2026): tylko nazwa przycisku w sumie dziennej, bez danych osobowych.
+  const onClick = () => track("cta_hero", { przycisk: String(b.etykieta || "").slice(0, 40) });
   if (/^(https:|mailto:|tel:|#)/i.test(link)) {
-    return <a href={link} className={cls}>{inner}</a>;
+    return <a href={link} className={cls} onClick={onClick}>{inner}</a>;
   }
-  return <Link to={link} className={cls}>{inner}</Link>;
+  return <Link to={link} className={cls} onClick={onClick}>{inner}</Link>;
 }
 
 // Tło: telefon dostaje kadr pionowy, komputer poziomy. Obraz jest ozdobny (alt pusty), ładowany od razu.
@@ -82,9 +85,10 @@ export default function HeroZnak({ d = {} }) {
 
         <span aria-hidden="true" className="mx-auto mt-8 block h-px w-14 bg-exm-gold md:mt-10" />
 
-        {d.autor_podpis && <p className="mt-6 text-sm text-exm-muted">{d.autor_podpis}</p>}
+        {/* 10.12.2026: podpis i opis jaśniejsze (kontrast ≥ 4,5:1 także na kadrze mobilnym). */}
+        {d.autor_podpis && <p className="mt-6 text-[15px] font-medium tracking-wide text-exm-ivory">{d.autor_podpis}</p>}
         {d.podlead && (
-          <p className="no-hyph mx-auto mt-3 max-w-[46ch] text-[15px] leading-relaxed text-exm-muted md:text-base">
+          <p className="no-hyph mx-auto mt-3 max-w-[48ch] text-[16px] leading-relaxed text-[#e4dccb] md:text-[17px]">
             {d.podlead}
           </p>
         )}

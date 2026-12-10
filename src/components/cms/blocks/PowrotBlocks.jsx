@@ -87,7 +87,7 @@ export function PowrotInvestment({ d, label }) {
     <>
       <SectionHeader eyebrow={d.etykieta || label} title={d.tytul} />
       <div className="mt-8 md:mt-10">
-        <BrandCard variant="usługa" label="POWRÓT · MENTORING 1:1" className="!border-exm-gold-line !bg-exm-surface-2" action={<Buttons list={d.przyciski} />}>
+        <BrandCard variant="usługa" label="POWRÓT · MENTORING INDYWIDUALNY" className="!border-exm-gold-line !bg-exm-surface-2" action={<Buttons list={d.przyciski} />}>
           <p className="font-exm-serif text-4xl leading-none text-exm-gold md:text-5xl">{POWROT.priceText}</p>
           <ul className="mt-5 space-y-2 text-[15px] text-exm-muted">
             {POWROT_INCLUDES.map((t) => (

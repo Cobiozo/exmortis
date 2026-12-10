@@ -29,7 +29,8 @@ export default function NewsletterSection({ label } = {}) {
     setError("");
     try {
       await base44.functions.invoke("subscribeNewsletter", { email });
-      track("Lead", { content_name: "newsletter" });
+      // 10.12.2026: wysłanie formularza to jeszcze nie zapis — „Lead” liczymy dopiero po potwierdzeniu (/listy/potwierdz).
+      track("listy_formularz", { miejsce: "sekcja" });
       setSent(true);
       setEmail("");
       // Popupy „bez subskrybentów” nie pokazują się już w tej przeglądarce.

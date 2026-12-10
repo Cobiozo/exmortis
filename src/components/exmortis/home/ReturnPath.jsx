@@ -3,6 +3,7 @@ import SafeImg from "@/components/cms/SafeImg";
 import Section from "@/components/exmortis/ui/Section";
 import Container from "@/components/exmortis/ui/Container";
 import SectionHeader from "@/components/exmortis/ui/SectionHeader";
+import BrandButton from "@/components/exmortis/ui/BrandButton";
 
 // „Droga — cztery etapy” (etap 2, 18.11.2026): pozioma mapa na komputerze, pionowa oś na telefonie.
 // Opcjonalne tło sekcji (pole „tlo”, mocno przyciemnione). Etapy opisują sposób myślenia, nie przebieg.
@@ -50,6 +51,8 @@ export default function ReturnPath({ d = {}, label }) {
         <p className="mt-10 max-w-[60ch] text-[14px] leading-relaxed text-exm-muted">
           Ta mapa opisuje sposób myślenia o powrocie. Nie gwarantuje przebiegu ani czasu — każdy wraca swoim tempem.
         </p>
+        {/* 10.12.2026: z mapy do opisu drogi (program POWRÓT pracuje na tych czterech etapach). */}
+        <div className="mt-7"><BrandButton to="/powrot?src=home-mapa" variant="secondary">Poznaj drogę powrotu</BrandButton></div>
       </Container>
     </Section>
   );
