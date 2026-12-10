@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Logo from "@/components/exmortis/Logo";
+import { track } from "@/lib/track";
 
 // Pierwszy ekran strony głównej — wariant „znak” (etap 2, 18.11.2026).
 // Sygnet → EXMORTIS → ZE ŚMIERCI → zdanie → złota linia → Dawid, mentor powrotu → opis → dwa przyciski.
@@ -13,10 +14,12 @@ function HeroBtn({ b }) {
   const cls = `${STY[b.styl] || STY.zloty} w-full sm:w-auto`;
   const inner = <>{b.etykieta}{b.strzalka && <ArrowRight className="h-4 w-4" aria-hidden="true" />}</>;
   const link = b.link || "/";
+  // Pomiar (10.12.2026): tylko nazwa przycisku w sumie dziennej, bez danych osobowych.
+  const onClick = () => track("cta_hero", { przycisk: String(b.etykieta || "").slice(0, 40) });
   if (/^(https:|mailto:|tel:|#)/i.test(link)) {
-    return <a href={link} className={cls}>{inner}</a>;
+    return <a href={link} className={cls} onClick={onClick}>{inner}</a>;
   }
-  return <Link to={link} className={cls}>{inner}</Link>;
+  return <Link to={link} className={cls} onClick={onClick}>{inner}</Link>;
 }
 
 // Tło: telefon dostaje kadr pionowy, komputer poziomy. Obraz jest ozdobny (alt pusty), ładowany od razu.
