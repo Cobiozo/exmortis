@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, AlertTriangle, LifeBuoy, ArrowLeft, ArrowRight, Printer, Eraser } from "lucide-react";
-import { promptHash } from "./workbookStore";
+import { meaningHash } from "./workbookStore";
 
 // Jedna karta zeszytu. Treść szablonu renderowana jako tekst (nigdy jako HTML).
 // Odpowiedzi trafiają wyłącznie do stanu rodzica (pamięć / zapis lokalny) — żadnych wywołań sieciowych.
@@ -78,9 +78,9 @@ function Choice({ item, value, onChange }) {
   );
 }
 
-export function ItemView({ item, answers, setAnswer, lessonTitle, onOpenLesson, index }) {
+export function ItemView({ item, card, answers, setAnswer, lessonTitle, onOpenLesson, index }) {
   const val = answers[item.key]?.v;
-  const set = (v) => setAnswer(item.key, { v, h: promptHash(item.prompt) });
+  const set = (v) => setAnswer(item.key, { v, h: meaningHash(card, item) });
   const hintId = useId();
   switch (item.type) {
     case "heading": return <h3 className="shop-heading text-xl text-[#F5EFE1] pt-2">{item.text || item.title}</h3>;
@@ -138,7 +138,7 @@ export default function WorkbookCard({ card, answers, setAnswer, lessonsByKey, o
       <div className="mt-6 space-y-6">
         {card.items.map((it, i) => {
           if (it.key) n++;
-          return <ItemView key={it.key || `${card.key}-${i}`} item={it} index={n} answers={answers} setAnswer={setAnswer}
+          return <ItemView key={it.key || `${card.key}-${i}`} item={it} card={card} index={n} answers={answers} setAnswer={setAnswer}
             lessonTitle={it.lesson ? lessonsByKey.get(it.lesson)?.title : ""} onOpenLesson={onOpenLesson} />;
         })}
       </div>

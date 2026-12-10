@@ -56,14 +56,15 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
   const setWipe = (v) => { const next = { ...cfg, wipeOnLogout: v }; store.writeCfg(uid, pid, next); setCfg(next); };
   const wipeAll = () => { store.wipeCourse(uid, pid); setState({ answers: {}, saved_at: null }); setWipeAsk(false); setSavedAt(null); };
 
-  // Przeniesienie odpowiedzi z poprzedniej wersji: tylko pytania o tym samym kluczu i niezmienionej treści.
+  // Przeniesienie odpowiedzi z poprzedniej wersji: tylko ćwiczenia o tym samym kluczu i niezmienionym znaczeniu
+  // (treść, instrukcja, opcje, scena — store.meaningHash). Pozostałe zostają przy starej wersji.
   const migrate = (o) => {
-    const items = new Map(cards.flatMap((c) => c.items.filter((i) => i.key).map((i) => [i.key, i])));
+    const items = new Map(cards.flatMap((c) => c.items.filter((i) => i.key).map((i) => [i.key, store.meaningHash(c, i)])));
     const answers = { ...state.answers };
     let moved = 0;
     for (const [k, a] of Object.entries(o.data.answers)) {
-      const it = items.get(k);
-      if (it && a?.h === store.promptHash(it.prompt) && !store.answered(answers[k]?.v)) { answers[k] = a; moved++; }
+      const h = items.get(k);
+      if (h && a?.h === h && !store.answered(answers[k]?.v)) { answers[k] = a; moved++; }
     }
     const next = { ...state, answers };
     setState(next); store.save(uid, pid, wb.key, wb.version, cfg.mode, next);

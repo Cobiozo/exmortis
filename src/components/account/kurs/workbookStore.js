@@ -19,6 +19,17 @@ export function promptHash(s) {
   return (h >>> 0).toString(36);
 }
 
+// Odcisk znaczenia ćwiczenia: odpowiedź przechodzi do nowej wersji zeszytu tylko wtedy, gdy nie zmieniły się
+// rodzaj pytania, jego treść, instrukcja (hint), opcje wyboru ani scena karty. Każda z tych zmian może zmienić
+// sens odpowiedzi — wtedy odpowiedź zostaje przy starej wersji i nie jest przenoszona.
+export function meaningHash(card, item) {
+  const scenes = [card?.scene?.text || "", ...((card?.items || []).filter((i) => i.type === "scene").map((i) => i.text || ""))];
+  return promptHash(JSON.stringify([
+    item?.type || "", item?.prompt || "", item?.hint || "",
+    (item?.options || []).map((o) => [o.key, o.text || ""]), item?.allowOwn ? 1 : 0, scenes,
+  ]));
+}
+
 export function readCfg(uid, pid) {
   return safe(() => JSON.parse(localStorage.getItem(cfgKey(uid, pid)) || "null"), null) || { mode: "memory", wipeOnLogout: false };
 }
