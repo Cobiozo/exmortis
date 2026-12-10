@@ -1,0 +1,332 @@
+{
+  "schemaVersion": "1.0",
+  "course": {
+    "key": "M01",
+    "title": "Sztuka słuchania",
+    "subtitle": "Dlaczego ludzie przestają nam mówić ważne rzeczy?",
+    "author": "Dawid",
+    "contentVersion": "5.0-R",
+    "status": "draft",
+    "description": "Cztery moduły. Osiem kart pracy. Jedna praktyka, do której możesz wracać.\nNie chodzi o to, by ludzie mówili nam wszystko. Chodzi o to, jak przyjmujemy to, czym zechcą się podzielić.",
+    "goals": [],
+    "forWhom": [],
+    "access": ""
+  },
+  "modules": [
+    { "key": "M01-MOD01", "title": "Moduł 01", "order": 1 },
+    { "key": "M01-MOD02", "title": "Moduł 02", "order": 2 },
+    { "key": "M01-MOD03", "title": "Moduł 03", "order": 3 },
+    { "key": "M01-MOD04", "title": "Moduł 04", "order": 4 }
+  ],
+  "lessons": [
+    { "key": "M01-L01", "module": "M01-MOD01", "order": 1, "title": "Rozmowa to nie tylko wymiana informacji", "slides": "1–5", "videos": [{ "key": "M01-L01-V01", "file": "M01-L01.mp4" }], "cards": ["M01-START", "M01-CEL"] },
+    { "key": "M01-L02", "module": "M01-MOD01", "order": 2, "title": "Prywatność, gotowość i odbiór reakcji", "slides": "6–9", "videos": [{ "key": "M01-L02-V01", "file": "M01-L02.mp4" }], "cards": ["M01-A"] },
+    { "key": "M01-L03", "module": "M01-MOD01", "order": 3, "title": "Dwie wersje rozmowy i ryzyko zabrania głosu", "slides": "10–14", "videos": [{ "key": "M01-L03-V01", "file": "M01-L03.mp4" }], "cards": ["M01-B"] },
+    { "key": "M01-L04", "module": "M01-MOD02", "order": 1, "title": "Dyskrecja i zakres zgody", "slides": "15–17", "videos": [{ "key": "M01-L04-V01", "file": "M01-L04.mp4" }], "cards": ["M01-C"] },
+    { "key": "M01-L05", "module": "M01-MOD02", "order": 2, "title": "Kiedy informacja staje się argumentem, a pomoc — radą", "slides": "18–20", "videos": [{ "key": "M01-L05-V01", "file": "M01-L05.mp4" }], "cards": ["M01-C", "M01-D"] },
+    { "key": "M01-L06", "module": "M01-MOD02", "order": 3, "title": "Pomoc na warunkach rozmówcy i granice poufności", "slides": "21–25", "videos": [{ "key": "M01-L06-V01", "file": "M01-L06.mp4" }], "cards": ["M01-D"] },
+    { "key": "M01-L07", "module": "M01-MOD03", "order": 1, "title": "Trzy pytania, które porządkują rozumienie", "slides": "26–29", "videos": [{ "key": "M01-L07-V01", "file": "M01-L07.mp4" }], "cards": ["M01-E"] },
+    { "key": "M01-L08", "module": "M01-MOD03", "order": 2, "title": "Parafraza i sprawdzanie rozumienia w praktyce", "slides": "30–34", "videos": [{ "key": "M01-L08-V01", "file": "M01-L08.mp4" }], "cards": ["M01-F"] },
+    { "key": "M01-L09", "module": "M01-MOD03", "order": 3, "title": "Pauza, niezgoda i praktyka", "slides": "35–38", "videos": [{ "key": "M01-L09-V01", "file": "M01-L09.mp4" }], "cards": ["M01-PRAKTYKA"] },
+    { "key": "M01-L10", "module": "M01-MOD04", "order": 1, "title": "Intencja, zachowanie i informacja zwrotna", "slides": "39–43", "videos": [{ "key": "M01-L10-V01", "file": "M01-L10.mp4" }], "cards": ["M01-G"] },
+    { "key": "M01-L11", "module": "M01-MOD04", "order": 2, "title": "Naprawa bez wymuszania pojednania", "slides": "44–47", "videos": [{ "key": "M01-L11-V01", "file": "M01-L11.mp4" }], "cards": ["M01-G", "M01-G-WARIANT"] },
+    { "key": "M01-L12", "module": "M01-MOD04", "order": 3, "title": "Bezpieczeństwo, trzy rozmowy i zakończenie", "slides": "48–54", "videos": [{ "key": "M01-L12-V01", "file": "M01-L12.mp4" }], "cards": ["M01-G-WARIANT", "M01-H", "M01-SPRAWDZENIE", "M01-DOMKNIECIE"] }
+  ],
+  "materials": [
+    { "key": "M01-ZESZYT-PDF", "title": "Zeszyt uczestnika (PDF do druku)", "version": "5.1-R", "file": "EXMORTIS_M01_Zeszyt_uczestnika_V5_1_R_podglad.pdf", "kind": "pdf", "description": "Oryginalny zeszyt — do pobrania, druku i pracy niezależnie od platformy." }
+  ],
+  "workbook": {
+    "key": "M01-ZESZYT",
+    "version": "5.1-R",
+    "title": "Sztuka słuchania — zeszyt uczestnika",
+    "intro": "Najpierw własna odpowiedź. Potem porównanie. Na końcu jedna rzecz, którą możesz zrobić inaczej.",
+    "cards": [
+      {
+        "key": "M01-START", "kind": "start", "eyebrow": "Start / Twoja praca", "title": "Jak korzystać z zeszytu",
+        "lead": "Ten kurs pomaga ćwiczyć własne zachowanie w rozmowie. Nie uczy, jak skłonić kogoś do zwierzeń.",
+        "items": [
+          { "type": "heading", "text": "Rytm pracy" },
+          { "type": "info", "text": "Obejrzyj wskazane nagrania. Zatrzymaj film, wykonaj kartę, a dopiero potem przeczytaj przykładowe rozwiązania (przycisk „Zobacz przykładowe omówienie” przy karcie). Nie musisz uzupełniać wszystkiego naraz. Do każdej karty możesz wrócić." },
+          { "type": "heading", "text": "Bezpieczeństwo i prywatność" },
+          { "type": "info", "text": "Ćwiczenia są dobrowolne. Wybieraj sceny fikcyjne lub zwykłe, bezpieczne rozmowy. Nie zapisuj imion, nazwisk, cudzych zwierzeń ani danych umożliwiających identyfikację. Nie nagrywaj rozmów i nie przesyłaj wypełnionych kart innym bez potrzeby. Jeśli notatki mogłyby narazić Cię na niebezpieczeństwo, nie twórz ich." },
+          { "type": "warning", "text": "Nie ćwicz w sytuacji przemocy, przymusu, zastraszania ani obawy przed odwetem. Przemoc nie jest zwyczajnym konfliktem do rozwiązania za pomocą lepszej komunikacji. Nie masz obowiązku konfrontacji ani pojednania z osobą krzywdzącą." },
+          { "type": "helpBox", "title": "Gdzie szukać pomocy", "text": "Bezpośrednie zagrożenie życia lub zdrowia: 112. Niebieska Linia: 800 120 002 (bezpłatna, całodobowa pomoc informacyjna i wsparcie; nie numer alarmowy). Gdy podejrzewasz krzywdzenie dziecka, zwróć się do właściwych służb lub instytucji ochrony dzieci." },
+          { "type": "info", "text": "Materiał edukacyjny i mentorski, nie psychoterapia, diagnoza ani indywidualna porada prawna, psychologiczna czy medyczna." }
+        ],
+        "review": ["Numery pomocy (112, Niebieska Linia 800 120 002) sprawdzić bezpośrednio przed publikacją."]
+      },
+      {
+        "key": "M01-MAPA", "kind": "info", "eyebrow": "Mapa kursu", "title": "Cztery moduły, dwanaście nagrań",
+        "lead": "Każda karta ma swoje miejsce. Nie traktuj jej jak dodatkowej lekcji do zaliczenia.",
+        "items": [
+          { "type": "info", "text": "01 · Rozmowa to nie tylko wymiana informacji · slajdy 1–5 · Cel\n02 · Prywatność, gotowość i odbiór reakcji · slajdy 6–9 · Karta A\n03 · Dwie wersje rozmowy i ryzyko zabrania głosu · slajdy 10–14 · Karta B\n04 · Dyskrecja i zakres zgody · slajdy 15–17 · Karta C\n05 · Kiedy informacja staje się argumentem, a pomoc — radą · slajdy 18–20 · Karty C i D\n06 · Pomoc na warunkach rozmówcy i granice poufności · slajdy 21–25 · Karta D\n07 · Trzy pytania, które porządkują rozumienie · slajdy 26–29 · Karta E\n08 · Parafraza i sprawdzanie rozumienia w praktyce · slajdy 30–34 · Karta F\n09 · Pauza, niezgoda i praktyka · slajdy 35–38 · Praktyka\n10 · Intencja, zachowanie i informacja zwrotna · slajdy 39–43 · Karta G\n11 · Naprawa bez wymuszania pojednania · slajdy 44–47 · Karta G i wariant\n12 · Bezpieczeństwo, trzy rozmowy i zakończenie · slajdy 48–54 · Karta H, sprawdzenie rozumienia" },
+          { "type": "info", "text": "Po kursie: sprawdzenie rozumienia, przykładowe rozwiązania oraz plan dalszej praktyki." },
+          { "type": "summary", "title": "Zasada", "text": "Najpierw własna odpowiedź. Potem porównanie. Na końcu jedna rzecz, którą możesz zrobić inaczej." }
+        ]
+      },
+      {
+        "key": "M01-CEL", "kind": "card", "label": "Cel", "eyebrow": "Start / Mój cel", "title": "Mój cel",
+        "items": [
+          { "type": "longText", "key": "M01-CEL-Q1", "prompt": "Jakie jedno moje zachowanie w zwyczajnej rozmowie chcę lepiej rozumieć?", "rows": 3 }
+        ],
+        "review": ["Neutralność płciowa: było „…chciałbym lepiej rozumieć?”, jest „…chcę lepiej rozumieć?”."]
+      },
+      {
+        "key": "M01-A", "kind": "card", "label": "A", "eyebrow": "Moduł 01 / Karta A", "title": "Fakt, domysł, zobowiązanie",
+        "goal": "Rozpoznać, kiedy moje wyjaśnienie zastępuje rzeczywistą wypowiedź rozmówcy.",
+        "scene": { "label": "Scena fikcyjna", "text": "Koleżanka mówi: „Nie chcę jeszcze rozmawiać o moim nowym pomyśle”. Wczoraj zwyczajnie rozmawiała z Tobą o pracy." },
+        "items": [
+          { "type": "longText", "key": "M01-A-Q1", "prompt": "Co rzeczywiście wiem?", "hint": "Zapisz słowa rozmówczyni i znane okoliczności. Nie przypisuj jej intencji." },
+          { "type": "longText", "key": "M01-A-Q2", "prompt": "Czego nie wiem?", "hint": "Zapisz dwa możliwe wyjaśnienia. Oba pozostają hipotezami." },
+          { "type": "longText", "key": "M01-A-Q3", "prompt": "Co mogę powiedzieć?", "hint": "Napisz zdanie, które respektuje jej gotowość. Nie wymagaj wyjaśnienia odmowy." },
+          { "type": "longText", "key": "M01-A-Q4", "prompt": "A jeśli istnieje wspólne zobowiązanie?", "hint": "Załóż, że od pomysłu zależy Wasz wspólny projekt z terminem w piątek. Jak ustalisz konieczne fakty, nie żądając dostępu do prywatnego namysłu?" }
+        ],
+        "discussionTitle": "A. Fakt, domysł, zobowiązanie",
+        "discussion": [
+          { "label": "Fakty", "text": "Koleżanka nie chce jeszcze omawiać pomysłu; wczoraj rozmowa o pracy przebiegła zwyczajnie. Nie wiadomo, dlaczego potrzebuje czasu. Może dopiero porządkuje pomysł lub chce odłożyć rozmowę. Żadna z tych możliwości nie jest ustalonym motywem." },
+          { "label": "Odpowiedź", "text": "„Rozumiem. Jeśli będziesz chciała o tym porozmawiać, jestem”. Przy wspólnym projekcie: „Nie musisz omawiać całego pomysłu, ale ustalmy do piątku to, co potrzebne do naszej pracy”." },
+          { "label": "Sprawdź siebie", "text": "Czy odnoszę się do tego, co rozmówca naprawdę powiedział? Czy zostawiam miejsce na odmowę i uwzględniam wspólne konsekwencje?" }
+        ],
+        "lessons": ["M01-L02"],
+        "review": [
+          "Neutralność płciowa (scena): było „Wczoraj zwyczajnie rozmawiałyście o pracy”, jest „Wczoraj zwyczajnie rozmawiała z Tobą o pracy”.",
+          "Neutralność płciowa (omówienie): było „wczoraj rozmawiałyście o pracy”, jest „wczoraj rozmowa o pracy przebiegła zwyczajnie”."
+        ]
+      },
+      {
+        "key": "M01-B", "kind": "card", "label": "B", "eyebrow": "Moduł 01 / Karta B", "title": "Prywatność a wspólna decyzja",
+        "goal": "Można uszanować czyjąś prywatność i jednocześnie zadbać o realne wspólne zobowiązanie.",
+        "scene": { "label": "Scena fikcyjna", "text": "Dwie osoby opłacają wspólny wyjazd. Jedna mówi: „Potrzebuję czasu, nie wiem jeszcze, czy pojadę”. Rezerwację trzeba potwierdzić do czwartku." },
+        "items": [
+          { "type": "longText", "key": "M01-B-Q1", "prompt": "Co pozostaje prywatne?", "hint": "Jakich informacji nie muszę znać, aby wspólnie ustalić decyzję?" },
+          { "type": "longText", "key": "M01-B-Q2", "prompt": "Co wymaga wspólnego ustalenia?", "hint": "Uwzględnij termin, koszty, ewentualne konsekwencje i prawo do odmowy." },
+          { "type": "longText", "key": "M01-B-Q3", "prompt": "Moja odpowiedź", "hint": "Ułóż naturalne zdanie, w którym nazwiesz wspólną potrzebę i zaproponujesz moment powrotu do rozmowy." },
+          { "type": "longText", "key": "M01-B-Q4", "prompt": "Gdy nie uzgodnimy terminu", "hint": "Jaki własny, zgodny z wcześniejszymi ustaleniami krok mogę podjąć, zamiast wymuszać odpowiedź?" }
+        ],
+        "note": "Sprawdź: nie utożsamiam prywatności z nielojalnością; nie pomijam realnych konsekwencji.",
+        "discussionTitle": "B. Prywatność a wspólna decyzja",
+        "discussion": [
+          { "label": "Rozróżnienie", "text": "Prywatne mogą pozostać powody wahania. Wspólne są decyzja dotycząca rezerwacji i rozliczenia. „Potwierdzenie jest do czwartku. Kiedy możemy ustalić, czy rezerwujemy?”. Jeśli porozumienie nie jest możliwe, uzgodnij lub wybierz zgodnie z istniejącymi zobowiązaniami bezpieczny sposób uniknięcia dodatkowych kosztów." },
+          { "label": "Sprawdź siebie", "text": "Czy odnoszę się do tego, co rozmówca naprawdę powiedział? Czy zostawiam miejsce na odmowę i uwzględniam wspólne konsekwencje?" }
+        ],
+        "lessons": ["M01-L03"]
+      },
+      {
+        "key": "M01-C", "kind": "card", "label": "C", "eyebrow": "Moduł 02 / Karta C", "title": "Zgoda i dalszy los informacji",
+        "goal": "Zgoda na rozmowę nie jest automatycznie zgodą na przekazanie informacji ani na działanie w cudzym imieniu.",
+        "scene": { "label": "Scena fikcyjna", "text": "Znajomy wspomina, że rozważa zapisanie się na kurs, ale nie podjął decyzji. Masz kontakt do organizatora. Znajomy mówi, że chętnie dostałby link." },
+        "items": [
+          { "type": "longText", "key": "M01-C-Q1", "prompt": "Na co wyraził zgodę?", "hint": "Co zostało rzeczywiście uzgodnione? Czy prosił o przekazanie swoich danych organizatorowi?" },
+          { "type": "longText", "key": "M01-C-Q2", "prompt": "Zanim podejmę działanie", "hint": "Zapisz dwa pytania: jedno o zakres przekazania informacji, drugie o oczekiwaną pomoc." },
+          { "type": "longText", "key": "M01-C-Q3", "prompt": "Gdy odpowie „nie”", "hint": "Zapisz odpowiedź, która nie naciska i nie odbiera mu prawa do zmiany zdania." },
+          { "type": "longText", "key": "M01-C-Q4", "prompt": "Granica dyskrecji", "hint": "Czy obietnica zachowania informacji w tajemnicy zawsze jest właściwa? Wymień okoliczność, w której trzeba szukać odpowiedniej pomocy, a nie zachowywać absolutne milczenie." }
+        ],
+        "note": "Jeżeli ktoś jest w niebezpieczeństwie, bezpieczeństwo ma pierwszeństwo. Nie ustalaj samodzielnie prawnych obowiązków w złożonej sprawie.",
+        "discussionTitle": "C. Zgoda i dalszy los informacji",
+        "discussion": [
+          { "label": "Zakres", "text": "Prośba o link nie obejmuje zgody na przekazanie danych organizatorowi. „Wyślę Ci link. Czy mam też zapytać organizatora o szczegóły, bez podawania Twoich danych?”. Przy odmowie: „W porządku, zostawię to Tobie”." },
+          { "label": "Granica", "text": "Nie obiecuj absolutnej poufności w sytuacji zagrożenia. Przy bezpośrednim zagrożeniu życia lub zdrowia — 112. W złożonej sytuacji poszukaj kompetentnego wsparcia i uwzględnij obowiązujące przepisy." },
+          { "label": "Sprawdź siebie", "text": "Czy odnoszę się do tego, co rozmówca naprawdę powiedział? Czy zostawiam miejsce na odmowę i uwzględniam wspólne konsekwencje?" }
+        ],
+        "lessons": ["M01-L04", "M01-L05"],
+        "review": ["Neutralność płciowa (omówienie): było „Czy chcesz też, żebym zapytał organizatora o szczegóły…”, jest „Czy mam też zapytać organizatora o szczegóły…”."]
+      },
+      {
+        "key": "M01-D", "kind": "card", "label": "D", "eyebrow": "Moduł 02 / Karta D", "title": "Reakcja po zwierzeniu",
+        "goal": "Pomoc może być potrzebna, ale nie każda osoba, która opowiada o problemie, prosi o radę.",
+        "scene": { "label": "Scena fikcyjna", "text": "Przyjaciel mówi: „Mam dość ciągłych zmian planu. Chciałem komuś o tym opowiedzieć”." },
+        "items": [
+          { "type": "longText", "key": "M01-D-Q1", "prompt": "Mój pierwszy odruch", "hint": "Jaką odpowiedź prawdopodobnie daję automatycznie? Jaką potrzebę ta odpowiedź zakłada?" },
+          { "type": "longText", "key": "M01-D-Q2", "prompt": "Potrzeba wysłuchania", "hint": "Zaproponuj odpowiedź, która nie rozwiązuje problemu za rozmówcę." },
+          { "type": "longText", "key": "M01-D-Q3", "prompt": "Potrzeba konkretnej rady", "hint": "Wyobraź sobie, że przyjaciel pyta, co zrobić na jego miejscu. Jak udzielisz rady bez podejmowania decyzji za niego?" },
+          { "type": "longText", "key": "M01-D-Q4", "prompt": "Sprawdzenie potrzeby", "hint": "Jak w naturalny sposób zapytasz, czy chce być wysłuchany, czy poszukać rozwiązania?" }
+        ],
+        "note": "Nie zamieniaj słuchania w przesłuchanie. Jeśli rozmówca zmieni temat, możesz to uszanować.",
+        "discussionTitle": "D. Reakcja po zwierzeniu",
+        "discussion": [
+          { "label": "Dwie potrzeby", "text": "Wysłuchanie: „Co w tych zmianach jest dla Ciebie najtrudniejsze?”. Rada, o którą poproszono: „Mogę powiedzieć, co biorę pod uwagę w podobnej sytuacji, a Ty zdecydujesz”. Gdy nie wiesz: „Chcesz mi o tym opowiedzieć, czy wolisz, żebyśmy poszukali rozwiązania?”." },
+          { "label": "Sprawdź siebie", "text": "Czy odnoszę się do tego, co rozmówca naprawdę powiedział? Czy zostawiam miejsce na odmowę i uwzględniam wspólne konsekwencje?" }
+        ],
+        "lessons": ["M01-L05", "M01-L06"],
+        "review": [
+          "Neutralność płciowa: było „Jaką odpowiedź prawdopodobnie dałbym automatycznie?”, jest „Jaką odpowiedź prawdopodobnie daję automatycznie?”.",
+          "Neutralność płciowa: było „…przyjaciel pyta, co byś zrobił na jego miejscu”, jest „…przyjaciel pyta, co zrobić na jego miejscu”.",
+          "Neutralność płciowa (omówienie): było „Mogę powiedzieć, co rozważyłbym na Twoim miejscu, a Ty zdecydujesz”, jest „Mogę powiedzieć, co biorę pod uwagę w podobnej sytuacji, a Ty zdecydujesz”."
+        ]
+      },
+      {
+        "key": "M01-E", "kind": "card", "label": "E", "eyebrow": "Moduł 03 / Karta E", "title": "Trzy pytania przed interpretacją",
+        "goal": "Wypowiedź • kontekst • znaczenie. To pomoc w porządkowaniu rozumienia, nie metoda rozpoznawania cudzych emocji.",
+        "scene": { "label": "Scena fikcyjna", "text": "Osoba z zespołu mówi: „Dzisiaj nie dam rady omówić tego dokumentu”. Termin oddania jest jutro. Podczas rozmowy odwraca wzrok." },
+        "items": [
+          { "type": "longText", "key": "M01-E-Q1", "prompt": "Co właściwie zostało powiedziane?", "hint": "Oddaj wypowiedź bez przypisywania motywów." },
+          { "type": "longText", "key": "M01-E-Q2", "prompt": "Co wiem o okolicznościach?", "hint": "Rozdziel znany termin i obserwowane zachowanie od przypuszczeń dotyczących jego przyczyn." },
+          { "type": "longText", "key": "M01-E-Q3", "prompt": "Co mogę sprawdzić?", "hint": "Jak rozumie to rozmówca? Zadaj jedno pytanie, które pomoże ustalić dalsze działanie." },
+          { "type": "longText", "key": "M01-E-Q4", "prompt": "Gdy nie otrzymam odpowiedzi", "hint": "Jaki następny krok dotyczący dokumentu mogę uzgodnić lub zaproponować, nie odgadując intencji?" }
+        ],
+        "note": "Sam wyraz twarzy lub sposób patrzenia nie wystarcza do ustalenia emocji ani motywu.",
+        "discussionTitle": "E. Trzy pytania",
+        "discussion": [
+          { "label": "Omówienie", "text": "Wiem, że rozmówca powiedział, że dzisiaj nie da rady omówić dokumentu. Termin oddania jest jutro. Odwrócenie wzroku niczego samo nie rozstrzyga. „Termin jest jutro. Kiedy możemy omówić dokument, żeby zdążyć?”. Jeśli nie uzyskamy odpowiedzi, trzeba ustalić dalsze działanie dotyczące zadania, nie motyw rozmówcy." }
+        ],
+        "lessons": ["M01-L07"],
+        "review": [
+          "Neutralność płciowa: było „Co właściwie usłyszałem?”, jest „Co właściwie zostało powiedziane?”.",
+          "Omówienie E: pierwsze zdanie zmienione decyzją właściciela z 10.12.2026 (było „Wiem, że dziś nie ma czasu i termin jest jutro.”). Ta sama zmiana jest potrzebna w PDF."
+        ]
+      },
+      {
+        "key": "M01-F", "kind": "card", "label": "F", "eyebrow": "Moduł 03 / Karta F", "title": "Parafraza i odzwierciedlenie",
+        "goal": "Parafraza oddaje sens wypowiedzi. Odzwierciedlenie może proponować jej głębsze znaczenie, ale musi pozostać otwarte na korektę.",
+        "scene": { "label": "Scena fikcyjna", "text": "„Nie podoba mi się, że wszystko zmienia się w ostatniej chwili. Trudno mi wtedy planować”." },
+        "items": [
+          { "type": "longText", "key": "M01-F-Q1", "prompt": "Parafraza", "hint": "Oddaj sens bez dopisywania emocji, których rozmówca nie nazwał." },
+          { "type": "longText", "key": "M01-F-Q2", "prompt": "Możliwe znaczenie", "hint": "Zaproponuj ostrożne odzwierciedlenie. Jak dasz drugiej osobie możliwość poprawienia Twojej interpretacji?" },
+          { "type": "longText", "key": "M01-F-Q3", "prompt": "Przyjęcie korekty", "hint": "Rozmówca mówi: „Nie chodzi o brak przewidywalności, tylko o to, że nie zdążę odebrać dziecka”. Jak zmienisz własne rozumienie?" },
+          { "type": "longText", "key": "M01-F-Q4", "prompt": "Własne stanowisko", "hint": "Co możesz powiedzieć, jeśli rozumiesz jego sytuację, ale nie możesz obiecać zmiany całego planu?" }
+        ],
+        "note": "Rozumienie nie oznacza automatycznie zgody ani spełnienia prośby.",
+        "discussionTitle": "F. Parafraza",
+        "discussion": [
+          { "label": "Omówienie", "text": "„Zmiany w ostatniej chwili utrudniają Ci planowanie”. Możliwy sens: „Czy chodzi o to, że nie wiesz, czego się spodziewać?”. Po korekcie: „Rozumiem, najważniejsze jest odebranie dziecka. Sprawdźmy, co rzeczywiście możemy uzgodnić”. Można się nie zgadzać na proponowany plan." }
+        ],
+        "lessons": ["M01-L08"]
+      },
+      {
+        "key": "M01-PRAKTYKA", "kind": "practice", "label": "P", "eyebrow": "Moduł 03 / Praktyka", "title": "Trzy minuty słuchania",
+        "lead": "Ćwiczenie dobrowolne. Wykonaj je tylko w bezpiecznych warunkach i na neutralnym temacie.",
+        "items": [
+          { "type": "heading", "text": "W duecie • około 10 minut" },
+          { "type": "info", "text": "Ustalcie neutralny temat: np. zwyczajny plan, ostatnio poznana umiejętność lub ulubione zajęcie. A opowiada około trzech minut. B słucha naturalnie, nie liczy pauz i nie ocenia. Po zakończeniu krótko oddaje najważniejszą myśl; A potwierdza lub koryguje. B przyjmuje korektę. Zamieńcie role. Każde może w dowolnym momencie przerwać." },
+          { "type": "longText", "key": "M01-PR-Q1", "prompt": "Jakie moje zachowanie pomagało słuchać?", "hint": "Zapisz zachowanie, nie treść cudzej historii." },
+          { "type": "longText", "key": "M01-PR-Q2", "prompt": "Co zauważam w swoim odruchu?", "hint": "Np. szybka rada, dopowiadanie, własna historia. Co robię po korekcie?" },
+          { "type": "heading", "text": "Jeśli pracujesz w pojedynkę" },
+          { "type": "scene", "label": "Scena fikcyjna", "text": "W fikcyjnej scenie Marek mówi Oli, że dziś nie ma czasu na decyzję, którą trzeba podjąć przed piątkiem. Napisz parafrazę, a potem odpowiedź na korektę: „Nie odkładam decyzji, muszę skończyć raport”. Nie przypisuj sobie reakcji prawdziwego rozmówcy." },
+          { "type": "longText", "key": "M01-PR-Q3", "prompt": "Moja samodzielna odpowiedź" }
+        ],
+        "note": "Nie używaj tematów traumy, przemocy ani ostrego konfliktu. Nie przyznawaj punktów.",
+        "discussionTitle": "Praktyka",
+        "discussion": [
+          { "label": "Omówienie", "text": "„Dziś nie masz czasu, a przed piątkiem musimy podjąć decyzję. Kiedy możesz wrócić do tematu?”. Po korekcie: „Rozumiem, że chodzi o raport, nie o odkładanie sprawy”. W ćwiczeniu samodzielnym nie zakładaj, że odpowiedź została dobrze przyjęta." }
+        ],
+        "lessons": ["M01-L09"],
+        "review": [
+          "Neutralność płciowa: było „Co zrobiłem, co pomagało słuchać?”, jest „Jakie moje zachowanie pomagało słuchać?”.",
+          "Neutralność płciowa: było „Co zauważyłem w swoim odruchu? … Co zrobiłem po korekcie?”, jest „Co zauważam w swoim odruchu? … Co robię po korekcie?”.",
+          "Neutralność płciowa: było „Jeśli pracujesz sam”, jest „Jeśli pracujesz w pojedynkę”."
+        ]
+      },
+      {
+        "key": "M01-G", "kind": "card", "label": "G", "eyebrow": "Moduł 04 / Karta G", "title": "Odpowiedzialność bez wymuszania pojednania",
+        "goal": "Intencja może wyjaśniać zachowanie, lecz nie zastępuje odpowiedzialności za nie.",
+        "scene": { "label": "Scena fikcyjna", "text": "Ktoś mówi: „Przestałem opowiadać Ci o swoich planach, odkąd mój pomysł spotkał się z Twoim śmiechem”. Przyjmij na potrzeby ćwiczenia, że Twoją reakcją rzeczywiście był żart przed wysłuchaniem planu." },
+        "items": [
+          { "type": "longText", "key": "M01-G-Q1", "prompt": "Nazwać zachowanie", "hint": "Co rzeczywiście się wydarzyło z mojej strony? Jaki był mój zamiar? Co rozmówca mówi o skutku? Rozróżnij te trzy sprawy.", "rows": 5 },
+          { "type": "longText", "key": "M01-G-Q2", "prompt": "Naprawić, jeśli to możliwe", "hint": "Jak mogę przyjąć odpowiedzialność za to zachowanie? Nie dodawaj usprawiedliwienia, które unieważnia przeprosiny.", "rows": 5 },
+          { "type": "longText", "key": "M01-G-Q3", "prompt": "Zmienić zachowanie", "hint": "Jakie konkretne zachowanie chcę podjąć następnym razem? Co zrobię, jeśli rozmówca nie chce do tego wracać?", "rows": 5 }
+        ],
+        "note": "Nie musisz przyjmować nieprawdziwych zarzutów. Jeśli nie znasz faktów, sprawdź je bez nacisku.",
+        "discussionTitle": "G. Naprawa",
+        "discussion": [
+          { "label": "Omówienie", "text": "„Mój żart z Twojego pomysłu padł, zanim go wysłuchałem. Przepraszam. Następnym razem najpierw chcę poznać Twój plan. Rozumiem, jeśli teraz nie chcesz rozmawiać”. Nie oczekuj wybaczenia jako zapłaty za przeprosiny." }
+        ],
+        "lessons": ["M01-L10", "M01-L11"],
+        "review": [
+          "Neutralność płciowa (scena): było „…odkąd śmiałeś się z mojego pomysłu” oraz „…że rzeczywiście zareagowałeś żartem przed wysłuchaniem planu”, jest „…odkąd mój pomysł spotkał się z Twoim śmiechem” oraz „…że Twoją reakcją rzeczywiście był żart przed wysłuchaniem planu”.",
+          "Neutralność płciowa: było „Co rzeczywiście zrobiłem? Co chciałem osiągnąć?”, jest „Co rzeczywiście się wydarzyło z mojej strony? Jaki był mój zamiar?”.",
+          "Omówienie G nadal zawiera formę „zanim go wysłuchałem” — brak naturalnej formy neutralnej bez zmiany sensu przykładowej wypowiedzi. Do decyzji redakcyjnej (np. „zanim Cię wysłuchałem/wysłuchałam”)."
+        ]
+      },
+      {
+        "key": "M01-G-WARIANT", "kind": "card", "label": "G", "eyebrow": "Moduł 04 / Karta G — wariant", "title": "Gdy informacja poszła dalej",
+        "goal": "Nie wszystko da się cofnąć. Można jednak ograniczać skutki własnego zachowania, gdy to bezpieczne i możliwe.",
+        "scene": { "label": "Scena fikcyjna", "text": "Osoba z zespołu powiedziała Ci w zaufaniu, że rozważa zmianę stanowiska. Bez jej zgody ta informacja padła z Twojej strony w rozmowie z kolejną osobą. Rozmówca dowiedział się o tym i prosi o nieprzekazywanie informacji dalej." },
+        "items": [
+          { "type": "longText", "key": "M01-GW-Q1", "prompt": "Co mogę uznać bez tłumaczenia się?", "hint": "Nazwij naruszenie uzgodnionego zakresu informacji." },
+          { "type": "longText", "key": "M01-GW-Q2", "prompt": "Jak ograniczę dalsze rozpowszechnianie?", "hint": "Jaką realną czynność mogę zaproponować, bez obietnicy całkowitego usunięcia skutków i bez ujawniania kolejnych szczegółów?" },
+          { "type": "longText", "key": "M01-GW-Q3", "prompt": "Co zmienię następnym razem?", "hint": "Zapisz konkretną regułę własnego postępowania." },
+          { "type": "longText", "key": "M01-GW-Q4", "prompt": "Gdy osoba prosi o brak kontaktu", "hint": "Jak uszanujesz jej granicę, nie rezygnując z odpowiedzialności?" }
+        ],
+        "note": "W rzeczywistej sprawie zagrożenia, przemocy lub obowiązku zawodowego skorzystaj z odpowiedniego wsparcia.",
+        "discussionTitle": "G. Wariant",
+        "discussion": [
+          { "label": "Omówienie", "text": "Nazwij przekazanie informacji bez zgody. Możesz powstrzymać dalsze przekazywanie i, jeśli to właściwe i bezpieczne, uzgodnić ograniczenie skutków. Nie obiecuj, że usuniesz informację z pamięci innych. Przy prośbie o brak kontaktu nie wysyłaj dodatkowych wiadomości wbrew granicy." }
+        ],
+        "lessons": ["M01-L11", "M01-L12"],
+        "review": [
+          "Neutralność płciowa (scena): było „Bez jej zgody wspomniałeś o tym w rozmowie z kolejną osobą. Rozmówca dowiedział się o tym i prosi, byś nie przekazywał informacji dalej”, jest „Bez jej zgody ta informacja padła z Twojej strony w rozmowie z kolejną osobą. Rozmówca dowiedział się o tym i prosi o nieprzekazywanie informacji dalej”."
+        ]
+      },
+      {
+        "key": "M01-H", "kind": "card", "label": "H", "eyebrow": "Moduł 04 / Karta H", "title": "Trzy zwyczajne rozmowy",
+        "lead": "W najbliższych dniach skorzystaj z naturalnych okazji. Nie organizuj konfliktu ani nie wymuszaj kontaktu.",
+        "items": [
+          { "type": "longText", "key": "M01-H-Q1", "prompt": "Codzienne wydarzenie", "hint": "Co pomogło mi pozwolić dokończyć? Jakie pytanie wynikało z wypowiedzi rozmówcy? Co nowego wiem?", "rows": 5 },
+          { "type": "longText", "key": "M01-H-Q2", "prompt": "Różnica zdań", "hint": "Jak udało mi się oddać czyjś punkt widzenia? Czy udało mi się przyjąć korektę i osobno przedstawić własne stanowisko?", "rows": 5 },
+          { "type": "longText", "key": "M01-H-Q3", "prompt": "Odmowa kontynuacji", "hint": "Jak udało mi się uszanować odmowę? Czy pozostało konkretne wspólne zobowiązanie do ustalenia?", "rows": 5 }
+        ],
+        "note": "Wpisz tylko swoje zachowania, bez danych i szczegółów historii rozmówcy. Jeśli nie było bezpiecznej okazji, zostaw miejsce puste albo użyj fikcyjnej sceny.",
+        "discussionTitle": "H. Trzy rozmowy",
+        "discussion": [
+          { "label": "Omówienie", "text": "Zapisuj własne zachowanie, np. „pozwolenie dokończyć; sprawdzenie sensu; uszanowanie odmowy i propozycja terminu wspólnej decyzji”. Nie oceniaj drugiej osoby i nie traktuj jej reakcji jako wyniku testu." }
+        ],
+        "lessons": ["M01-L12"],
+        "review": [
+          "Neutralność płciowa: było „Co zrobiłem, żeby pozwolić dokończyć? … Czego się dowiedziałem?”, jest „Co pomogło mi pozwolić dokończyć? … Co nowego wiem?”.",
+          "Neutralność płciowa: było „Jak oddałem czyjś punkt widzenia? Czy potrafiłem przyjąć korektę…”, jest „Jak udało mi się oddać czyjś punkt widzenia? Czy udało mi się przyjąć korektę…”.",
+          "Neutralność płciowa: było „Jak uszanowałem odmowę?”, jest „Jak udało mi się uszanować odmowę?”.",
+          "Neutralność płciowa (omówienie): było „pozwoliłem dokończyć; sprawdziłem sens; uszanowałem odmowę i zaproponowałem termin wspólnej decyzji”, jest „pozwolenie dokończyć; sprawdzenie sensu; uszanowanie odmowy i propozycja terminu wspólnej decyzji”."
+        ]
+      },
+      {
+        "key": "M01-SPRAWDZENIE", "kind": "check", "label": "✓", "eyebrow": "Sprawdzenie rozumienia / Bez punktów", "title": "Co potrafię zastosować?",
+        "lead": "Wybierz odpowiedź albo zaproponuj własną. Wyjaśnij dlaczego. To nie test osobowości ani certyfikat kompetencji.",
+        "items": [
+          { "type": "singleChoice", "key": "M01-S-1", "prompt": "„Nie chcę o tym mówić”.", "allowOwn": true, "askWhy": true,
+            "options": [{ "key": "A", "label": "A", "text": "„Czyli mi nie ufasz”." }, { "key": "B", "label": "B", "text": "„Rozumiem, wrócimy do tego, jeśli zechcesz”." }],
+            "discussion": { "answer": "B", "text": "Szanuje gotowość." } },
+          { "type": "singleChoice", "key": "M01-S-2", "prompt": "Znasz kontakt, który może pomóc.", "allowOwn": true, "askWhy": true,
+            "options": [{ "key": "A", "label": "A", "text": "Pytasz, czy osoba chce otrzymać kontakt." }, { "key": "B", "label": "B", "text": "Przekazujesz czyjeś dane bez uzgodnienia." }],
+            "discussion": { "answer": "A", "text": "Zgoda na rozmowę i na działanie to różne sprawy." } },
+          { "type": "singleChoice", "key": "M01-S-3", "prompt": "Rozmówca odwraca wzrok.", "allowOwn": true, "askWhy": true,
+            "options": [{ "key": "A", "label": "A", "text": "Wiesz, że kłamie." }, { "key": "B", "label": "B", "text": "Nie przypisujesz motywu na podstawie samego zachowania." }],
+            "discussion": { "answer": "B", "text": "Sam sygnał niewerbalny nie wyjaśnia motywu." } },
+          { "type": "singleChoice", "key": "M01-S-4", "prompt": "Przyznajesz, że Twoja reakcja była nietrafna.", "allowOwn": true, "askWhy": true,
+            "options": [{ "key": "A", "label": "A", "text": "Zmieniasz własne zachowanie i szanujesz dystans." }, { "key": "B", "label": "B", "text": "Oczekujesz pojednania." }],
+            "discussion": { "answer": "A", "text": "Przeprosiny nie gwarantują pojednania." } },
+          { "type": "singleChoice", "key": "M01-S-5", "prompt": "Zbliża się termin wspólnej decyzji.", "allowOwn": true, "askWhy": true,
+            "options": [{ "key": "A", "label": "A", "text": "Żądasz ujawnienia wszystkich powodów." }, { "key": "B", "label": "B", "text": "Proponujesz termin ustalenia niezbędnych kwestii." }],
+            "discussion": { "answer": "B", "text": "Chroni prywatność i uwzględnia termin." } },
+          { "type": "singleChoice", "key": "M01-S-6", "prompt": "Rozmówca mówi o bezpośrednim zagrożeniu.", "allowOwn": true, "askWhy": true,
+            "options": [{ "key": "A", "label": "A", "text": "Traktujesz zagrożenie poważnie i korzystasz z odpowiedniej pomocy." }, { "key": "B", "label": "B", "text": "Obiecujesz bezwarunkową tajemnicę i ćwiczysz słuchanie." }],
+            "discussion": { "answer": "A", "text": "Bezpieczeństwo ma pierwszeństwo; przy bezpośrednim zagrożeniu 112." } }
+        ],
+        "note": "Nie obliczaj wyniku. Nie sumuj odpowiedzi. Jeśli któraś sprawa jest dla Ciebie niejasna, wróć do odpowiedniego nagrania i karty.",
+        "lessons": ["M01-L12"],
+        "review": ["Neutralność płciowa: było „Przyznałeś, że zareagowałeś nietrafnie.”, jest „Przyznajesz, że Twoja reakcja była nietrafna.”."]
+      },
+      {
+        "key": "M01-DOMKNIECIE", "kind": "closing", "eyebrow": "Domknięcie / Twój następny krok", "title": "Jedna rzecz, którą zrobię inaczej",
+        "lead": "Nie musisz opanować wszystkich umiejętności naraz. Wybierz jedną, którą możesz zastosować w zwykłej rozmowie.",
+        "items": [
+          { "type": "longText", "key": "M01-D-Q1", "prompt": "Wracam do pytania ze slajdu 4 prezentacji", "hint": "W jakiej sytuacji ktoś naprawdę mnie wysłuchał? Jakie konkretne zachowanie drugiej osoby miało znaczenie? Jeśli nie pamiętasz takiego momentu, opisz fikcyjny przykład." },
+          { "type": "longText", "key": "M01-D-Q2", "prompt": "Mój następny bezpieczny krok", "hint": "Kiedy pojawi się zwyczajna okazja, co konkretnie zrobię? Np. nie dokończę zdania za rozmówcę; sprawdzę parafrazę; zapytam o potrzebę rady." },
+          { "type": "longText", "key": "M01-D-Q3", "prompt": "Po kilku dniach (dobrowolnie)", "hint": "Co rzeczywiście udało mi się zrobić? Co nowego wiem? Co zmienię dalej? Nie musisz mieć rezultatu, jeśli nie było okazji." },
+          { "type": "sources", "title": "Źródła i ograniczenia", "text": "Karty są autorskimi ćwiczeniami edukacyjnymi powiązanymi z prezentacją M01 (slajdy 1–54) i narracją V5.0-R. Nie stanowią walidowanego narzędzia pomiarowego. Źródła badań i ograniczenia ich zastosowania omawiane są w kursie (bibliografia: slajdy 52–53; m.in. Laurenceau i in., 1998; Edmondson, 1999; Petronio, 2002; Weger i in., 2014; Barrett i in., 2019; Miller i Rollnick, 2023; WHO, 2014). Nie przenoś automatycznie wyników badań z jednego kontekstu na wszystkie relacje.\nPomoc (sprawdzono 9.12.2026):",
+            "links": [
+              { "label": "gov.pl — Przemoc domowa", "url": "https://www.gov.pl/web/zdrowie/przemoc-domowa" },
+              { "label": "gov.pl — Skorzystaj z pomocy dla osób dotkniętych przemocą w rodzinie", "url": "https://www.gov.pl/web/gov/skorzystaj-z-pomocy-dla-osob-dotknietych-przemoca-w-rodzinie" }
+            ] },
+          { "type": "summary", "text": "Wracam z siebie. Uczę wracać." }
+        ],
+        "lessons": ["M01-L12"],
+        "review": [
+          "Decyzja właściciela z 10.12.2026: odwołanie doprecyzowane do slajdu 4 (było „Wracam do pytania z początku kursu”). Ta sama zmiana jest potrzebna w PDF.",
+          "Neutralność płciowa: było „Kiedy czułem się wysłuchany?”, jest „W jakiej sytuacji ktoś naprawdę mnie wysłuchał?”.",
+          "Neutralność płciowa: było „Co rzeczywiście zrobiłem? Czego się dowiedziałem?”, jest „Co rzeczywiście udało mi się zrobić? Co nowego wiem?”.",
+          "Odnośniki gov.pl sprawdzić ponownie przed publikacją."
+        ]
+      }
+    ]
+  }
+}
