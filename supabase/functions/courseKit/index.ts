@@ -230,7 +230,7 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
     if (body.action === "outline") {
       if (!spec) return Response.json({ spec: null });
       const lessons = (await readLessons(base44, pid)).filter(visible).sort((a, b) => (a.order || 0) - (b.order || 0));
-      const prog = preview ? [] : await sr.LessonProgress.filter({ user_email: email, product_id: pid }, "-updated_date", 300);
+      const prog = (preview ? [] : await sr.LessonProgress.filter({ user_email: email, product_id: pid }, "-updated_date", 300)) as any[];
       const byL = new Map(prog.map((p: any) => [p.lesson_id, p]));
       const last = prog[0]?.lesson_id || null;
       return Response.json({
