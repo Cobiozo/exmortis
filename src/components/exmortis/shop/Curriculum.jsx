@@ -39,7 +39,7 @@ export default function Curriculum({ productId, type }) {
       )}
       {meta?.workbook && (
         <p className="text-[14px] text-foreground/75 mb-4">
-          Zeszyt uczestnika: {meta.workbook.cards} {plural(meta.workbook.cards, "karta", "karty", "kart")} pracy przypisanych do lekcji — do wypełniania prywatnie w przeglądarce albo do wydruku{meta.materials.length ? " (PDF do pobrania)" : ""}.
+          Zeszyt uczestnika (karty pracy przy lekcjach: {meta.workbook.cards}) — do wypełniania prywatnie w przeglądarce albo do wydruku{meta.materials.length ? "; wersja PDF do pobrania" : ""}.
         </p>
       )}
       <ol className="border hairline divide-y divide-[#3D3D3F]/60">
