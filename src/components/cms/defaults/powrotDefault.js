@@ -19,7 +19,12 @@ export const POWROT_BLOCKS = [
     lead: "Nie musisz wracać do życia, które przestało być Twoje.",
     // Parametry programu pokazuje siatka faktów (fakty: true) — bez powtórzenia ich w zdaniu pod nagłówkiem.
     fakty: true,
-    przyciski: [ZGLOS, { etykieta: "Zobacz, jak prowadzę Wieczór powrotu", link: "/glos/wideo/wieczor-powrotu-1-tesknisz-za-dawnym-zyciem-czy-naprawde-chcesz-do-niego-wrocic?src=powrot-hero", styl: "obrys", strzalka: false }],
+    // 10.12.2026 (pierwsza wizyta): obok zgłoszenia — zapis na najbliższe spotkanie i nagranie minionego Wieczoru powrotu.
+    // Nagranie jest bezpłatne, ale wymaga darmowego konta — mówi o tym dopisek pod przyciskami.
+    przyciski: [ZGLOS,
+      { etykieta: "Zapisz się na najbliższy Wieczór powrotu", link: "/spotkania?src=powrot-hero", styl: "obrys", strzalka: false },
+      { etykieta: "Zobacz, jak prowadzę Wieczór powrotu", link: "/glos/wideo/wieczor-powrotu-1-tesknisz-za-dawnym-zyciem-czy-naprawde-chcesz-do-niego-wrocic?src=powrot-hero", styl: "obrys", strzalka: false }],
+    dopisek: "Bezpłatne nagranie dostępne po zalogowaniu",
     tlo: HERO, tlo_mobile: HERO_M, przyciemnienie: 62 }),
 
   // 2. Otwarcie — wąska kolumna.
