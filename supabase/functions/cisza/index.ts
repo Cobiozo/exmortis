@@ -49,6 +49,7 @@ const KORONKA_SRODEK = [
 ].join("\n\n");
 
 class Bad extends Error {}
+const RZYM = ["I", "II", "III", "IV", "V"];
 const paras = (t: string) => String(t || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 const bezNaglowka = (p: string) => p.split("\n").slice(1).filter((l) => l.trim() !== ZNAK).join("\n").trim();
 
@@ -61,11 +62,16 @@ function mParse(czesc: string, tekst: string) {
     if (/^Wprowadzenie$/i.test(first)) d.wprowadzenie = bezNaglowka(p);
     else if (/^Zakończenie$/i.test(first)) d.zakonczenie = bezNaglowka(p);
     else if (/^Przebieg:/i.test(first)) d.przebieg = p;
-    else if (/^Rozważania do dziesiątek$/i.test(first)) wDziesiatkach = true;
-    else if (wDziesiatkach && /^\d\.\s/.test(first)) {
+    else if (/^Rozważania (do dziesiątek|przed Koronką)/i.test(first)) wDziesiatkach = true;
+    else if (/^Koronka$/i.test(first)) wDziesiatkach = false;
+    else if (czesc === "koronka" && wDziesiatkach && /^(I|II|III|IV|V)\.\s/.test(first)) {
       const l = p.split("\n");
-      if (czesc === "koronka") d.tajemnice.push({ temat: first.replace(/^\d\.\s*/, ""), rozwazanie: l.slice(1).join("\n").trim() });
-      else d.tajemnice.push({ tytul: first.replace(/^\d\.\s*/, ""), siglum: (l[1] || "").trim(), rozwazanie: l.slice(2).join("\n").trim() });
+      const zrodla = l.length > 2 ? l[l.length - 1].trim() : "";
+      d.tajemnice.push({ temat: first.replace(/^[IV]+\.\s*/, ""), rozwazanie: l.slice(1, zrodla ? -1 : undefined).join("\n").trim(), siglum: zrodla });
+    }
+    else if (czesc !== "koronka" && /^\d\.\s/.test(first)) {
+      const l = p.split("\n");
+      d.tajemnice.push({ tytul: first.replace(/^\d\.\s*/, ""), siglum: (l[1] || "").trim(), rozwazanie: l.slice(2).join("\n").trim() });
     }
   }
   return mClean(czesc, d);
@@ -109,11 +115,12 @@ function mClean(_czesc: string, d) {
 function mCompose(czesc: string, d) {
   const out = [`Wprowadzenie\n${czesc === "koronka" ? "" : ZNAK + "\n"}${d.wprowadzenie}`.trim()];
   if (czesc === "koronka") {
-    out.push(KORONKA_SRODEK);
+    // Rozważania PRZED Koronką — dziesiątek nie przerywamy (wskazanie Zgromadzenia Sióstr MBM).
     if (d.tajemnice.some((x) => x.rozwazanie)) {
-      out.push("Rozważania do dziesiątek");
-      d.tajemnice.forEach((x, i) => { if (x.rozwazanie) out.push(`${i + 1}. ${x.temat || `Dziesiątka ${i + 1}`}\n${x.rozwazanie}`); });
+      out.push("Rozważania przed Koronką\nMożna rozważyć jedno z nich albo wszystkie, a potem odmówić Koronkę bez przerw.");
+      d.tajemnice.forEach((x, i) => { if (x.rozwazanie) out.push(`${RZYM[i]}. ${x.temat || `Rozważanie ${RZYM[i]}`}\n${x.rozwazanie}${x.siglum ? `\n${x.siglum}` : ""}`); });
     }
+    out.push(KORONKA_SRODEK);
   } else {
     if (d.przebieg) out.push(d.przebieg);
     d.tajemnice.forEach((x, i) => out.push(`${i + 1}. ${x.tytul}\n${x.siglum}\n${x.rozwazanie}`));
@@ -123,7 +130,7 @@ function mCompose(czesc: string, d) {
 }
 
 function mDoPublikacji(czesc: string, d) {
-  const co = czesc === "koronka" ? "Dziesiątka" : "Tajemnica";
+  const co = czesc === "koronka" ? "Rozważanie" : "Tajemnica";
   d.tajemnice.forEach((x, i) => {
     if (czesc !== "koronka" && (!x.tytul || !x.rozwazanie)) throw new Bad(`${co} ${i + 1}: uzupełnij tytuł i rozważanie przed publikacją.`);
     if (x.obraz && !x.obraz_alt) throw new Bad(`${co} ${i + 1}: dodaj opis obrazu (dla czytników ekranu).`);
