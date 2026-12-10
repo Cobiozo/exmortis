@@ -142,7 +142,7 @@ const handler = async function (req) {
     // --- Listy powrotu: zagregowane wskaźniki potwierdzeń (10.12.2026) ---
     // Wyłącznie liczby. (1) Zgody z zapisów na spotkania — liczone na żywo z danych, które i tak są przechowywane
     // (zapisy + baza Listy); „wygasłe” = zgoda bez rekordu w bazie Listy (niepotwierdzone, usunięte po 7 dniach).
-    // (2) Wszystkie zapisy na Listy od wdrożenia liczników — dzienne sumy z site_stats (kind „listy”), bez adresów.
+    // (2) Wszystkie zapisy na Listy od wdrożenia liczników — dzienne sumy z site_stats (zdarzenia listy_*), bez adresów.
     if (body.action === "listyMetryki") {
       const dni = [7, 30, 90, 3650].includes(Number(body.dni)) ? Number(body.dni) : 30;
       const od = `now() - interval '${dni} days'`;
@@ -153,7 +153,7 @@ const handler = async function (req) {
           count(*) FILTER (WHERE s.status = 'pending')::int AS oczekujace,
           count(*) FILTER (WHERE s.id IS NULL)::int AS wygasle
         FROM z LEFT JOIN public.subscribers s ON lower(s.email) = z.e`, true);
-      const lic = await runSql(base44, `SELECT name, sum(n)::int AS n FROM public.site_stats WHERE kind = 'listy' AND day > (now() AT TIME ZONE 'Europe/Warsaw')::date - ${dni} GROUP BY name`, true).catch(() => []);
+      const lic = await runSql(base44, `SELECT replace(name, 'listy_', '') AS name, sum(n)::int AS n FROM public.site_stats WHERE kind = 'zdarzenie' AND name IN ('listy_zgoda','listy_potwierdzenie','listy_wygasle') AND day > (now() AT TIME ZONE 'Europe/Warsaw')::date - ${dni} GROUP BY name`, true).catch(() => []);
       const L = Object.fromEntries(lic.map((r) => [r.name, r.n]));
       const [cal] = await runSql(base44, `SELECT count(*) FILTER (WHERE status = 'pending')::int AS oczekujace,
           count(*) FILTER (WHERE status = 'active')::int AS aktywni,

@@ -12,10 +12,11 @@ const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // Liczona od wysłania maila potwierdzającego, a gdy wysyłka się nie udała — od utworzenia/odnowienia zapisu.
 export const PENDING_SQL = `status = 'pending' AND COALESCE(confirm_sent_at, updated_date) > now() - interval '7 days'`;
 
-// Zagregowane liczniki Listów (10.12.2026): dzienne sumy w site_stats (kind „listy”), bez adresów i identyfikatorów.
+// Zagregowane liczniki Listów (10.12.2026): dzienne sumy w site_stats (kind „zdarzenie”, nazwy listy_zgoda /
+// listy_potwierdzenie / listy_wygasle — tabela przyjmuje tylko trzy rodzaje wpisów), bez adresów i identyfikatorów.
 export async function listyCount(base44, name: string, n = 1) {
   if (!n) return;
-  await runSql(base44, `INSERT INTO public.site_stats (day, kind, name, n) VALUES ((now() AT TIME ZONE 'Europe/Warsaw')::date, 'listy', ${escStr(name)}, ${Math.round(n)})
+  await runSql(base44, `INSERT INTO public.site_stats (day, kind, name, n) VALUES ((now() AT TIME ZONE 'Europe/Warsaw')::date, 'zdarzenie', ${escStr(`listy_${name}`)}, ${Math.round(n)})
     ON CONFLICT (day, kind, name) DO UPDATE SET n = public.site_stats.n + EXCLUDED.n`).catch(() => {});
 }
 
