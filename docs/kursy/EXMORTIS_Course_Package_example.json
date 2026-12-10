@@ -1,0 +1,98 @@
+{
+    "schemaVersion": "1.0",
+    "course": {
+        "key": "X01",
+        "title": "Przyk\u0142adowy kurs",
+        "contentVersion": "1.0",
+        "status": "draft"
+    },
+    "modules": [
+        {
+            "key": "X01-MOD01",
+            "title": "Modu\u0142 01",
+            "order": 1
+        }
+    ],
+    "lessons": [
+        {
+            "key": "X01-L01",
+            "module": "X01-MOD01",
+            "order": 1,
+            "title": "Wprowadzenie",
+            "videos": [
+                {
+                    "key": "X01-L01-V01",
+                    "file": "X01-L01.mp4"
+                }
+            ],
+            "cards": [
+                "X01-A"
+            ]
+        }
+    ],
+    "materials": [
+        {
+            "key": "X01-PDF",
+            "title": "Zeszyt (PDF)",
+            "version": "1.0",
+            "file": "X01_zeszyt.pdf",
+            "kind": "pdf"
+        }
+    ],
+    "workbook": {
+        "key": "X01-ZESZYT",
+        "version": "1.0",
+        "cards": [
+            {
+                "key": "X01-A",
+                "kind": "card",
+                "label": "A",
+                "eyebrow": "Modu\u0142 01 / Karta A",
+                "title": "Pierwsza karta",
+                "goal": "Rozpozna\u0107 w\u0142asny odruch w rozmowie.",
+                "scene": {
+                    "label": "Scena fikcyjna",
+                    "text": "Kto\u015b m\u00f3wi: \u201eNie teraz\u201d."
+                },
+                "items": [
+                    {
+                        "type": "longText",
+                        "key": "X01-A-Q1",
+                        "prompt": "Co rzeczywi\u015bcie wiem?",
+                        "hint": "Zapisz s\u0142owa rozm\u00f3wcy."
+                    },
+                    {
+                        "type": "singleChoice",
+                        "key": "X01-A-Q2",
+                        "prompt": "\u201eNie chc\u0119 o tym m\u00f3wi\u0107\u201d.",
+                        "allowOwn": true,
+                        "askWhy": true,
+                        "options": [
+                            {
+                                "key": "A",
+                                "label": "A",
+                                "text": "\u201eCzyli mi nie ufasz\u201d."
+                            },
+                            {
+                                "key": "B",
+                                "label": "B",
+                                "text": "\u201eRozumiem, wr\u00f3cimy do tego, je\u015bli zechcesz\u201d."
+                            }
+                        ],
+                        "discussion": {
+                            "answer": "B",
+                            "text": "Szanuje gotowo\u015b\u0107."
+                        }
+                    }
+                ],
+                "note": "\u0106wiczenie jest dobrowolne.",
+                "discussion": [
+                    {
+                        "label": "Om\u00f3wienie",
+                        "text": "Przyk\u0142adowa odpowied\u017a z materia\u0142u."
+                    }
+                ]
+            }
+        ]
+    }
+}
