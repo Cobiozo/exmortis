@@ -5,6 +5,7 @@ import { useCisza, rozaniecDzis } from "@/components/exmortis/cisza2/ciszaData";
 import { PlayButton } from "@/components/exmortis/cisza2/ui";
 import { CZESCI, KORONKA_SLUG, parseCzesc, parseKoronka, krokiRozanca, krokiKoronki, etykieta } from "@/components/exmortis/cisza2/modlitwy";
 import { OBRAZ_JM, OBRAZ_ROZANIEC } from "@/components/exmortis/cisza2/obrazy";
+import { OBRAZY_TAJEMNIC } from "@/components/exmortis/cisza2/obrazyTajemnic";
 
 // Modlitwa prowadzona (9.12.2026): /cisza/coram-deo/rozaniec/modlitwa?czesc=… i /cisza/coram-deo/koronka/modlitwa.
 // Paciorek po paciorku, wyłącznie ręcznie („Dalej” / „Wstecz”, strzałki, spacja) — nic nie przełącza się samo.
@@ -85,9 +86,10 @@ export default function ModlitwaProwadzona({ typ }) {
   const [menu, setMenu] = useState(false);
   const [cisza, setCisza] = useState(false);
   const oprawy = useMemo(() => {
+    // „Obraz tajemnicy” zmienia się z dziesiątką; na wprowadzeniu i zakończeniu pokazuje obraz główny.
     const own = typ === "koronka"
-      ? [{ id: "jm", nazwa: "Jezus Miłosierny", obraz: OBRAZ_JM, fit: "contain" }]
-      : [{ id: "roz", nazwa: "Różaniec", obraz: OBRAZ_ROZANIEC, fit: "cover" }];
+      ? [{ id: "taj", nazwa: "Obraz dziesiątki", obraz: OBRAZ_JM, fit: "contain", taj: true }, { id: "jm", nazwa: "Jezus Miłosierny", obraz: OBRAZ_JM, fit: "contain" }]
+      : [{ id: "taj", nazwa: "Obraz tajemnicy", obraz: OBRAZ_ROZANIEC, fit: "cover", taj: true }, { id: "roz", nazwa: "Różaniec", obraz: OBRAZ_ROZANIEC, fit: "cover" }];
     const rest = (data?.oprawy || []).map((o) => ({ id: o.id, nazwa: o.nazwa, obraz: o.obraz, fit: "cover" }));
     return [...own, ...rest, { id: "brak", nazwa: "Bez obrazu", obraz: "" }];
   }, [data, typ]);
@@ -108,6 +110,9 @@ export default function ModlitwaProwadzona({ typ }) {
 
   const done = kroki.length > 0 && idx >= kroki.length;
   const k = kroki[Math.min(idx, kroki.length - 1)];
+  const obrazTaj = oprawa.taj && k?.dz ? OBRAZY_TAJEMNIC[typ === "rozaniec" ? `${czesc}-${k.dz}` : `koronka-${k.dz}`] : null;
+  const obraz = obrazTaj || oprawa.obraz;
+  const fit = obrazTaj ? "cover" : oprawa.fit;
   const next = () => { setResume(null); setIdx((i) => Math.min(kroki.length, i + 1)); root.current?.querySelector("[data-scroll]")?.scrollTo({ top: 0 }); };
   const prev = () => { setResume(null); setIdx((i) => Math.max(0, i - 1)); root.current?.querySelector("[data-scroll]")?.scrollTo({ top: 0 }); };
   const close = () => { if (document.fullscreenElement) document.exitFullscreen?.(); navigate(back, { replace: true }); };
@@ -172,17 +177,17 @@ export default function ModlitwaProwadzona({ typ }) {
       )}
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        {oprawa.obraz && !cisza && (
+        {obraz && !cisza && (
           <div className="relative h-[22vh] shrink-0 overflow-hidden bg-black lg:h-auto">
-            <img src={oprawa.obraz} alt="" className={`h-full w-full ${oprawa.fit === "contain" ? "object-contain" : "object-cover"}`} />
+            <img src={obraz} alt="" className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} />
           </div>
         )}
-        {oprawa.obraz && cisza && (
-          <div className="relative min-h-0 flex-1 overflow-hidden bg-black lg:col-span-2"><img src={oprawa.obraz} alt="" className={`h-full w-full ${oprawa.fit === "contain" ? "object-contain" : "object-cover"}`} /></div>
+        {obraz && cisza && (
+          <div className="relative min-h-0 flex-1 overflow-hidden bg-black lg:col-span-2"><img src={obraz} alt="" className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} /></div>
         )}
 
         {!cisza && (
-          <div data-scroll className={`min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-10 sm:py-10 ${!oprawa.obraz ? "lg:col-span-2" : ""}`}>
+          <div data-scroll className={`min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-10 sm:py-10 ${!obraz ? "lg:col-span-2" : ""}`}>
             <div className="mx-auto max-w-[640px]">
               {nagranie && <div className="mb-6 flex flex-wrap items-center gap-3"><PlayButton t={row} /><span className="text-[13px] text-exm-muted">Nagranie gra we wspólnym odtwarzaczu. Tekst prowadź samodzielnie.</span></div>}
 
