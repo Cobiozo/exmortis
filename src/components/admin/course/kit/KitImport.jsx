@@ -59,7 +59,10 @@ export default function KitImport({ productId, state, onDone }) {
     setBusy("apply"); setMsg(null);
     try {
       const r = await kit("admin_import_apply", { product_id: productId, package: text, base_hash: prev.base_hash, archive_missing: archive });
-      setMsg({ ok: `Zapisano: nowe lekcje ${r.result.inserted}, zaktualizowane ${r.result.updated}${r.result.archived ? `, zarchiwizowane ${r.result.archived}` : ""}. ${prev.diff.firstImport ? "Kurs ma status „Szkic”." : "Status kursu bez zmian."}` });
+      // Serwer nie zawsze zwraca liczniki (zapis atomowy wykonuje się jako jedno polecenie) — wtedy liczby z podglądu,
+      // który był podstawą zapisu (strażnik gwarantuje, że kurs od tego czasu się nie zmienił).
+      const res = r.result || { inserted: prev.diff.added.length, updated: prev.diff.changed.length + prev.diff.unchanged, archived: archive ? prev.diff.archive.length : 0 };
+      setMsg({ ok: `Zapisano: nowe lekcje ${res.inserted}, zaktualizowane ${res.updated}${res.archived ? `, zarchiwizowane ${res.archived}` : ""}. ${prev.diff.firstImport ? "Kurs ma status „Szkic”." : "Status kursu bez zmian."}` });
       setPrev(null); setText("");
       onDone();
     } catch (e) { setMsg({ err: errText(e) }); } finally { setBusy(""); }
