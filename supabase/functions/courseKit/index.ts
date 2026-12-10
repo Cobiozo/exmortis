@@ -8,7 +8,7 @@ import { signServerVideo } from "../_shared/videoSign.ts";
 import { publicButtons } from "../_shared/lessonButtons.ts";
 import {
   normalizePackage, planImport, applyAtomic, summarize, readSpec, readLessons, writeSpec, updateLessonData,
-  exportPackage, lessonVideos, legacyFields, sha, STATUSES, INPUT_TYPES,
+  exportPackage, lessonVideos, legacyFields, sha, STATUSES,
 } from "../_shared/courseKit.ts";
 
 // Kursy online (10.12.2026): import pakietu JSON, nagrania zbiorczo, materiały, zeszyt uczestnika.
@@ -125,7 +125,6 @@ const handler = async function (req) {
         const res = await applyAtomic(base44, pid, plan.rows, plan.nextSpec, String(body.base_hash || ""), body.archive_missing ? plan.diff.archive : [])
           .catch((e) => { if (e.conflict) return { conflict: e.message }; throw e; });
         if (res?.conflict) return bad(res.conflict, 409);
-        await sr.ContentLog?.create?.({ action: "kurs_import", details: `${product.name}: +${res.inserted} / ~${res.updated} / arch. ${res.archived}`, user_email: email }).catch(() => {});
         return Response.json({ ok: true, result: res, summary, missing_videos: plan.missingVideos });
       }
 
