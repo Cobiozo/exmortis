@@ -21,7 +21,7 @@ const INCLUDED = [
 // 10.12.2026: program jest w przygotowaniu — formularz służy do niewiążącego wyrażenia zainteresowania (bez naboru, kwalifikacji i sprzedaży).
 const STEPS = [
   ["Potwierdzenie", "Dostajesz potwierdzenie na e-mail. Twoją wiadomość czytam osobiście."],
-  ["Informacja o starcie", "Gdy program będzie gotowy, napiszę najpierw do osób, które wyraziły zainteresowanie — z terminem startu i dalszymi krokami."],
+  ["Informacja o starcie", "Gdy program będzie gotowy, wyślę jednorazową informację o rozpoczęciu naboru osobom, które o nią poprosiły w formularzu."],
   ["Dalsze kroki", "Dopiero wtedy zaproszę do ankiety i bezpłatnej rozmowy wstępnej. Do tego czasu nie prowadzę naboru ani sprzedaży."],
 ];
 

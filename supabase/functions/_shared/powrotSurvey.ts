@@ -11,6 +11,9 @@ const COLUMNS: [string, string][] = [
   ["consent_health", "boolean"],
   ["consent_health_at", "timestamptz"],
   ["pilne", "boolean"],
+  // 10.12.2026: dobrowolna zgoda na jednorazową informację o naborze (dowód treści i daty — rejestr zgód, rodzaj powrot_nabor).
+  ["consent_nabor_at", "timestamptz"],
+  ["consent_nabor_withdrawn_at", "timestamptz"],
 ];
 
 let READY = false;

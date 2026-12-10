@@ -16,6 +16,7 @@ import { randomToken, sha256hex } from "../_shared/booking.ts";
 const FIELDS = `id, created_date, full_name, email, phone, age, return_from, return_from_other, situation,
   duration, affected_areas, tried_before, goal, obstacle, readiness, weekly_time, work_form,
   investment, anything_else, source, contact_pref, consent_rodo, consent_paid, consent_health, pilne,
+  consent_nabor_at, consent_nabor_withdrawn_at,
   survey_sent_at, survey_expires_at, survey_done_at, wspolpraca_od, wspolpraca_do,
   pay_amount, pay_sent_at, pay_expires_at, paid_at,
   status, status_at, last_contact_at, czas_min, notatka, oczekiwania, start_kiedy, decyzja,
@@ -125,6 +126,18 @@ const handler = async function (req) {
       if (!r || !r[0]) return Response.json({ error: "Nie znaleziono zgłoszenia." }, { status: 404 });
       await log(base44, id, "dostep", "Wyświetlono część ankiety o zdrowiu", actor);
       return Response.json(r[0]);
+    }
+
+    // Wycofanie zgody na jednorazową informację o naborze (10.12.2026): kolumna zgłoszenia + wpis w rejestrze zgód.
+    if (a === "nabor_wycofaj") {
+      const id = idOf(body);
+      const r = await runSql(base44, `UPDATE public.powrot_applications SET consent_nabor_withdrawn_at = now(), updated_date = now()
+        WHERE id = ${esc(id)} AND consent_nabor_at IS NOT NULL AND consent_nabor_withdrawn_at IS NULL RETURNING id`);
+      if (!r || !r[0]) return Response.json({ error: "Brak aktywnej zgody do wycofania." }, { status: 404 });
+      await base44.asServiceRole.entities.Consent.updateMany({ ref_id: id, kind: "powrot_nabor", status: "udzielona" },
+        { $set: { status: "wycofana", withdrawn_at: new Date().toISOString() } });
+      await log(base44, id, "system", "Wycofano zgodę na informację o rozpoczęciu naboru", actor);
+      return Response.json({ ok: true });
     }
 
     if (a === "status") {

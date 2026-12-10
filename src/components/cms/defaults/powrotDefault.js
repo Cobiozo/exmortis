@@ -79,7 +79,7 @@ export const POWROT_BLOCKS = [
   b("inwestycja", "powrot_inwestycja", { etykieta: "INWESTYCJA", tytul: "Pełny program",
     tresc: `<p><strong>${POWROT.priceText}</strong> to planowana cena za pełny program, bez dodatkowych opłat. ${POWROT.installments}</p>`
       + `<p class="exm-styl-maly">${POWROT.priceNote}</p>`
-      + `<p>Prowadzę jednocześnie najwyżej ${POWROT.capacity} osoby. Program jest w przygotowaniu i nie prowadzę jeszcze naboru. Termin startu podam najpierw osobom, które wyraziły zainteresowanie.</p>`
+      + `<p>Prowadzę jednocześnie najwyżej ${POWROT.capacity} osoby. Program jest w przygotowaniu i nie prowadzę jeszcze naboru. Informację o rozpoczęciu naboru wyślę osobom, które o nią poprosiły w formularzu.</p>`
       + `<h3>To nie jest kurs do odhaczenia.</h3><h3 class="exm-akcent-zloty">To praca nad własnym życiem.</h3>`,
     przyciski: [ZGLOS, { ...SPOTKANIE, link: "/spotkania?src=powrot-cena" }] },
     { tlo: "surface" }),
