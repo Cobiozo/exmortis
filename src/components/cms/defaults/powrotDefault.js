@@ -19,7 +19,7 @@ export const POWROT_BLOCKS = [
     lead: "Nie musisz wracać do życia, które przestało być Twoje.",
     // Parametry programu pokazuje siatka faktów (fakty: true) — bez powtórzenia ich w zdaniu pod nagłówkiem.
     fakty: true,
-    przyciski: [ZGLOS, { etykieta: "Najpierw chcę poznać Twój sposób pracy", link: "/spotkania?src=powrot-hero", styl: "obrys", strzalka: false }],
+    przyciski: [ZGLOS, { etykieta: "Zobacz, jak prowadzę Wieczór powrotu", link: "/glos/wideo/wieczor-powrotu-1-tesknisz-za-dawnym-zyciem-czy-naprawde-chcesz-do-niego-wrocic?src=powrot-hero", styl: "obrys", strzalka: false }],
     tlo: HERO, tlo_mobile: HERO_M, przyciemnienie: 62 }),
 
   // 2. Otwarcie — wąska kolumna.
