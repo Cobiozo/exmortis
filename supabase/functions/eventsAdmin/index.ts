@@ -137,7 +137,36 @@ const handler = async function (req) {
     await loadAppUrl(base44);
     await requireAdmin(base44);
     const body = await req.json().catch(() => ({}));
-    if (body.action !== "list" && body.action !== "get") await clearSnap(base44, "events");
+    if (body.action !== "list" && body.action !== "get" && body.action !== "listyMetryki") await clearSnap(base44, "events");
+
+    // --- Listy powrotu: zagregowane wskaźniki potwierdzeń (10.12.2026) ---
+    // Wyłącznie liczby. (1) Zgody z zapisów na spotkania — liczone na żywo z danych, które i tak są przechowywane
+    // (zapisy + baza Listy); „wygasłe” = zgoda bez rekordu w bazie Listy (niepotwierdzone, usunięte po 7 dniach).
+    // (2) Wszystkie zapisy na Listy od wdrożenia liczników — dzienne sumy z site_stats (kind „listy”), bez adresów.
+    if (body.action === "listyMetryki") {
+      const dni = [7, 30, 90, 3650].includes(Number(body.dni)) ? Number(body.dni) : 30;
+      const od = `now() - interval '${dni} days'`;
+      const [sp] = await runSql(base44, `WITH z AS (
+          SELECT DISTINCT lower(email) AS e FROM public.registrations WHERE listy_zgoda_at IS NOT NULL AND listy_zgoda_at > ${od})
+        SELECT count(*)::int AS zgody,
+          count(*) FILTER (WHERE s.status IN ('active','unsubscribed') AND s.confirmed_at IS NOT NULL)::int AS potwierdzone,
+          count(*) FILTER (WHERE s.status = 'pending')::int AS oczekujace,
+          count(*) FILTER (WHERE s.id IS NULL)::int AS wygasle
+        FROM z LEFT JOIN public.subscribers s ON lower(s.email) = z.e`, true);
+      const lic = await runSql(base44, `SELECT name, sum(n)::int AS n FROM public.site_stats WHERE kind = 'listy' AND day > (now() AT TIME ZONE 'Europe/Warsaw')::date - ${dni} GROUP BY name`, true).catch(() => []);
+      const L = Object.fromEntries(lic.map((r) => [r.name, r.n]));
+      const [cal] = await runSql(base44, `SELECT count(*) FILTER (WHERE status = 'pending')::int AS oczekujace,
+          count(*) FILTER (WHERE status = 'active')::int AS aktywni,
+          count(*) FILTER (WHERE confirmed_at > ${od})::int AS potwierdzone_okres
+        FROM public.subscribers`, true);
+      const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
+      return Response.json({
+        dni,
+        spotkania: { ...sp, wspolczynnik: pct(sp.potwierdzone, sp.zgody) },
+        wszystkie: { zgody: L.zgoda || 0, wygasle: L.wygasle || 0, potwierdzone: cal.potwierdzone_okres, oczekujace: cal.oczekujace, aktywni: cal.aktywni,
+          wspolczynnik: pct(cal.potwierdzone_okres, L.zgoda || 0), liczniki_od: "2026-12-10" },
+      });
+    }
 
     // --- Lista wydarzeń z licznikami zapisów ---
     if (body.action === "list") {
