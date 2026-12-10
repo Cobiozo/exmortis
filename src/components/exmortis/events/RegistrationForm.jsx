@@ -135,6 +135,13 @@ export default function RegistrationForm({ event: ev }) {
         {result.checkout_url && (
           <p className="technical mt-5 text-[10px] text-exm-gold">Za chwilę prowadzę Cię do płatności…</p>
         )}
+        {/* 10.12.2026: zgoda na Listy przy zapisie wymaga osobnego potwierdzenia adresu (double opt-in, 7 dni). */}
+        {listy && (
+          <div role="status" className="mt-6 rounded-[var(--exm-r-field)] border border-exm-line bg-exm-surface p-4 text-[14px] leading-relaxed text-exm-muted">
+            <p className="text-exm-ivory">Listy powrotu wymagają jeszcze potwierdzenia adresu e-mail.</p>
+            <p className="mt-1">Wysłałem osobną wiadomość „Potwierdź zapis na Listy powrotu”; ten sam przycisk znajdziesz też w potwierdzeniu zapisu na spotkanie. Bez kliknięcia listy nie będą przychodzić, a niepotwierdzony zapis usuwam po 7 dniach. Jeśli wiadomości nie widać, sprawdź folder Oferty lub Spam.</p>
+          </div>
+        )}
         <p className="mt-6 text-[13px] leading-relaxed text-exm-muted">
           Gdy zechcesz kolejnego kroku:{" "}
           <Link to="/#listy-powrotu" className="text-exm-gold underline underline-offset-4">Listy powrotu</Link>{" "}
