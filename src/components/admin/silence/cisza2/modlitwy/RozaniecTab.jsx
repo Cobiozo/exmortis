@@ -37,7 +37,7 @@ function Karta({ c, ust, onEdit }) {
         <span className={`shrink-0 border px-2 py-0.5 text-[11px] ${status[1]}`}>{status[0]}</span>
       </div>
       <div className="mt-4 space-y-2.5">
-        <Pasek label={kor ? "Rozważania do dziesiątek" : "Rozważania"} n={s.rozwazania} max={5} />
+        <Pasek label={kor ? "Rozważania przed Koronką" : "Rozważania"} n={s.rozwazania} max={5} />
         <Pasek label="Obrazy" n={s.obrazy} max={5} />
         <Pasek label="Nagrania rozważań" n={s.nagraniaRoz} max={s.nagraniaRozMax} />
         <Pasek label="Nagrania dziesiątek" n={s.nagraniaDz} max={5} />

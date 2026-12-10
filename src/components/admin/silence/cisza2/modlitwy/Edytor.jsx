@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ExternalLink, Loader2, Monitor, Smartphone } from "lucide-react";
 import { Notice } from "@/components/admin/ui/kit";
 import { OBRAZ_JM, OBRAZ_ROZANIEC } from "@/components/exmortis/cisza2/obrazy";
+import { RZYM } from "@/components/exmortis/cisza2/modlitwyDane";
 import { cisza, inp, lbl } from "../api";
 import { SlotAudio, SlotObraz } from "./Pola";
 import { NAZWY, ROZ_ZALECANE, altSerii, fmt, obrazSerii, sameJson, stan, znaki } from "./mUtils";
 
 // Edytor części Różańca / Koronki (10.12.2026). Kroki w kolejności modlitwy, podgląd na żywo, autozapis szkicu co 20 s,
 // publikacja z potwierdzeniem. Szkic nie zmienia strony — dopiero „Opublikuj zmiany”.
+// Koronka: pięć rozważań PRZED Koronką (dziesiątek nie przerywamy), nagrania dziesiątek w kroku „Nagrania dziesiątek”.
 const PUSTY = { wprowadzenie: "", przebieg: "", zakonczenie: "", obraz: "", obraz_alt: "", audio: {}, tajemnice: [] };
 const dt = (v) => (v ? new Intl.DateTimeFormat("pl-PL", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Warsaw" }).format(new Date(v)) : "");
 
@@ -22,14 +24,15 @@ function Podglad({ czesc, f, krok, widok }) {
       <div className={tel ? "" : "grid grid-cols-[5fr_7fr]"}>
         {src && <img src={src} alt="" className={`${tel ? "h-28" : "h-full min-h-[260px]"} w-full ${kor && !t ? "object-contain" : "object-cover"}`} style={{ objectPosition: pos }} />}
         <div className="p-4 text-[#efe7d6]">
-          <p className="text-[11px] text-foreground/50">{t ? `${kor ? "Dziesiątka" : "Tajemnica"} ${krok} z 5` : krok === "zak" ? "Zakończenie" : "Rozpoczęcie"}</p>
+          <p className="text-[11px] text-foreground/50">{t ? (kor ? "Rozważanie przed Koronką" : `Tajemnica ${krok} z 5`) : krok === "zak" ? "Zakończenie" : "Rozpoczęcie"}</p>
           {t ? (
             <>
-              <p className="mt-1 font-exm-serif text-xl leading-tight text-[#F5EFE1]">{kor ? t.temat || `Dziesiątka ${krok}` : t.tytul || "Tytuł tajemnicy"}</p>
-              {t.siglum && <p className="mt-1 text-[11px] italic text-foreground/55">{t.siglum}</p>}
+              <p className="mt-1 font-exm-serif text-xl leading-tight text-[#F5EFE1]">{kor ? `${RZYM[krok - 1]}. ${t.temat || "Tytuł rozważania"}` : t.tytul || "Tytuł tajemnicy"}</p>
+              {!kor && t.siglum && <p className="mt-1 text-[11px] italic text-foreground/55">{t.siglum}</p>}
               {t.rozwazanie && <p className="mt-2 line-clamp-[10] whitespace-pre-line font-exm-serif text-[13px] leading-relaxed">{t.rozwazanie}</p>}
-              {t.intencja && <p className="mt-2 font-exm-serif text-[13px] italic">{t.intencja}</p>}
-              <p className="mt-3 border hairline px-2 py-1.5 text-[11px] text-[#F5EFE1]">{kor ? "Ojcze Przedwieczny · 10 × Dla Jego bolesnej męki" : "Ojcze nasz · 10 × Zdrowaś Maryjo · Chwała Ojcu · O mój Jezu"}</p>
+              {kor && t.siglum && <p className="mt-1 text-[11px] italic text-foreground/55">{t.siglum}</p>}
+              {!kor && t.intencja && <p className="mt-2 font-exm-serif text-[13px] italic">{t.intencja}</p>}
+              {!kor && <p className="mt-3 border hairline px-2 py-1.5 text-[11px] text-[#F5EFE1]">Ojcze nasz · 10 × Zdrowaś Maryjo · Chwała Ojcu · O mój Jezu</p>}
             </>
           ) : (
             <p className="mt-2 line-clamp-[10] whitespace-pre-line font-exm-serif text-[13px] leading-relaxed">{(krok === "zak" ? f.zakonczenie : f.wprowadzenie) || "—"}</p>
@@ -96,11 +99,11 @@ export default function Edytor({ c, ust, onBack, onReload }) {
   }, []);
 
   const podgladUrl = kor ? "/cisza/coram-deo/koronka/modlitwa?tryb=rozwazania" : `/cisza/coram-deo/rozaniec/modlitwa?czesc=${c.czesc}&tryb=rozwazania`;
-  const kroki = [["wpr", "Wprowadzenie"], ...[1, 2, 3, 4, 5].map((n) => [n, `${co} ${n}`]), ["zak", "Zakończenie"], ["nagr", "Nagrania całości"]];
+  const kroki = [["wpr", "Wprowadzenie"], ...[1, 2, 3, 4, 5].map((n) => [n, kor ? `Rozważanie ${RZYM[n - 1]}` : `${co} ${n}`]), ["zak", "Zakończenie"], ["nagr", kor ? "Nagrania dziesiątek" : "Nagrania całości"]];
   const okKrok = (k) => {
     if (k === "wpr") return !!f.wprowadzenie;
     if (k === "zak") return !!f.zakonczenie;
-    if (k === "nagr") return !!(f.audio?.calosc || f.audio?.dziesiatki);
+    if (k === "nagr") return !!(f.audio?.calosc || f.audio?.dziesiatki || (kor && f.tajemnice.some((x) => x?.audio_dziesiatka)));
     const t = f.tajemnice[k - 1] || {};
     return kor ? !!t.rozwazanie : !!(t.tytul && t.rozwazanie);
   };
@@ -167,7 +170,10 @@ export default function Edytor({ c, ust, onBack, onReload }) {
           {t && (
             <>
               {kor ? (
-                <label className={lbl}><span>Temat dziesiątki (np. „Za cierpiących”) — nieobowiązkowo</span><input className={inp} value={t.temat || ""} maxLength={160} onChange={(e) => setT(krok - 1, { temat: e.target.value })} /></label>
+                <>
+                  <Notice>Rozważania Koronki pokazujemy przed modlitwą — osoba wybiera jedno albo wszystkie. Dziesiątek nie przerywamy rozważaniami (wskazanie Zgromadzenia Sióstr Matki Bożej Miłosierdzia).</Notice>
+                  <label className={lbl}><span>Tytuł rozważania {RZYM[krok - 1]}</span><input className={inp} value={t.temat || ""} maxLength={160} onChange={(e) => setT(krok - 1, { temat: e.target.value })} /></label>
+                </>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                   <label className={lbl}><span>Tytuł tajemnicy</span><input className={inp} value={t.tytul || ""} maxLength={200} onChange={(e) => setT(krok - 1, { tytul: e.target.value })} /></label>
@@ -179,12 +185,13 @@ export default function Edytor({ c, ust, onBack, onReload }) {
                 {ta({ value: t.rozwazanie || "", maxLength: 4000, onChange: (e) => setT(krok - 1, { rozwazanie: e.target.value }) })}
                 <span className={`block text-right ${znaki(t.rozwazanie) > ROZ_ZALECANE ? "gold-text" : "text-foreground/45"}`}>{znaki(t.rozwazanie)} znaków · ok. {Math.max(1, Math.round(String(t.rozwazanie || "").split(/\s+/).filter(Boolean).length / 150))} min czytania · zalecane do {ROZ_ZALECANE}</span>
               </label>
-              <label className={lbl}><span>Intencja jednym zdaniem — nieobowiązkowo</span><input className={inp} value={t.intencja || ""} maxLength={300} onChange={(e) => setT(krok - 1, { intencja: e.target.value })} placeholder="Np. Prośmy o zaufanie słowu Jezusa." /></label>
+              {kor && <label className={lbl}><span>Źródła (np. Łk 15,11–32; KKK 1428)</span><input className={inp} value={t.siglum || ""} maxLength={120} onChange={(e) => setT(krok - 1, { siglum: e.target.value })} /></label>}
+              {!kor && <label className={lbl}><span>Intencja jednym zdaniem — nieobowiązkowo</span><input className={inp} value={t.intencja || ""} maxLength={300} onChange={(e) => setT(krok - 1, { intencja: e.target.value })} placeholder="Np. Prośmy o zaufanie słowu Jezusa." /></label>}
               <SlotObraz seria={obrazSerii(c.czesc, krok)} seriaAlt={altSerii(c.czesc, krok)} obraz={t.obraz} alt={t.obraz_alt} fokus={t.fokus} onChange={(p) => setT(krok - 1, p)} />
               <SlotAudio label="Nagranie rozważania" value={t.audio_rozwazanie} onChange={(v) => setT(krok - 1, { audio_rozwazanie: v })} hint="Zapowiedź tajemnicy, siglum i rozważanie (zwykle 1–3 min)." />
-              <SlotAudio label={`Nagranie dziesiątki ${krok}`} value={t.audio_dziesiatka} onChange={(v) => setT(krok - 1, { audio_dziesiatka: v })}
+              {!kor && <SlotAudio label={`Nagranie dziesiątki ${krok}`} value={t.audio_dziesiatka} onChange={(v) => setT(krok - 1, { audio_dziesiatka: v })}
                 hint={kor ? "Ojcze Przedwieczny i 10 × Dla Jego bolesnej męki." : "Ojcze nasz, 10 × Zdrowaś Maryjo, Chwała Ojcu (i modlitwa fatimska)."}
-                dziedziczy={f.audio?.dziesiatki ? "Bez własnego pliku zagra wspólne nagranie dziesiątki tej części." : !kor && ust?.dziesiatka ? "Bez własnego pliku zagra wspólne nagranie dziesiątki dla całego Różańca (Ustawienia)." : "Bez nagrania osoba odmawia dziesiątkę samodzielnie."} />
+                dziedziczy={f.audio?.dziesiatki ? "Bez własnego pliku zagra wspólne nagranie dziesiątki tej części." : !kor && ust?.dziesiatka ? "Bez własnego pliku zagra wspólne nagranie dziesiątki dla całego Różańca (Ustawienia)." : "Bez nagrania osoba odmawia dziesiątkę samodzielnie."} />}
             </>
           )}
 
@@ -197,7 +204,11 @@ export default function Edytor({ c, ust, onBack, onReload }) {
 
           {krok === "nagr" && (
             <>
-              <p className="text-sm leading-relaxed text-foreground/70">Nagrania możesz dodawać na trzech poziomach. Strona wybiera najdokładniejsze: <span className="text-[#F5EFE1]">dziesiątka tej tajemnicy → wspólna dziesiątka tej części → wspólna dziesiątka całego Różańca</span> (w Ustawieniach).</p>
+              {kor && [1, 2, 3, 4, 5].map((n) => (
+                <SlotAudio key={n} label={`Nagranie dziesiątki ${n}`} rodzaj="dziesiatka" value={f.tajemnice[n - 1]?.audio_dziesiatka} onChange={(v) => setT(n - 1, { audio_dziesiatka: v })}
+                  hint={n === 1 ? "Ojcze Przedwieczny i 10 × Dla Jego bolesnej męki." : undefined} dziedziczy={f.audio?.dziesiatki ? "Bez własnego pliku zagra wspólne nagranie dziesiątki." : "Bez nagrania osoba odmawia dziesiątkę samodzielnie."} />
+              ))}
+              {!kor && <p className="text-sm leading-relaxed text-foreground/70">Nagrania możesz dodawać na trzech poziomach. Strona wybiera najdokładniejsze: <span className="text-[#F5EFE1]">dziesiątka tej tajemnicy → wspólna dziesiątka tej części → wspólna dziesiątka całego Różańca</span> (w Ustawieniach).</p>}
               <SlotAudio label="Wspólne nagranie dziesiątki tej części" rodzaj="dziesiatka" value={f.audio?.dziesiatki} onChange={(v) => setA("dziesiatki", v)} hint="Jeden plik z dziesiątką, używany przy każdej tajemnicy bez własnego nagrania." />
               <SlotAudio label="Nagranie całej modlitwy (jeden plik)" rodzaj="calosc" value={f.audio?.calosc} onChange={(v) => setA("calosc", v)} hint="Cała część od znaku krzyża do zakończenia. Pojawi się jako „Nagranie całej modlitwy” i na stronie z tekstem." />
             </>

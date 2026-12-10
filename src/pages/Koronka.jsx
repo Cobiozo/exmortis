@@ -36,7 +36,7 @@ export default function Koronka() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {m ? <WejscieModlitwy base={go} m={m} big /> : <span className="text-[14px] text-exm-muted">{data ? "Wkrótce" : "Wczytywanie…"}</span>}
           </div>
-          <p className="mt-3 text-[13.5px] text-exm-muted">Pięć dziesiątek w swoim tempie: z rozważaniem przy każdej dziesiątce albo paciorek po paciorku.</p>
+          <p className="mt-3 text-[13.5px] text-exm-muted">Najpierw jedno z pięciu rozważań o Bożym miłosierdziu (albo wszystkie), potem Koronka bez przerw — w swoim tempie.</p>
         </div>
       </section>
 

@@ -56,14 +56,14 @@ export function stan(czesc, d, ust) {
   const dz = t.filter((x) => x.audio_dziesiatka || d?.audio?.dziesiatki || (!kor && ust?.dziesiatka)).length;
   const uwagi = [];
   t.forEach((x, i) => {
-    const co = kor ? "Dziesiątka" : "Tajemnica";
+    const co = kor ? "Rozważanie" : "Tajemnica";
     if (!kor && !x.tytul) uwagi.push(`${co} ${i + 1}: brak tytułu`);
     if (!kor && !x.siglum) uwagi.push(`${co} ${i + 1}: brak siglum`);
     if (!kor && !x.rozwazanie) uwagi.push(`${co} ${i + 1}: brak rozważania`);
     if (znaki(x.rozwazanie) > ROZ_ZALECANE) uwagi.push(`${co} ${i + 1}: rozważanie ma ${znaki(x.rozwazanie)} znaków (zalecane do ${ROZ_ZALECANE})`);
     if (x.obraz && !x.obraz_alt) uwagi.push(`${co} ${i + 1}: brak opisu obrazu`);
   });
-  if (kor && !zTekstem.length) uwagi.push("Brak rozważań do dziesiątek — tryb „Z rozważaniami” pokaże same modlitwy");
+  if (kor && !zTekstem.length) uwagi.push("Brak rozważań przed Koronką — strona pokaże samą Koronkę");
   return {
     rozwazania: kor ? zTekstem.length : t.filter((x) => x.tytul && x.rozwazanie).length,
     obrazy: t.filter((x, i) => x.obraz || obrazSerii(czesc, i + 1)).length,
