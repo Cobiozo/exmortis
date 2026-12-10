@@ -17,7 +17,7 @@ function Bar() {
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
   return (
-    <div ref={ref} role="region" aria-label="Program POWRÓT — zgłoszenie"
+    <div ref={ref} role="region" aria-label="Program POWRÓT — wyrażenie zainteresowania"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:px-10">
       <div className="mx-auto flex w-full max-w-[var(--exm-container)] items-center gap-3 md:gap-6">
         <div className="min-w-0 flex-1">
@@ -28,7 +28,7 @@ function Bar() {
         </div>
         {/* Napis zawsze w jednej linii: na telefonie mniejszy tekst i węższy margines, strzałka od 440 px. */}
         <BrandButton onClick={go} className="shrink-0 whitespace-nowrap !px-4 !text-[14px] min-[440px]:!px-6 min-[440px]:!text-[15px]">
-          Zgłoś się do programu
+          Wyraź zainteresowanie
           <ArrowRight className="hidden h-4 w-4 min-[440px]:inline" aria-hidden="true" />
         </BrandButton>
       </div>
