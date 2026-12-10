@@ -1,6 +1,6 @@
 import React from "react";
 import Section from "./Section";
-import { POWROT, ROZMOWA_WSTEPNA } from "@/lib/powrotOffer";
+import { POWROT } from "@/lib/powrotOffer";
 
 // PODSUMOWANIE przed zgłoszeniem — tylko wartości już obecne na stronie, zebrane w jednej ramce.
 // Parametry (cena, sesje, czas, częstotliwość, forma, start) pochodzą z src/lib/powrotOffer.js.
@@ -18,11 +18,11 @@ const INCLUDED = [
 ];
 
 // Co stanie się po zgłoszeniu — dawny blok „Pięć spokojnych kroków”, teraz tuż nad formularzem (19.11.2026).
+// 10.12.2026: program jest w przygotowaniu — formularz służy do niewiążącego wyrażenia zainteresowania (bez naboru, kwalifikacji i sprzedaży).
 const STEPS = [
-  ["Odpowiedź", `Czytam każde zgłoszenie osobiście i odpowiadam w ciągu ${POWROT.responseHours} godzin. Jeśli widzę sens dalszej rozmowy, wysyłam Ci ankietę.`],
-  ["Ankieta", "Kilka pytań, które porządkują Twoją sytuację i oczekiwania. Pytania o zdrowie są nieobowiązkowe i wymagają Twojej osobnej zgody."],
-  ["Rozmowa wstępna", `Na zaproszenie: ${ROZMOWA_WSTEPNA.minutes} minut online, bezpłatnie. Sprawdzamy wzajemne dopasowanie — to nie jest sesja ani terapia.`],
-  ["Decyzja i start", "Jeśli oboje zdecydujemy się na współpracę, dostajesz umowę, link do płatności i termin startu."],
+  ["Potwierdzenie", "Dostajesz potwierdzenie na e-mail. Twoją wiadomość czytam osobiście."],
+  ["Informacja o starcie", "Gdy program będzie gotowy, napiszę najpierw do osób, które wyraziły zainteresowanie — z terminem startu i dalszymi krokami."],
+  ["Dalsze kroki", "Dopiero wtedy zaproszę do ankiety i bezpłatnej rozmowy wstępnej. Do tego czasu nie prowadzę naboru ani sprzedaży."],
 ];
 
 function Row({ label, children }) {
@@ -39,7 +39,7 @@ export default function PowrotSummary() {
     <Section id="podsumowanie" label="PODSUMOWANIE">
       <div className="max-w-3xl">
         <h2 className="relic-heading text-4xl md:text-6xl leading-[0.95] mb-10">
-          Zanim <span className="gold-text">wyślesz zgłoszenie</span>
+          Zanim <span className="gold-text">wyrazisz zainteresowanie</span>
         </h2>
         <div className="border hairline bg-[#070708] px-6 py-7 md:px-10 md:py-9">
           <Row label="DLA KOGO">{FOR_WHOM}</Row>
@@ -47,8 +47,9 @@ export default function PowrotSummary() {
             <p>{INCLUDED.slice(0, 3).join(" · ")}</p>
             <p className="mt-1">{INCLUDED.slice(3).join(", ")}.</p>
           </Row>
-          <Row label="PO ZGŁOSZENIU">
-            <p>Samo zgłoszenie zajmie około 2 minut. Potem:</p>
+          <Row label="STATUS">Program jest w przygotowaniu. Nie prowadzę jeszcze naboru.</Row>
+          <Row label="CO DALEJ">
+            <p>Wypełnienie zajmie około 2 minut. Potem:</p>
             <ol className="mt-3 space-y-3">
               {STEPS.map(([t, o], i) => (
                 <li key={t} className="flex gap-3">
@@ -57,9 +58,9 @@ export default function PowrotSummary() {
                 </li>
               ))}
             </ol>
-            <p className="mt-3 text-sm">Zgłoszenie jest bezpłatne, nie zobowiązuje do zakupu i nie oznacza automatycznego przyjęcia do programu.</p>
+            <p className="mt-3 text-sm">Wyrażenie zainteresowania jest bezpłatne i niewiążące. Nie jest zgłoszeniem do naboru ani zakupem.</p>
           </Row>
-          <Row label="INWESTYCJA">
+          <Row label="PLANOWANA CENA">
             <p className="text-foreground/90">{POWROT.priceFull}</p>
             <p className="mt-1 text-sm">{POWROT.installments}</p>
           </Row>
