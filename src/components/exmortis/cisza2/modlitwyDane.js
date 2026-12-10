@@ -94,6 +94,10 @@ export function moznaCalosc(m) {
   if (!m) return false;
   const roz = m.tajemnice.filter((t) => t.audio_rozwazanie).length;
   const dz = m.tajemnice.filter((t) => t.audio_dziesiatka).length;
-  if (m.ust.calosc_komplet) return roz === 5;
+  if (m.ust.calosc_komplet) {
+    // Komplet = nagranie każdego rozważania, które ma tekst (Koronka bez rozważań: komplet dziesiątek).
+    const zTekstem = m.tajemnice.filter((t) => t.rozwazanie);
+    return zTekstem.length ? zTekstem.every((t) => t.audio_rozwazanie) : dz === 5;
+  }
   return roz + dz + (m.audio.wprowadzenie ? 1 : 0) + (m.audio.zakonczenie ? 1 : 0) > 0;
 }
