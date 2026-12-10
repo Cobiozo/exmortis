@@ -309,9 +309,9 @@
         "key": "M01-DOMKNIECIE", "kind": "closing", "eyebrow": "Domknięcie / Twój następny krok", "title": "Jedna rzecz, którą zrobię inaczej",
         "lead": "Nie musisz opanować wszystkich umiejętności naraz. Wybierz jedną, którą możesz zastosować w zwykłej rozmowie.",
         "items": [
-          { "type": "longText", "key": "M01-D-Q1", "prompt": "Wracam do pytania ze slajdu 4 prezentacji", "hint": "W jakiej sytuacji ktoś naprawdę mnie wysłuchał? Jakie konkretne zachowanie drugiej osoby miało znaczenie? Jeśli nie pamiętasz takiego momentu, opisz fikcyjny przykład." },
-          { "type": "longText", "key": "M01-D-Q2", "prompt": "Mój następny bezpieczny krok", "hint": "Kiedy pojawi się zwyczajna okazja, co konkretnie zrobię? Np. nie dokończę zdania za rozmówcę; sprawdzę parafrazę; zapytam o potrzebę rady." },
-          { "type": "longText", "key": "M01-D-Q3", "prompt": "Po kilku dniach (dobrowolnie)", "hint": "Co rzeczywiście udało mi się zrobić? Co nowego wiem? Co zmienię dalej? Nie musisz mieć rezultatu, jeśli nie było okazji." },
+          { "type": "longText", "key": "M01-DOM-Q1", "prompt": "Wracam do pytania ze slajdu 4 prezentacji", "hint": "W jakiej sytuacji ktoś naprawdę mnie wysłuchał? Jakie konkretne zachowanie drugiej osoby miało znaczenie? Jeśli nie pamiętasz takiego momentu, opisz fikcyjny przykład." },
+          { "type": "longText", "key": "M01-DOM-Q2", "prompt": "Mój następny bezpieczny krok", "hint": "Kiedy pojawi się zwyczajna okazja, co konkretnie zrobię? Np. nie dokończę zdania za rozmówcę; sprawdzę parafrazę; zapytam o potrzebę rady." },
+          { "type": "longText", "key": "M01-DOM-Q3", "prompt": "Po kilku dniach (dobrowolnie)", "hint": "Co rzeczywiście udało mi się zrobić? Co nowego wiem? Co zmienię dalej? Nie musisz mieć rezultatu, jeśli nie było okazji." },
           { "type": "sources", "title": "Źródła i ograniczenia", "text": "Karty są autorskimi ćwiczeniami edukacyjnymi powiązanymi z prezentacją M01 (slajdy 1–54) i narracją V5.0-R. Nie stanowią walidowanego narzędzia pomiarowego. Źródła badań i ograniczenia ich zastosowania omawiane są w kursie (bibliografia: slajdy 52–53; m.in. Laurenceau i in., 1998; Edmondson, 1999; Petronio, 2002; Weger i in., 2014; Barrett i in., 2019; Miller i Rollnick, 2023; WHO, 2014). Nie przenoś automatycznie wyników badań z jednego kontekstu na wszystkie relacje.\nPomoc (sprawdzono 9.12.2026):",
             "links": [
               { "label": "gov.pl — Przemoc domowa", "url": "https://www.gov.pl/web/zdrowie/przemoc-domowa" },
