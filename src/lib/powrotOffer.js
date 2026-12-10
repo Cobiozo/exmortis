@@ -16,7 +16,9 @@ export const POWROT = {
   length: "90 min",
   lengthLong: "90 minut",
   form: "Zoom",
-  start: "styczeń 2027", // potwierdzony przez właściciela 2.11.2026
+  // 10.12.2026: program w przygotowaniu (recenzja, warunki bezpieczeństwa, osobna decyzja właściciela) — bez daty startu.
+  // Dawniej: „styczeń 2027” (2.11.2026).
+  start: "termin podam po zakończeniu przygotowań",
   capacity: 4, // najwyżej tylu uczestników prowadzę jednocześnie (18.11.2026)
   responseHours: 72, // odpowiedź na zgłoszenie
   pauseWeeks: 8, // maksymalne wstrzymanie programu z ważnych przyczyn
@@ -64,4 +66,4 @@ export const POWROT_INCLUDES = [
   "Po programie: zamknięta ścieżka Listów powrotu dla absolwentów",
 ];
 
-export const POWROT_FAQ_PRICE = `${POWROT.priceText} za pełny program: ${POWROT.sessions} indywidualnych sesji po ${POWROT.lengthLong} i uzgodniony zakres pracy między nimi. ${POWROT.installments} Start najbliższej edycji: ${POWROT.start}.`;
+export const POWROT_FAQ_PRICE = `${POWROT.priceText} za pełny program: ${POWROT.sessions} indywidualnych sesji po ${POWROT.lengthLong} i uzgodniony zakres pracy między nimi. ${POWROT.installments} Program jest w przygotowaniu — ${POWROT.start}.`;
