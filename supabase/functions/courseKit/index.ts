@@ -224,7 +224,9 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
       pid = a.product_id;
       access = a;
     }
-    const spec = await readSpec(base44, pid);
+    // Szkic, kurs gotowy do odbioru i archiwum są niewidoczne dla uczestników (także z dostępem) — tylko podgląd administratora.
+    const rawSpec = await readSpec(base44, pid);
+    const spec = preview || rawSpec?.status === "opublikowany" ? rawSpec : null;
     const visible = (l: any) => !l.archived && (preview || l.published !== false);
 
     if (body.action === "outline") {
