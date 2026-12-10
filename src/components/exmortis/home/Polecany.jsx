@@ -1,0 +1,83 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Hourglass, Pause, Play } from "lucide-react";
+import { loadPublished } from "@/components/exmortis/podcast/podcastUtils";
+import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
+import { track } from "@/lib/track";
+
+// Polecany materiał (10.12.2026, pierwsza wizyta): jedna rzecz, którą można zrobić od razu, bez konta.
+// Wybór w panelu (Treści stron → moduł „Polecany materiał”): najnowszy odcinek podcastu (domyślnie), wskazany odcinek
+// albo Chwila ciszy. Tytuł i czas zawsze z prawdziwych danych; gdy odcinka brak — Chwila ciszy.
+// Ten sam moduł stoi na górze /zacznij (prop `zrodloStrony` ustawia parametr ?src=).
+const mins = (s) => (s > 0 ? `${Math.max(1, Math.round(s / 60))} min` : "");
+let epsCache = null;
+const loadEps = () => (epsCache ||= loadPublished().catch(() => { epsCache = null; return []; }));
+
+export function usePolecany(d = {}) {
+  const zrodlo = d.zrodlo || "najnowszy";
+  const [ep, setEp] = useState(zrodlo === "cisza" ? null : undefined); // undefined = wczytuję
+  useEffect(() => {
+    if (zrodlo === "cisza") return undefined;
+    let off = false;
+    loadEps().then((list) => {
+      const withAudio = (list || []).filter((e) => e.audio);
+      const pick = zrodlo === "odcinek" ? withAudio.find((e) => e.slug === String(d.odcinek || "").trim()) : withAudio[0];
+      if (!off) setEp(pick || null);
+    });
+    return () => { off = true; };
+  }, [zrodlo, d.odcinek]);
+  return { zrodlo, ep };
+}
+
+export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
+  const { ep } = usePolecany(d);
+  const player = usePodcastPlayer();
+  const src = `${zrodloStrony}-polecany`;
+  const eyebrow = d.etykieta || label || "NA POCZĄTEK";
+
+  if (ep === undefined) return <section aria-hidden="true" className="bg-exm-bg"><div className="mx-auto h-40 max-w-[var(--exm-container)] px-[var(--exm-pad)]" /></section>;
+
+  const current = !!(ep && player?.ep?.id === ep.id);
+  const playing = current && player?.playing;
+  const play = () => {
+    if (!ep || !player) return;
+    if (current) { player.toggle(); return; }
+    track("start_material", { material: `podcast:${ep.slug}`, src });
+    player.play({ ...ep, href: `/glos/${ep.slug}` });
+  };
+
+  const card = "mx-auto flex max-w-[var(--exm-container)] flex-col gap-5 rounded-[var(--exm-r-card)] border border-exm-gold-line bg-gradient-to-br from-exm-surface-2 to-exm-surface p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-7";
+  return (
+    <section aria-labelledby={`polecany-${zrodloStrony}`} className="bg-exm-bg px-[var(--exm-pad)] py-10 md:py-14">
+      {ep ? (
+        <div className={card}>
+          {ep.okladka && <img src={ep.okladka} alt="" loading="lazy" className="hidden h-24 w-24 shrink-0 rounded-[var(--exm-r-field)] object-cover sm:block" />}
+          <div className="min-w-0 flex-1">
+            <p className="exm-eyebrow">{eyebrow}</p>
+            <h2 id={`polecany-${zrodloStrony}`} className="mt-2 font-exm-serif text-[24px] leading-snug text-exm-ivory sm:text-[28px]">{ep.tytul}</h2>
+            <p className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-exm-muted">{d.tekst || ep.opis_krotki || "Rozmowa o powrocie, którą możesz posłuchać od razu na stronie."}</p>
+            <p className="technical mt-3 text-[11px] text-exm-muted">PODCAST GŁOS{ep.numer != null ? ` · ODCINEK ${ep.numer}` : ""}{ep.dlugosc_s ? ` · ${mins(ep.dlugosc_s)}` : ""} · BEZ KONTA</p>
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+            <button type="button" onClick={play} className="btn-relic inline-flex !min-h-12 items-center justify-center gap-2 !px-6 text-[15px]" aria-label={`${playing ? "Wstrzymaj" : "Posłuchaj teraz"}: ${ep.tytul}`}>
+              {playing ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />} {playing ? "Wstrzymaj" : "Posłuchaj teraz"}
+            </button>
+            <Link to={`/glos/${ep.slug}?src=${src}`} className="inline-flex min-h-11 items-center justify-center px-2 text-[14px] text-exm-muted hover:text-exm-gold">Opis odcinka</Link>
+          </div>
+        </div>
+      ) : (
+        <div className={card}>
+          <span className="hidden h-16 w-16 shrink-0 place-items-center rounded-full border border-exm-gold-line sm:grid"><Hourglass className="h-7 w-7 text-exm-gold" aria-hidden="true" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="exm-eyebrow">{eyebrow}</p>
+            <h2 id={`polecany-${zrodloStrony}`} className="mt-2 font-exm-serif text-[24px] leading-snug text-exm-ivory sm:text-[28px]">Chwila ciszy</h2>
+            <p className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-exm-muted">{d.tekst || "Kilka minut bez bodźców. Wybierasz czas, siadasz i po prostu jesteś."}</p>
+            <p className="technical mt-3 text-[11px] text-exm-muted">OD 3 MINUT · W PRZEGLĄDARCE · BEZ KONTA</p>
+          </div>
+          <Link to={`/cisza/chwila?src=${src}`} onClick={() => track("start_material", { material: "cisza", src })}
+            className="btn-relic inline-flex !min-h-12 shrink-0 items-center justify-center gap-2 !px-6 text-[15px]">Wejdź w ciszę <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        </div>
+      )}
+    </section>
+  );
+}
