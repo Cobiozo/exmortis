@@ -186,11 +186,11 @@ async function authMail(payload, token) {
 
 export const supaAuth = {
   // Rejestracja nie loguje — konto czeka na kliknięcie linku z maila (/register?potwierdz=…).
-  async register({ email, password, name, letters }) {
+  async register({ email, password, name, letters, returnTo = "" }) {
     try {
       sessionStorage.setItem("exm_pending_reg", JSON.stringify({ email, name, letters: !!letters, ts: Date.now() }));
     } catch { /* brak pamięci */ }
-    await authMail({ action: "register", email, password, name, letters: !!letters, terms: true });
+    await authMail({ action: "register", email, password, name, letters: !!letters, terms: true, ...(returnTo ? { return_to: returnTo } : {}) });
     return { email };
   },
 
@@ -224,8 +224,8 @@ export const supaAuth = {
     return { access_token: d.access_token };
   },
 
-  async resendOtp(email) {
-    await authMail({ action: "resend", email });
+  async resendOtp(email, returnTo = "") {
+    await authMail({ action: "resend", email, ...(returnTo ? { return_to: returnTo } : {}) });
   },
 
   async setToken(accessToken) {
