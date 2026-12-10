@@ -19,6 +19,9 @@ export function loadCisza() {
         tresci: Array.isArray(c.tresci) ? c.tresci : [],
         oprawy: Array.isArray(c.oprawy) ? c.oprawy : [],
         ustawienia: c.ustawienia || { widget: false, widget_domyslny: "skrot" },
+        // Różaniec i Koronka (10.12.2026): opublikowane części z panelu i ustawienia modlitwy prowadzonej.
+        modlitwy: Array.isArray(c.modlitwy) ? c.modlitwy : [],
+        modlitwy_ust: c.modlitwy_ust || null,
         aeternum: album && songs.length ? { nazwa: album.nazwa, okladka: album.cover, path: albumPath(album), songs } : null,
       };
     }).catch((e) => { cache = null; throw e; });
