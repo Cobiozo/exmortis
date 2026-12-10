@@ -60,8 +60,8 @@ export function modlitwa(data, czesc) {
       obraz: x.obraz || OBRAZY_TAJEMNIC[k] || "", obraz_alt: x.obraz ? x.obraz_alt || "" : ALT_TAJEMNIC[k] || "",
       fokus: x.fokus || { x: 50, y: 50 },
       audio_rozwazanie: x.audio_rozwazanie || null,
-      // Nagranie dziesiątki: własne tej tajemnicy → wspólne dla części → wspólne dla całego Różańca/Koronki.
-      audio_dziesiatka: x.audio_dziesiatka || a.dziesiatki || ust.dziesiatka || null,
+      // Nagranie dziesiątki: własne tej tajemnicy → wspólne dla części → wspólne dla wszystkich części Różańca (nie Koronki).
+      audio_dziesiatka: x.audio_dziesiatka || a.dziesiatki || (czesc !== "koronka" ? ust.dziesiatka : null) || null,
     };
   });
   const calosc = a.calosc || (tresc?.audio_url ? { url: tresc.audio_url, s: tresc.dlugosc_s || 0 } : null);

@@ -53,7 +53,7 @@ export function stan(czesc, d, ust) {
   const kor = czesc === "koronka";
   const t = d?.tajemnice || [];
   const zTekstem = t.filter((x) => x.rozwazanie);
-  const dz = t.filter((x) => x.audio_dziesiatka || d?.audio?.dziesiatki || ust?.dziesiatka).length;
+  const dz = t.filter((x) => x.audio_dziesiatka || d?.audio?.dziesiatki || (!kor && ust?.dziesiatka)).length;
   const uwagi = [];
   t.forEach((x, i) => {
     const co = kor ? "Dziesiątka" : "Tajemnica";
