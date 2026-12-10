@@ -64,7 +64,7 @@ export default function Zacznij() {
           </p>
         </header>
 
-        {polecany !== undefined && <div className="-mx-5 md:-mx-10"><Polecany d={{ etykieta: "POLECAM NA POCZĄTEK", ...polecany }} zrodloStrony="zacznij" /></div>}
+        {polecany !== undefined && <div className="pb-12 md:pb-16"><Polecany d={{ etykieta: "POLECAM NA POCZĄTEK", ...polecany }} zrodloStrony="zacznij" /></div>}
 
         <Group label="01 · OD CZEGO ZACZĄĆ" title="Czego teraz potrzebujesz?">
           <Item to="/cisza/chwila?src=zacznij" meta="CHCĘ SIĘ ZATRZYMAĆ" title="Chwila ciszy"

@@ -35,7 +35,8 @@ export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
   const src = `${zrodloStrony}-polecany`;
   const eyebrow = d.etykieta || label || "NA POCZĄTEK";
 
-  if (ep === undefined) return <section aria-hidden="true" className="bg-exm-bg"><div className="mx-auto h-40 max-w-[var(--exm-container)] px-[var(--exm-pad)]" /></section>;
+  // Odstępy i tło daje sekcja strony (edytor) albo strona /zacznij — moduł rysuje samą kartę.
+  if (ep === undefined) return <div aria-hidden="true" className="h-40" />;
 
   const current = !!(ep && player?.ep?.id === ep.id);
   const playing = current && player?.playing;
@@ -46,9 +47,9 @@ export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
     player.play({ ...ep, href: `/glos/${ep.slug}` });
   };
 
-  const card = "mx-auto flex max-w-[var(--exm-container)] flex-col gap-5 rounded-[var(--exm-r-card)] border border-exm-gold-line bg-gradient-to-br from-exm-surface-2 to-exm-surface p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-7";
+  const card = "flex flex-col gap-5 rounded-[var(--exm-r-card)] border border-exm-gold-line bg-gradient-to-br from-exm-surface-2 to-exm-surface p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-7";
   return (
-    <section aria-labelledby={`polecany-${zrodloStrony}`} className="bg-exm-bg px-[var(--exm-pad)] py-10 md:py-14">
+    <div>
       {ep ? (
         <div className={card}>
           {ep.okladka && <img src={ep.okladka} alt="" loading="lazy" className="hidden h-24 w-24 shrink-0 rounded-[var(--exm-r-field)] object-cover sm:block" />}
@@ -78,6 +79,6 @@ export default function Polecany({ d = {}, label, zrodloStrony = "home" }) {
             className="btn-relic inline-flex !min-h-12 shrink-0 items-center justify-center gap-2 !px-6 text-[15px]">Wejdź w ciszę <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
       )}
-    </section>
+    </div>
   );
 }
