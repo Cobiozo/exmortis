@@ -117,6 +117,8 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     setIsAuthenticated(false);
     try { localStorage.removeItem(USER_CACHE); } catch { /* brak pamięci */ }
+    // Zeszyty kursów: usuń odpowiedzi tam, gdzie uczestnik wybrał „Usuwaj przy wylogowaniu” (i wyczyść pamięć karty).
+    try { wipeWorkbooksOnLogout(); } catch { /* brak pamięci */ }
     
     if (shouldRedirect) {
       // Use the SDK's logout method which handles token cleanup and redirect
