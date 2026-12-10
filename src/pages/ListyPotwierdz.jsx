@@ -1,3 +1,4 @@
+import { track } from "@/lib/track";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -10,7 +11,11 @@ export default function ListyPotwierdz() {
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get("t") || "";
     base44.functions.invoke("subscribeNewsletter", { action: "confirm", token })
-      .then((r) => { setKod(!!r.data.kod); setState(r.data.ok ? (r.data.already ? "already" : "ok") : "bad"); })
+      .then((r) => {
+        setKod(!!r.data.kod); setState(r.data.ok ? (r.data.already ? "already" : "ok") : "bad");
+        // Potwierdzony zapis na Listy (10.12.2026) — jedyne miejsce zdarzenia „Lead” dla newslettera.
+        if (r.data.ok && !r.data.already) track("Lead", { content_name: "newsletter" });
+      })
       .catch(() => setState("bad"));
   }, []);
 

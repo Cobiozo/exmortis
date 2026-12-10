@@ -17,7 +17,7 @@ export default function QuietSignup({ button, source, lead }) {
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setErr("");
-    try { await base44.functions.invoke("subscribeNewsletter", { email, source }); track("Lead", { content_name: "newsletter" }); setOk(true); }
+    try { await base44.functions.invoke("subscribeNewsletter", { email, source }); track("listy_formularz", { miejsce: "podcast" }); setOk(true); }
     catch { setErr("Nie udało się zapisać. Spróbuj ponownie."); }
     setBusy(false);
   };
