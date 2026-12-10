@@ -1,0 +1,340 @@
+import { createClientFromRequest } from "../_shared/compat.ts";
+import { clientIp, runSql, escStr } from "../_shared/supabase.ts";
+import { isActive } from "../_shared/access.ts";
+import { checkVideoAbuse } from "../_shared/videoGuard.ts";
+import { normalizeServerVideo, normalizeVideo } from "../_shared/libraryMedia.ts";
+import { libSettings } from "../_shared/libraryAccess.ts";
+import { signServerVideo } from "../_shared/videoSign.ts";
+import { publicButtons } from "../_shared/lessonButtons.ts";
+import {
+  normalizePackage, planImport, applyAtomic, summarize, readSpec, readLessons, writeSpec, updateLessonData,
+  exportPackage, lessonVideos, legacyFields, sha, STATUSES, INPUT_TYPES,
+} from "../_shared/courseKit.ts";
+
+// Kursy online (10.12.2026): import pakietu JSON, nagrania zbiorczo, materiały, zeszyt uczestnika.
+// Funkcja `course` zostaje bez zmian (stare klienty); nowy odtwarzacz korzysta z tej funkcji.
+// Odpowiedzi z zeszytu uczestnika nie przychodzą tu nigdy — serwer wydaje wyłącznie szablon.
+const COURSE_TYPES = ["wideo", "kurs", "zestaw"];
+const bad = (msg: string, status = 400) => Response.json({ error: msg }, { status });
+
+async function productOf(base44, pid: string) {
+  const [p] = await runSql(base44, `SELECT id::text AS id, name, product_type, status FROM public.products WHERE id::text = ${escStr(pid)} LIMIT 1`, true).catch(() => []);
+  return p || null;
+}
+
+function readiness(spec: any, lessons: any[], product: any) {
+  const live = lessons.filter((l) => l.key && !l.archived);
+  const vids = live.flatMap((l) => lessonVideos(l));
+  const missingVid = vids.filter((v: any) => !v.uri && !v.url).length;
+  const cards = spec?.workbook?.cards || [];
+  const linked = new Set([...live.flatMap((l) => l.cards || []), ...cards.flatMap((c: any) => (c.lessons?.length ? [c.key] : []))]);
+  const unlinked = cards.filter((c: any) => (c.kind === "card" || c.kind === "practice") && !linked.has(c.key)).length;
+  const mats = spec?.materials || [];
+  return [
+    { key: "program", label: "Program kursu (moduły i lekcje)", ok: live.length > 0 && (spec?.modules || []).length > 0, tab: "import" },
+    { key: "nagrania", label: missingVid ? `Nagrania — brakuje ${missingVid}` : "Nagrania", ok: vids.length > 0 && missingVid === 0, tab: "nagrania" },
+    { key: "materialy", label: "Materiały PDF", ok: mats.length > 0 && mats.every((m: any) => m.file_uri), tab: "materialy" },
+    { key: "zeszyt", label: unlinked ? `Karty pracy — ${unlinked} bez lekcji` : "Powiązania kart pracy z lekcjami", ok: !spec?.workbook || unlinked === 0, tab: "import" },
+    { key: "opis", label: "Opis produktu, cena i zasady dostępu (edytor produktu)", ok: !!product, manual: true },
+    { key: "prawne", label: "Informacje prawne", manual: true },
+    { key: "merytoryka", label: "Odbiór merytoryczny i recenzja bezpieczeństwa", manual: true },
+    { key: "pilotaz", label: "Pilotaż", manual: true },
+    { key: "test_zakupu", label: "Test zakupu i dostępu (konto +test)", manual: true },
+    { key: "zgoda", label: "Zatwierdzenie publikacji przez właściciela", manual: true, ok: spec?.status === "opublikowany" },
+  ];
+}
+
+const lessonOut = (l: any, prog?: any) => {
+  const videos = lessonVideos(l);
+  return {
+    id: l.id, key: l.key || "", title: l.title, description: l.description || "", module: l.module || "", module_key: l.module_key || "",
+    slides: l.slides || "", cards: l.cards || [],
+    videos: videos.map((v: any) => ({ key: v.key, title: v.title || "", duration_s: Number(v.duration_s) || 0, has: !!(v.uri || v.url) })),
+    has_video: videos.some((v: any) => v.uri || v.url), duration_min: l.duration_min || null,
+    kind: l.media_kind === "audio" ? "audio" : "wideo", cover: l.media_kind === "audio" ? (l.cover || "") : "",
+    buttons: publicButtons(l.buttons),
+    position_s: prog?.position_s || 0, completed: !!prog?.completed, video_key: prog?.video_key || "",
+  };
+};
+
+const handler = async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const body = await req.json().catch(() => ({}));
+    const sr = base44.asServiceRole.entities;
+
+    // Program kursu na stronie produktu — bez logowania, tylko kurs opublikowany, bez adresów nagrań.
+    if (body.action === "public_meta") {
+      const pid = String(body.product_id || "");
+      const spec = await readSpec(base44, pid);
+      if (!spec || spec.status !== "opublikowany") return Response.json({ meta: null });
+      const lessons = (await readLessons(base44, pid)).filter((l) => l.key && !l.archived && l.published !== false);
+      const total = lessons.reduce((s, l) => s + (Number(l.duration_s) || (Number(l.duration_min) || 0) * 60), 0);
+      return Response.json({ meta: {
+        modules: (spec.modules || []).length, lessons: lessons.length, total_min: Math.round(total / 60),
+        workbook: spec.workbook ? { title: spec.workbook.title || "Zeszyt uczestnika", version: spec.workbook.version, cards: spec.workbook.cards.filter((c: any) => c.kind === "card").length } : null,
+        materials: (spec.materials || []).filter((m: any) => m.file_uri).map((m: any) => ({ title: m.title, version: m.version || "" })),
+      } });
+    }
+
+    const me = await base44.auth.me().catch(() => null);
+    if (!me) return bad("Zaloguj się", 401);
+    if (me.role === "zablokowane") return bad("To konto jest zablokowane.", 403);
+    const email = String(me.email).toLowerCase();
+    const admin = me.role === "admin";
+
+    // ===================== PANEL (tylko administrator) =====================
+    if (String(body.action || "").startsWith("admin_")) {
+      if (!admin) return bad("Brak dostępu", 403);
+      const pid = String(body.product_id || "");
+      const product = await productOf(base44, pid);
+      if (!product || !COURSE_TYPES.includes(product.product_type)) return bad("To nie jest produkt kursowy.", 404);
+
+      if (body.action === "admin_state") {
+        const spec = await readSpec(base44, pid);
+        const lessons = (await readLessons(base44, pid)).sort((a, b) => (a.order || 0) - (b.order || 0));
+        return Response.json({
+          product, spec,
+          lessons: lessons.map((l) => ({
+            id: l.id, key: l.key || "", title: l.title, module: l.module || "", module_key: l.module_key || "", order: l.order || 0,
+            published: l.published !== false, archived: !!l.archived, cards: l.cards || [],
+            videos: lessonVideos(l).map((v: any) => ({ key: v.key, title: v.title || "", file: v.file || "", name: v.name || "", duration_s: Number(v.duration_s) || 0, has: !!(v.uri || v.url), source: v.uri ? "plik" : v.url ? "adres" : "" })),
+          })),
+          summary: spec ? summarize(spec, lessons.filter((l) => l.key && !l.archived)) : null,
+          readiness: readiness(spec, lessons, product),
+        });
+      }
+
+      if (body.action === "admin_import_preview" || body.action === "admin_import_apply") {
+        const n = normalizePackage(body.package);
+        if (n.errors.length) return Response.json({ ok: false, errors: n.errors, warnings: n.warnings });
+        const spec = await readSpec(base44, pid);
+        if (spec?.course?.key && n.pkg.course.key !== spec.course.key && !body.replace_key) {
+          return Response.json({ ok: false, errors: [{ path: "course.key", msg: `Ten produkt ma kurs „${spec.course.key}”, a pakiet „${n.pkg.course.key}”. Sprawdź, czy to właściwy plik.` }], warnings: n.warnings });
+        }
+        const existing = await readLessons(base44, pid);
+        const plan = planImport(n.pkg, spec, existing, pid);
+        const after = [...existing.filter((l) => l.key && !l.archived && !plan.rows.some((r) => r.data.key === l.key)), ...plan.rows.map((r) => r.data)]
+          .filter((l) => !(body.archive_missing && plan.diff.archive.includes(l.key)));
+        const summary = summarize(plan.nextSpec, after);
+        if (body.action === "admin_import_preview") {
+          return Response.json({ ok: true, warnings: n.warnings, base_hash: spec?.hash || "", diff: plan.diff, missing_videos: plan.missingVideos,
+            summary, legacy_lessons: existing.filter((l) => !l.key).length, workbook: !!n.pkg.workbook, lessons_in_package: !!n.pkg.lessons });
+        }
+        plan.nextSpec.hash = await sha(JSON.stringify(n.pkg) + Date.now());
+        const res = await applyAtomic(base44, pid, plan.rows, plan.nextSpec, String(body.base_hash || ""), body.archive_missing ? plan.diff.archive : [])
+          .catch((e) => { if (e.conflict) return { conflict: e.message }; throw e; });
+        if (res?.conflict) return bad(res.conflict, 409);
+        await sr.ContentLog?.create?.({ action: "kurs_import", details: `${product.name}: +${res.inserted} / ~${res.updated} / arch. ${res.archived}`, user_email: email }).catch(() => {});
+        return Response.json({ ok: true, result: res, summary, missing_videos: plan.missingVideos });
+      }
+
+      if (body.action === "admin_export") {
+        const spec = await readSpec(base44, pid);
+        if (!spec) return bad("Ten produkt nie ma jeszcze pakietu kursu.", 404);
+        return Response.json({ package: exportPackage(spec, await readLessons(base44, pid)) });
+      }
+
+      if (body.action === "admin_videos_assign") {
+        const items = Array.isArray(body.items) ? body.items.slice(0, 200) : [];
+        const lessons = await readLessons(base44, pid);
+        const byKey = new Map(lessons.filter((l) => l.key).map((l) => [l.key, l]));
+        const touched = new Map<string, any>();
+        const problems: string[] = [];
+        for (const it of items) {
+          const l = touched.get(String(it.lesson_key)) || byKey.get(String(it.lesson_key));
+          if (!l) { problems.push(`Brak lekcji ${it.lesson_key}`); continue; }
+          const vkey = String(it.video_key || "").trim();
+          if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(vkey)) { problems.push(`Zły klucz nagrania: ${vkey}`); continue; }
+          const uri = String(it.uri || "").trim();
+          let url = String(it.url || "").trim();
+          if (url) { try { const u = new URL(url); if (u.protocol !== "https:") throw 0; } catch { problems.push(`Adres nie https: ${url}`); continue; } }
+          if (uri && (/:\/\//.test(uri) || uri.length > 400)) { problems.push(`Zły plik: ${uri}`); continue; }
+          if (!uri && !url && !it.clear) { problems.push(`Brak pliku dla ${l.key}/${vkey}`); continue; }
+          if (uri) url = "";
+          const videos = lessonVideos(l).map((v: any) => ({ ...v }));
+          const i = videos.findIndex((v: any) => v.key === vkey);
+          const entry = { key: vkey, title: String(it.title ?? videos[i]?.title ?? "").slice(0, 300), file: videos[i]?.file || String(it.name || "").slice(0, 160),
+            uri: it.clear ? "" : uri, url: it.clear ? "" : url, name: it.clear ? "" : String(it.name || "").slice(0, 160),
+            duration_s: it.clear ? 0 : Math.max(0, Math.round(Number(it.duration_s) || 0)) };
+          if (i >= 0) videos[i] = entry; else videos.push(entry);
+          touched.set(l.key, { ...l, videos });
+        }
+        for (const l of touched.values()) await updateLessonData(base44, l.id, pid, { videos: l.videos, ...legacyFields(l.videos) });
+        return Response.json({ ok: true, saved: touched.size, problems });
+      }
+
+      if (body.action === "admin_lesson_videos_order") {
+        const l = (await readLessons(base44, pid)).find((x) => x.key === String(body.lesson_key || ""));
+        if (!l) return bad("Brak lekcji", 404);
+        const order = Array.isArray(body.order) ? body.order.map(String) : [];
+        const cur = lessonVideos(l);
+        const videos = [...order.map((k: string) => cur.find((v: any) => v.key === k)).filter(Boolean), ...cur.filter((v: any) => !order.includes(v.key))];
+        await updateLessonData(base44, l.id, pid, { videos, ...legacyFields(videos) });
+        return Response.json({ ok: true });
+      }
+
+      if (body.action === "admin_material_set") {
+        const spec = await readSpec(base44, pid);
+        if (!spec) return bad("Najpierw zaimportuj pakiet kursu.", 404);
+        const key = String(body.key || "");
+        const mats = [...(spec.materials || [])];
+        let i = mats.findIndex((m: any) => m.key === key);
+        if (i < 0) {
+          if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(key) || !String(body.title || "").trim()) return bad("Podaj klucz i tytuł materiału.");
+          mats.push({ key, title: String(body.title).trim().slice(0, 300), version: String(body.version || "").slice(0, 40), kind: "pdf", file: "", description: "" });
+          i = mats.length - 1;
+        }
+        const uri = String(body.file_uri || "");
+        if (uri && /:\/\//.test(uri)) return bad("Nieprawidłowy plik.");
+        mats[i] = { ...mats[i], file_uri: body.remove ? "" : uri || mats[i].file_uri, file_name: body.remove ? "" : String(body.file_name || mats[i].file_name || "").slice(0, 160),
+          size: body.remove ? 0 : Math.max(0, Number(body.size) || mats[i].size || 0), ...(body.version != null ? { version: String(body.version).slice(0, 40) } : {}) };
+        await writeSpec(base44, pid, { ...spec, materials: mats, hash: await sha(JSON.stringify(mats) + Date.now()) });
+        return Response.json({ ok: true, materials: mats });
+      }
+
+      if (body.action === "admin_status_set") {
+        const status = String(body.status || "");
+        if (!STATUSES.includes(status)) return bad("Nieznany status.");
+        const spec = await readSpec(base44, pid);
+        if (!spec) return bad("Najpierw zaimportuj pakiet kursu.", 404);
+        const published = status === "opublikowany";
+        await runSql(base44, `
+WITH sp AS (UPDATE public.app_settings SET value = value || ${escStr(JSON.stringify({ status }))}::jsonb, updated_date = now() WHERE key = ${escStr(`kurs_spec:${pid}`)} RETURNING key)
+UPDATE public.exm_courselesson SET data = data || ${escStr(JSON.stringify({ published }))}::jsonb, updated_date = now()
+WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' AND COALESCE((data->>'archived')::boolean, false) = false AND EXISTS (SELECT 1 FROM sp)`);
+        return Response.json({ ok: true, status });
+      }
+      return bad("Nieznana akcja");
+    }
+
+    // ===================== UCZESTNIK (dostęp sprawdzany na serwerze) =====================
+    // Podgląd administratora: preview_product_id zamiast access_id, bez zapisu postępu.
+    let pid = "";
+    let access: any = null;
+    const preview = !!body.preview_product_id;
+    if (preview) {
+      if (!admin) return bad("Brak dostępu", 403);
+      const p = await productOf(base44, String(body.preview_product_id));
+      if (!p || !COURSE_TYPES.includes(p.product_type)) return bad("To nie jest produkt kursowy.", 404);
+      pid = p.id;
+      access = { id: `podglad-${p.id}`, product_name: p.name, product_type: p.product_type, valid_until: null };
+    } else {
+      const a = await sr.Access.get(String(body.access_id || "")).catch(() => null);
+      if (!a || a.user_email !== email || !isActive(a) || !COURSE_TYPES.includes(a.product_type)) return bad("Brak dostępu", 403);
+      pid = a.product_id;
+      access = a;
+    }
+    const spec = await readSpec(base44, pid);
+    const visible = (l: any) => !l.archived && (preview || l.published !== false);
+
+    if (body.action === "outline") {
+      if (!spec) return Response.json({ spec: null });
+      const lessons = (await readLessons(base44, pid)).filter(visible).sort((a, b) => (a.order || 0) - (b.order || 0));
+      const prog = preview ? [] : await sr.LessonProgress.filter({ user_email: email, product_id: pid }, "-updated_date", 300);
+      const byL = new Map(prog.map((p: any) => [p.lesson_id, p]));
+      const last = prog[0]?.lesson_id || null;
+      return Response.json({
+        preview, name: access.product_name, type: access.product_type, valid_until: access.valid_until || null, last_lesson_id: last,
+        spec: {
+          status: spec.status, course: spec.course, modules: spec.modules || [],
+          materials: (spec.materials || []).filter((m: any) => m.file_uri).map((m: any) => ({ key: m.key, title: m.title, description: m.description || "", version: m.version || "", size: m.size || 0, file_name: m.file_name || "" })),
+          workbook: spec.workbook ? { key: spec.workbook.key, version: spec.workbook.version, title: spec.workbook.title || "", cards: spec.workbook.cards.map((c: any) => ({ key: c.key, label: c.label, title: c.title, kind: c.kind, lessons: c.lessons || [] })) } : null,
+        },
+        lessons: lessons.map((l) => lessonOut(l, byL.get(l.id))),
+      });
+    }
+
+    if (body.action === "workbook") {
+      if (!spec?.workbook) return bad("Ten kurs nie ma zeszytu.", 404);
+      const lessons = (await readLessons(base44, pid)).filter(visible);
+      return Response.json({ workbook: spec.workbook, course: { title: spec.course?.title || access.product_name, version: spec.course?.contentVersion || "" },
+        lessons: lessons.map((l) => ({ id: l.id, key: l.key, title: l.title, cards: l.cards || [] })) });
+    }
+
+    if (body.action === "material") {
+      const m = (spec?.materials || []).find((x: any) => x.key === String(body.key || "") && x.file_uri);
+      if (!m) return bad("Nie ma takiego materiału", 404);
+      const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: m.file_uri, expires_in: 300 });
+      return Response.json({ url: signed_url, name: m.file_name || `${m.title}.pdf` });
+    }
+
+    const lesson = await sr.CourseLesson.get(String(body.lesson_id || "")).catch(() => null);
+    if (!lesson || lesson.product_id !== pid || !visible(lesson)) return bad("Nie ma takiej lekcji", 404);
+
+    if (body.action === "play") {
+      const videos = lessonVideos(lesson);
+      const v: any = videos.find((x: any) => x.key === String(body.video_key || "")) || videos[0];
+      if (!v || (!v.uri && !v.url)) return bad("Nagranie jest przygotowywane", 404);
+      let external = null;
+      if (!v.uri) {
+        const s = await libSettings(base44).catch(() => null);
+        const server = normalizeServerVideo(v.url, s?.video_domains || []);
+        const embed = server ? null : normalizeVideo(v.url);
+        if (!server && !embed) return bad("Wideo tej lekcji jest chwilowo niedostępne.", 502);
+        if (server) {
+          const signed = await signServerVideo(base44, server).catch(() => null);
+          external = signed ? { url: signed.url, server: true, expires_in: signed.expires_in } : { url: server, server: true };
+        } else external = { embed: embed.embed, provider: embed.provider };
+      }
+      const ip = clientIp(req);
+      const blocked = await checkVideoAbuse(base44, email, ip);
+      if (blocked) return bad(blocked, 429);
+      const sid = String(body.session_id || "").slice(0, 64);
+      const st = (await sr.ActiveStream.filter({ user_email: email }))[0];
+      if (st) await sr.ActiveStream.update(st.id, { session_id: sid, lesson_id: lesson.id });
+      else await sr.ActiveStream.create({ user_email: email, session_id: sid, lesson_id: lesson.id });
+      await sr.PlaybackLog.create({ user_email: email, product_id: pid, lesson_id: lesson.id, lesson_title: `${lesson.title}${videos.length > 1 ? ` · ${v.key}` : ""}`,
+        ip, user_agent: (req.headers.get("user-agent") || "").slice(0, 300) });
+      const license = String(access.id).slice(-8).toUpperCase();
+      if (external) return Response.json({ ...external, license, video_key: v.key });
+      const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: v.uri, expires_in: 3600 });
+      return Response.json({ url: signed_url, expires_in: 3600, license, video_key: v.key });
+    }
+
+    if (body.action === "violation") {
+      await sr.SecurityLog.create({ type: "znak_wodny", user_email: email, ip: clientIp(req), details: `Lekcja: ${lesson.title}` });
+      return Response.json({ ok: true });
+    }
+
+    if (body.action === "progress") {
+      const st = (await sr.ActiveStream.filter({ user_email: email }))[0];
+      if (st && body.session_id && st.session_id !== body.session_id) return Response.json({ stopped: true });
+      if (preview) return Response.json({ ok: true, preview: true });
+      const vk = String(body.video_key || "").slice(0, 64);
+      const data = {
+        position_s: Math.max(0, Math.round(Number(body.position_s) || 0)),
+        ...(vk ? { video_key: vk } : {}),
+        ...(body.completed === true ? { completed: true } : body.completed === false ? { completed: false } : {}),
+      };
+      const ex = (await sr.LessonProgress.filter({ user_email: email, lesson_id: lesson.id }))[0];
+      if (ex) await sr.LessonProgress.update(ex.id, data);
+      else await sr.LessonProgress.create({ user_email: email, product_id: pid, lesson_id: lesson.id, ...data });
+      return Response.json({ ok: true });
+    }
+
+    return bad("Nieznana akcja");
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+};
+
+// === Supabase Edge (jak pozostałe funkcje) ===
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+};
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const res = await handler(req);
+    const h = new Headers(res.headers);
+    for (const [k, v] of Object.entries(CORS)) h.set(k, v);
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  } catch (e) {
+    const msg = String(e?.message || e);
+    console.error("edge:", msg.slice(0, 300));
+    return Response.json({ error: msg.slice(0, 300) }, { status: 500, headers: CORS });
+  }
+});
