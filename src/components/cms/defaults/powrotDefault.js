@@ -10,7 +10,8 @@ const IMG = "https://media.base44.com/images/public/6aa08bc6318b0f886cc3b9a3/";
 const HERO = { url: `${IMG}cbb4ee4b8_generated_image.png`, alt: "" };
 // Kadr pionowy (19.11.2026): wygenerowany obraz miał jasne pasy po bokach — przycięty do samego zdjęcia, w repozytorium.
 const HERO_M = { url: "/img/powrot-hero-mobile.webp", alt: "" };
-const ZGLOS = { etykieta: "Zgłoś się do programu", link: "#formularz", styl: "zloty", strzalka: true };
+// 10.12.2026: program w przygotowaniu — bez naboru; formularz przyjmuje niewiążące zainteresowanie.
+const ZGLOS = { etykieta: "Wyraź zainteresowanie programem", link: "#formularz", styl: "zloty", strzalka: true };
 const SPOTKANIE = { etykieta: "Weź udział w otwartym spotkaniu", link: "/spotkania?src=powrot", styl: "obrys", strzalka: false };
 
 export const POWROT_BLOCKS = [
@@ -19,7 +20,7 @@ export const POWROT_BLOCKS = [
     lead: "Nie musisz wracać do życia, które przestało być Twoje.",
     // Parametry programu pokazuje siatka faktów (fakty: true) — bez powtórzenia ich w zdaniu pod nagłówkiem.
     fakty: true,
-    // 10.12.2026 (pierwsza wizyta): obok zgłoszenia — zapis na najbliższe spotkanie i nagranie minionego Wieczoru powrotu.
+    // 10.12.2026 (pierwsza wizyta): obok zainteresowania programem — zapis na najbliższe spotkanie i nagranie minionego Wieczoru powrotu.
     // Nagranie jest bezpłatne, ale wymaga darmowego konta — mówi o tym podpis pod tym przyciskiem.
     przyciski: [ZGLOS,
       { etykieta: "Zapisz się na najbliższy Wieczór powrotu", link: "/spotkania?src=powrot-hero", styl: "obrys", strzalka: false },
@@ -77,7 +78,7 @@ export const POWROT_BLOCKS = [
   // 7. Inwestycja — jedna wyróżniona karta z ceną, zakresem, ratami, limitem miejsc i oboma wezwaniami.
   b("inwestycja", "powrot_inwestycja", { etykieta: "INWESTYCJA", tytul: "Pełny program",
     tresc: `<p><strong>${POWROT.priceText}</strong> to cena całkowita, bez dodatkowych opłat. ${POWROT.installments}</p>`
-      + `<p>Prowadzę jednocześnie najwyżej ${POWROT.capacity} osoby. Start najbliższej edycji: ${POWROT.start}. Gdy miejsca są zajęte, zapisuję na listę oczekujących i podaję przewidywany termin.</p>`
+      + `<p>Prowadzę jednocześnie najwyżej ${POWROT.capacity} osoby. Program jest w przygotowaniu i nie prowadzę jeszcze naboru. Termin startu podam najpierw osobom, które wyraziły zainteresowanie.</p>`
       + `<h3>To nie jest kurs do odhaczenia.</h3><h3 class="exm-akcent-zloty">To praca nad własnym życiem.</h3>`,
     przyciski: [ZGLOS, { ...SPOTKANIE, link: "/spotkania?src=powrot-cena" }] },
     { tlo: "surface" }),
@@ -106,8 +107,8 @@ export const POWROT_BLOCKS = [
     { pytanie: "Czym mentoring różni się od psychoterapii?", odpowiedz: "Mentoring exmortis koncentruje się na świadomej pracy nad decyzjami, kierunkiem życia i wprowadzaniem zmian. Nie jest diagnozą, psychoterapią ani leczeniem. Psychoterapia może pomagać także w obszarach rozwoju i trudności życiowych, dlatego te formy wsparcia nie zawsze się wykluczają. Jeśli potrzebujesz pomocy klinicznej, mentoring nie powinien jej zastępować." },
     { pytanie: "Ile kosztuje program i czy mogę płacić w ratach?", odpowiedz: POWROT_FAQ_PRICE },
     { pytanie: "Czy mogę kupić pojedynczą sesję zamiast całego programu?", odpowiedz: `Możesz umówić Rozmowę na progu: jedno spotkanie, ${ROZMOWA_NA_PROGU.length}, ${ROZMOWA_NA_PROGU.priceText}. To osobna usługa — nie jest sesją programu POWRÓT i nie zalicza się na jego poczet. Program to wielomiesięczny proces z Mapą i Dziennikiem powrotu, materiałami i pracą między spotkaniami.` },
-    { pytanie: "Czy rozmowa wstępna jest płatna?", odpowiedz: `Nie. Trwa około ${ROZMOWA_WSTEPNA.minutes} minut i jest bezpłatna. Zaproszenie dostają osoby, których zgłoszenie i ankietę przeczytałem.` },
-    { pytanie: "Czy zgłoszenie oznacza przyjęcie?", odpowiedz: "Nie. Decyzję podejmujemy wspólnie po ankiecie i rozmowie wstępnej. Zgłoszenie nie zobowiązuje Cię do zakupu." },
+    { pytanie: "Czy rozmowa wstępna jest płatna?", odpowiedz: `Nie. Gdy program ruszy, osoby zainteresowane dostaną zaproszenie na bezpłatną rozmowę wstępną (około ${ROZMOWA_WSTEPNA.minutes} minut). Teraz nie prowadzę jeszcze rozmów wstępnych.` },
+    { pytanie: "Czy wyrażenie zainteresowania oznacza przyjęcie?", odpowiedz: "Nie. Program jest w przygotowaniu i nie prowadzę jeszcze naboru. Wyrażenie zainteresowania do niczego Cię nie zobowiązuje. O przyjęciu zdecydujemy wspólnie dopiero po starcie naboru — po ankiecie i rozmowie wstępnej." },
     { pytanie: "Jak wygląda kontakt między sesjami?", odpowiedz: POWROT_CONTACT.lines.join(" ") },
     { pytanie: "Co dostaję poza sesjami?", odpowiedz: "Mapę powrotu (indywidualny plan pracy), Dziennik powrotu w wersji cyfrowej, materiały i zadania udostępniane w Twoim koncie po kolejnych sesjach, sesję domykającą z planem dalszej drogi i dostęp do Listów powrotu dla absolwentów." },
     { pytanie: "Co, jeśli w trakcie programu potrzebuję przerwy?", odpowiedz: `Z ważnej przyczyny, na przykład zdrowotnej, uzgadniamy przerwę, zwykle do ${POWROT.pauseWeeks} tygodni. Program wydłuża się o jej czas.` },
