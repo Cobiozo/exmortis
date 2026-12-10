@@ -8,6 +8,7 @@ import useCatalog from "@/lib/useCatalog";
 import { unitPrice, zl, priceOnRequest } from "@/lib/productPrice";
 import { POWROT, ROZMOWA_NA_PROGU } from "@/lib/powrotOffer";
 import { track } from "@/lib/track";
+import ReviewsMini from "@/components/exmortis/shop/ReviewsMini";
 
 // Współpraca indywidualna (etap 2, 18.11.2026): dwie osobne usługi, dwie osobne ceny z katalogu.
 // Rozmowa na progu i POWRÓT to niezależne formy pracy — bez zbiorczego „od … zł”.
@@ -50,6 +51,7 @@ export default function Collaboration({ d = {}, label }) {
             </ul>
             <p className="mt-2 font-exm-serif text-2xl text-exm-gold">{cena(rozmowa, ROZMOWA_NA_PROGU.priceText)}</p>
             <p className="text-[14px] leading-relaxed text-exm-muted">Krótkie zgłoszenie → płatność → wybór terminu.</p>
+            {rozmowa && <ReviewsMini productId={rozmowa.id} slug={SLUG_ROZMOWA} max={1} compact className="mt-2" />}
             <p className="text-[13px] leading-relaxed text-exm-muted">Osobna usługa, niezależna od programu POWRÓT.</p>
           </BrandCard>
 

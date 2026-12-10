@@ -13,6 +13,7 @@ import { track } from "@/lib/track";
 import { productHighlight } from "@/lib/productHighlight";
 import useSiteSettings from "@/lib/useSiteSettings";
 import { zl } from "@/lib/productPrice";
+import ReviewsMini from "@/components/exmortis/shop/ReviewsMini";
 
 // Książka na stronie głównej (lejek 19.11.2026): pierwszy płatny krok po bezpłatnym spotkaniu.
 // Okładka, opis, format i cena wyłącznie z katalogu (shopProducts) — ta sama cena co w Skarbcu i w kasie.
@@ -57,6 +58,8 @@ export default function HomeBook({ d = {}, label }) {
             />
             {book?.for_whom && <p className="mt-6 max-w-[62ch] text-[17px] leading-relaxed text-exm-text"><span className="text-exm-gold">Dla kogo: </span>{book.for_whom}</p>}
             {book?.description && <p className="mt-4 max-w-[62ch] text-[16px] leading-relaxed text-exm-muted">{book.description}</p>}
+            {/* Prawdziwe opinie kupujących (10.12.2026) — tuż przed ceną. */}
+            {book && <ReviewsMini productId={book.id} slug={slug} className="mt-7" />}
 
             <div className="mt-8 border-t border-exm-line pt-6">
               <div className="flex flex-wrap items-center gap-3">

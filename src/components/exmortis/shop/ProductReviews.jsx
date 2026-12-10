@@ -26,7 +26,7 @@ export default function ProductReviews({ productId }) {
   const shown = all ? list : list.slice(0, 5);
 
   return (
-    <section className="border-t hairline mt-16 pt-12">
+    <section id="opinie" className="border-t hairline mt-16 pt-12 scroll-mt-28">
       <p className="technical text-[10px] gold-text mb-5">OPINIE</p>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-10">
