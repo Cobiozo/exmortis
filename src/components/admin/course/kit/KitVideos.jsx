@@ -114,14 +114,14 @@ export default function KitVideos({ productId, state, onDone }) {
               const k = x.match ? `${x.match.lesson_key}|${x.match.video_key}` : "";
               const conflict = k && dup.has(k);
               return (
-                <li key={x.id} className="px-3 py-3 grid gap-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] items-center">
+                <li key={x.id} className="px-3 py-3 grid grid-cols-1 min-w-0 gap-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] items-center">
                   <div className="min-w-0">
                     <p className="text-[13px] text-foreground/85 truncate" title={x.name}>{x.name}</p>
                     <p className="text-[11px] text-foreground/50">{x.duration_s ? fmtDuration(x.duration_s) : x.url ? "adres" : "czas nieznany"}{x.size ? ` · ${(x.size / 1048576).toFixed(0)} MB` : ""}{x.match?.how ? ` · ${x.match.how}` : ""}</p>
                     {x.error && <p className="text-[11px] text-[#E8C547]">{x.error}</p>}
                   </div>
                   <select value={k} onChange={(e) => setMatch(x.id, e.target.value)} disabled={x.status !== "ready"} aria-label={`Lekcja dla ${x.name}`}
-                    className={`bg-[#0A0A0B] border px-2 py-2 text-[12px] ${conflict || (!x.match && x.status === "ready") ? "border-[#E8C547]" : "hairline"}`}>
+                    className={`w-full min-w-0 max-w-full bg-[#0A0A0B] border px-2 py-2 text-[12px] ${conflict || (!x.match && x.status === "ready") ? "border-[#E8C547]" : "hairline"}`}>
                     <option value="">— wybierz lekcję i nagranie —</option>
                     {slots.map((s) => <option key={`${s.lesson_key}|${s.video_key}`} value={`${s.lesson_key}|${s.video_key}`}>{slotLabel(s)}</option>)}
                     {x.match && !slots.some((s) => `${s.lesson_key}|${s.video_key}` === k) && <option value={k}>{x.match.lesson_key} · {x.match.video_key} (nowe)</option>}
