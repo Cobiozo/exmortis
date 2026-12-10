@@ -3,9 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Minus, Plus, Settings2 } from "lucide-react";
 import { useCisza, rozaniecDzis } from "@/components/exmortis/cisza2/ciszaData";
 import { PlayButton } from "@/components/exmortis/cisza2/ui";
-import { CZESCI, KORONKA_SLUG, parseCzesc, parseKoronka, krokiRozanca, krokiKoronki, etykieta } from "@/components/exmortis/cisza2/modlitwy";
+import { CZESCI, krokiRozanca, krokiKoronki, etykieta } from "@/components/exmortis/cisza2/modlitwy";
+import { modlitwa } from "@/components/exmortis/cisza2/modlitwyDane";
+import TrybRozwazan from "@/components/exmortis/cisza2/TrybRozwazan";
 import { OBRAZ_JM, OBRAZ_ROZANIEC } from "@/components/exmortis/cisza2/obrazy";
-import { OBRAZY_TAJEMNIC } from "@/components/exmortis/cisza2/obrazyTajemnic";
 
 // Modlitwa prowadzona (9.12.2026): /cisza/coram-deo/rozaniec/modlitwa?czesc=… i /cisza/coram-deo/koronka/modlitwa.
 // Paciorek po paciorku, wyłącznie ręcznie („Dalej” / „Wstecz”, strzałki, spacja) — nic nie przełącza się samo.
@@ -59,13 +60,13 @@ function Krok({ k, size }) {
   );
 }
 
-export default function ModlitwaProwadzona({ typ }) {
+function TrybPaciorki({ typ, onTryb }) {
   const navigate = useNavigate();
   const [sp] = useSearchParams();
   const { data, error } = useCisza();
   const czesc = typ === "rozaniec" ? (CZESCI[sp.get("czesc")] ? sp.get("czesc") : rozaniecDzis()) : null;
-  const slug = typ === "rozaniec" ? CZESCI[czesc]?.slug : KORONKA_SLUG;
-  const row = data?.tresci?.find((t) => t.slug === slug) || null;
+  const m = useMemo(() => modlitwa(data, czesc || "koronka"), [data, czesc]);
+  const row = m?.tresc || null;
   const nagranie = sp.get("nagranie") === "1" && !!row?.audio_url;
   const back = typ === "rozaniec" ? "/cisza/coram-deo/rozaniec" : "/cisza/coram-deo/koronka";
   const backLabel = typ === "rozaniec" ? "Wróć do Różańca" : "Wróć do Koronki";
@@ -73,9 +74,9 @@ export default function ModlitwaProwadzona({ typ }) {
 
   const [dodatki, setDodatki] = useState(() => ls.get("exm_modl_dodatki", true));
   const kroki = useMemo(() => {
-    if (!row) return [];
-    return typ === "rozaniec" ? krokiRozanca(parseCzesc(row), { dodatki }) : krokiKoronki(parseKoronka(row));
-  }, [row, typ, dodatki]);
+    if (!m) return [];
+    return typ === "rozaniec" ? krokiRozanca(m, { dodatki }) : krokiKoronki(m);
+  }, [m, typ, dodatki]);
 
   const key = `exm_modl_${typ}_${czesc || "k"}`;
   const [idx, setIdx] = useState(0);
@@ -101,6 +102,13 @@ export default function ModlitwaProwadzona({ typ }) {
   // Wznowienie: pytamy, nie przeskakujemy sami.
   useEffect(() => {
     if (!kroki.length) return;
+    // Przejście z trybu „Z rozważaniami”: od tej samej tajemnicy (od=1–5), od zakończenia (6) albo od początku (0).
+    const od = sp.get("od");
+    if (od != null) {
+      const n = Number(od);
+      const i = n >= 1 && n <= 5 ? kroki.findIndex((x) => x.dz === n) : n >= 6 ? kroki.findIndex((x) => x.faza === "koniec") : 0;
+      setResume(null); setIdx(Math.max(0, i)); return;
+    }
     const s = ls.get(key, null);
     if (s && s.i > 0 && s.i < kroki.length) setResume(s.i); else setResume(null);
     setIdx(0);
@@ -110,7 +118,7 @@ export default function ModlitwaProwadzona({ typ }) {
 
   const done = kroki.length > 0 && idx >= kroki.length;
   const k = kroki[Math.min(idx, kroki.length - 1)];
-  const obrazTaj = oprawa.taj && k?.dz ? OBRAZY_TAJEMNIC[typ === "rozaniec" ? `${czesc}-${k.dz}` : `koronka-${k.dz}`] : null;
+  const obrazTaj = oprawa.taj && k?.dz ? m?.tajemnice?.[k.dz - 1]?.obraz || null : null;
   const obraz = obrazTaj || oprawa.obraz;
   const fit = obrazTaj ? "cover" : oprawa.fit;
   const next = () => { setResume(null); setIdx((i) => Math.min(kroki.length, i + 1)); root.current?.querySelector("[data-scroll]")?.scrollTo({ top: 0 }); };
@@ -143,7 +151,7 @@ export default function ModlitwaProwadzona({ typ }) {
   );
   if (error) return shell(<div className="p-6"><Link to={back} className="text-exm-gold underline">{backLabel}</Link><p className="mt-4 text-exm-muted">Nie udało się wczytać modlitwy. Odśwież stronę za chwilę.</p></div>);
   if (!data) return shell(<div className="grid flex-1 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-exm-gold" aria-label="Wczytywanie" /></div>);
-  if (!row || !kroki.length) return shell(<div className="p-6"><Link to={back} className="text-exm-gold underline">{backLabel}</Link><p className="mt-4 text-exm-muted">Ta modlitwa nie jest teraz dostępna.</p></div>);
+  if (!m || !kroki.length) return shell(<div className="p-6"><Link to={back} className="text-exm-gold underline">{backLabel}</Link><p className="mt-4 text-exm-muted">Ta modlitwa nie jest teraz dostępna.</p></div>);
 
   const btn = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-[14px] text-exm-muted hover:text-exm-ivory";
   const setS = (v) => { setSize(v); ls.set("exm_modl_rozmiar", v); };
@@ -164,6 +172,12 @@ export default function ModlitwaProwadzona({ typ }) {
       {menu && (
         <div className="border-b border-white/5 bg-[#0d0d0e] px-4 py-4 sm:px-6">
           <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-3">
+            <label className="flex items-center gap-3 text-[14px] text-exm-text sm:col-span-3">Sposób modlitwy
+              <select value="paciorki" onChange={(e) => { if (e.target.value === "rozwazania") onTryb("rozwazania", done ? 0 : k?.dz || (k?.faza === "koniec" ? 6 : 0)); }} className="min-h-11 rounded-[var(--exm-r-field)] border border-exm-line-strong bg-exm-bg px-3 text-[14px] text-exm-ivory">
+                <option value="rozwazania">Z rozważaniami</option>
+                <option value="paciorki">Paciorek po paciorku</option>
+              </select>
+            </label>
             <label className="flex items-center gap-3 text-[14px] text-exm-text"><input type="checkbox" checked={licznik} onChange={(e) => { setLicznik(e.target.checked); ls.set("exm_modl_licznik", e.target.checked); }} className="h-5 w-5 accent-[#C9A24A]" /> Pokaż paciorki</label>
             <label className="flex items-center gap-3 text-[14px] text-exm-text"><input type="checkbox" checked={caly} onChange={(e) => setCaly(e.target.checked)} className="h-5 w-5 accent-[#C9A24A]" /> Cały tekst na jednej stronie</label>
             {typ === "rozaniec" && <label className="flex items-center gap-3 text-[14px] text-exm-text"><input type="checkbox" checked={dodatki} onChange={(e) => { setDodatki(e.target.checked); ls.set("exm_modl_dodatki", e.target.checked); setIdx(0); }} className="h-5 w-5 accent-[#C9A24A]" /> Modlitwa fatimska po dziesiątce</label>}
@@ -243,4 +257,31 @@ export default function ModlitwaProwadzona({ typ }) {
       )}
     </>
   );
+}
+
+// Wybór trybu (10.12.2026): ?tryb=rozwazania|paciorki, potem ostatni wybór w tej przeglądarce, potem domyślny z panelu.
+export default function ModlitwaProwadzona({ typ }) {
+  const navigate = useNavigate();
+  const [sp] = useSearchParams();
+  const { data, error } = useCisza();
+  const czesc = typ === "rozaniec" ? (CZESCI[sp.get("czesc")] ? sp.get("czesc") : rozaniecDzis()) : "koronka";
+  const chce = ["rozwazania", "paciorki"].includes(sp.get("tryb")) ? sp.get("tryb") : ls.get("exm_modl_tryb", null);
+  const tryb = chce || data?.modlitwy_ust?.tryb || (data || error ? "rozwazania" : null);
+  const m = useMemo(() => modlitwa(data, czesc), [data, czesc]);
+  const back = typ === "rozaniec" ? "/cisza/coram-deo/rozaniec" : "/cisza/coram-deo/koronka";
+  const zmien = (t, od) => {
+    ls.set("exm_modl_tryb", t);
+    const q = new URLSearchParams(sp);
+    q.set("tryb", t); q.set("od", String(od || 0)); q.delete("nagranie");
+    navigate(`?${q.toString()}`, { replace: true });
+  };
+  if (!tryb || (tryb === "rozwazania" && !data && !error)) {
+    return <div role="dialog" aria-modal="true" aria-label="Wczytywanie modlitwy" className="fixed inset-0 z-[75] grid place-items-center bg-[#070707]"><Loader2 className="h-6 w-6 animate-spin text-exm-gold" aria-label="Wczytywanie" /></div>;
+  }
+  if (tryb === "rozwazania" && m) {
+    const od = sp.get("od");
+    return <TrybRozwazan key={`${czesc}-${od}`} typ={typ} czesc={czesc} m={m} back={back} backLabel={typ === "rozaniec" ? "Wróć do Różańca" : "Wróć do Koronki"}
+      od={od != null ? Number(od) || 0 : null} onTryb={zmien} />;
+  }
+  return <TrybPaciorki key={`${czesc}-${sp.get("od")}`} typ={typ} onTryb={zmien} />;
 }

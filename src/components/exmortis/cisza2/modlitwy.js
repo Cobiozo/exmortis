@@ -87,6 +87,9 @@ export function krokiKoronki(kor) {
   s({ faza: "wstep", nazwa: "Zdrowaś Maryjo", tekst: F.zdrowas });
   s({ faza: "wstep", nazwa: "Wierzę w Boga", tekst: F.wierze });
   for (let dz = 1; dz <= 5; dz++) {
+    // Rozważanie do dziesiątki (z panelu, gdy jest) — przed dużym paciorkiem.
+    const t = kor.tajemnice?.[dz - 1];
+    if (t?.rozwazanie) s({ faza: "tajemnica", nazwa: `Dziesiątka ${dz}`, dz, tajemnica: t.temat || `Dziesiątka ${dz}`, rozwazanie: t.rozwazanie });
     s({ faza: "dziesiatka", nazwa: "Na dużym paciorku", tekst: F.przedwieczny, dz });
     for (let p = 1; p <= 10; p++) s({ faza: "dziesiatka", nazwa: "Na małym paciorku", tekst: F.bolesnej, dz, pac: p, z: 10 });
   }
@@ -98,7 +101,7 @@ export function krokiKoronki(kor) {
 
 // Etykieta kroku dla nagłówka i czytnika ekranu.
 export const etykieta = (x, typ) => {
-  if (x.faza === "tajemnica") return `Tajemnica ${x.dz} z 5`;
+  if (x.faza === "tajemnica") return `${typ === "koronka" ? "Dziesiątka" : "Tajemnica"} ${x.dz} z 5`;
   if (x.dz) return `Dziesiątka ${x.dz} z 5${x.pac ? ` · paciorek ${x.pac} z ${x.z}` : ""}`;
   if (x.pac) return `${x.pac} z ${x.z}${x.intencja ? ` · ${x.intencja}` : ""}`;
   return x.faza === "wstep" ? (typ === "koronka" ? "Modlitwy wstępne" : "Rozpoczęcie") : "Zakończenie";
