@@ -8,10 +8,10 @@ const PRINT_CSS = `
 .zeszyt-print { display: none; }
 @media print {
   @page { size: A4; margin: 16mm 15mm 18mm; }
-  html, body { background: #fff !important; }
-  body * { visibility: hidden !important; }
-  .zeszyt-print, .zeszyt-print * { visibility: visible !important; }
-  .zeszyt-print { display: block !important; position: absolute; left: 0; top: 0; width: 100%; color: #111; font-family: "Inter", Arial, sans-serif; font-size: 11pt; line-height: 1.5; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  /* Blok druku jest bezpośrednim dzieckiem <body> (portal) — reszta strony znika z wydruku, tekst płynie przez strony. */
+  body > *:not(.zeszyt-print) { display: none !important; }
+  .zeszyt-print { display: block !important; position: static; width: 100%; color: #111; font-family: "Inter", Arial, sans-serif; font-size: 11pt; line-height: 1.5; }
   .zp-card { break-before: page; }
   .zp-card:first-of-type { break-before: auto; }
   .zp-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 0.5pt solid #bbb; padding-bottom: 4pt; margin-bottom: 10pt; font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; color: #555; }
