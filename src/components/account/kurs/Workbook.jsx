@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Lock, HardDrive, Trash2, Printer, Check } from "lucide-react";
+import { Lock, Trash2, Printer, Check } from "lucide-react";
 import WorkbookCard from "./WorkbookCard";
 import WorkbookPrint from "./WorkbookPrint";
 import * as store from "./workbookStore";
