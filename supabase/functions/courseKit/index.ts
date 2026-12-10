@@ -234,7 +234,7 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
       const byL = new Map(prog.map((p: any) => [p.lesson_id, p]));
       const last = prog[0]?.lesson_id || null;
       return Response.json({
-        preview, name: access.product_name, type: access.product_type, valid_until: access.valid_until || null, last_lesson_id: last,
+        preview, product_id: pid, name: access.product_name, type: access.product_type, valid_until: access.valid_until || null, last_lesson_id: last,
         spec: {
           status: spec.status, course: spec.course, modules: spec.modules || [],
           materials: (spec.materials || []).filter((m: any) => m.file_uri).map((m: any) => ({ key: m.key, title: m.title, description: m.description || "", version: m.version || "", size: m.size || 0, file_name: m.file_name || "" })),
