@@ -23,6 +23,7 @@ const format = (p) => (p?.format ? `Ebook · ${String(p.format).replace(/,\s*/g,
 
 export default function HomeBook({ d = {}, label }) {
   const { products, bySlug } = useCatalog();
+  const site = useSiteSettings();
   const slug = d.produkt || DOMYSLNA;
   const book = bySlug(slug);
   // Katalog się ładuje → zarezerwowane miejsce; produktu brak lub ukryty → sekcja znika.
@@ -30,7 +31,6 @@ export default function HomeBook({ d = {}, label }) {
   const okladka = book?.image_url || book?.cover_image || "";
   const highlight = productHighlight(book);
   const link = `/skarbiec/${slug}?src=home-ksiazka`;
-  const site = useSiteSettings();
   const now = Date.now();
   const kamp = (site?.popups || []).find((k) => k.kod && book && String(k.produkt?.id || "") === String(book.id) && k.produkt?.cena_po != null
     && (!k.od || Date.parse(k.od) <= now) && (!k.do || Date.parse(k.do) > now));
