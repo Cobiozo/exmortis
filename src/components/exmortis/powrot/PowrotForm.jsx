@@ -5,7 +5,6 @@ import { ArrowRight, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { track } from "@/lib/track";
 import { FUNNEL } from "@/lib/funnelEvents";
-import { useCrisis } from "@/components/crisis/CrisisContext";
 import Section from "./Section";
 import { TextInput, TextArea, CheckRow } from "./PowrotFields";
 import { POWROT } from "@/lib/powrotOffer";
@@ -23,7 +22,6 @@ const dropDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch { /*
 const INITIAL = { full_name: "", email: "", situation: "", consent_adult: false, consent_nabor: false };
 
 export default function PowrotForm() {
-  const { open: openCrisis } = useCrisis();
   const [form, setForm] = useState(() => ({ ...INITIAL, ...readDraft() }));
   const [errors, setErrors] = useState({});
   const acc = useAccountPrefill((a) => setForm((x) => ({ ...x, full_name: x.full_name || a.name, email: x.email || a.email })));
@@ -67,14 +65,13 @@ export default function PowrotForm() {
     setSending(true);
     setError("");
     try {
-      const res = await base44.functions.invoke("createPowrotApplication", {
+      await base44.functions.invoke("createPowrotApplication", {
         full_name: form.full_name, email: form.email, situation: form.situation,
         consent_rodo: true, consent_adult: form.consent_adult, consent_nabor: form.consent_nabor === true,
       });
       track("Lead", { content_name: "powrot" });
       setSent(true);
       dropDraft();
-      if (res?.data?.pilne) openCrisis();
     } catch (err) {
       setError(err?.response?.status === 400 || err?.response?.status === 429 ? err.response.data?.error || "Sprawdź formularz." : "Nie udało się wysłać wiadomości. Spróbuj ponownie.");
     } finally {
@@ -119,7 +116,7 @@ export default function PowrotForm() {
               </div>
               <p className="relic-heading text-2xl gold-text">Dziękuję</p>
               <p className="text-foreground/60 leading-relaxed">
-                Przeczytam Twoją wiadomość osobiście.
+                {form.situation.trim() ? "Przeczytam Twoją wiadomość osobiście." : "Dziękuję za zainteresowanie programem."}
                 {form.consent_nabor ? " Gdy ruszy nabór, wyślę Ci jednorazową informację e-mail." : ""}
                 {" "}Potwierdzenie przyszło też na Twój e-mail.
               </p>
@@ -157,8 +154,11 @@ export default function PowrotForm() {
 
               {error && <p className="text-sm blood-text">{error}</p>}
               <p className="text-xs text-foreground/60 leading-relaxed">
-                Ten formularz nie służy do pomocy w kryzysie. Jeśli jest Ci teraz bardzo ciężko, zadzwoń:
-                116 123, 800 70 2222, w zagrożeniu życia 112.
+                Formularz służy wyłącznie do kontaktu w sprawie programu POWRÓT. Nie jest kanałem pomocy kryzysowej
+                i nie jest monitorowany całodobowo. W przypadku bezpośredniego zagrożenia życia lub zdrowia zadzwoń pod numer{" "}
+                <a href="tel:112" className="gold-text underline">112</a>. Wsparcie w kryzysie emocjonalnym:{" "}
+                <a href="tel:116123" className="gold-text underline">116 123</a>,{" "}
+                <a href="tel:800702222" className="gold-text underline">800 70 2222</a>.
               </p>
               <button type="submit" disabled={sending} className="btn-relic w-full disabled:opacity-60">
                 {sending ? "Wysyłam…" : "Wyrażam zainteresowanie"}{" "}
