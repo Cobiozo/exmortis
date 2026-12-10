@@ -349,11 +349,11 @@ export async function applyAtomic(base44, pid: string, rows: any[], spec: any, b
 export function buildApplySql(pid: string, rows: any[], spec: any, baseHash: string, archiveKeys: string[]) {
   const k = escStr(SPEC_KEY(pid));
   return `
-WITH guard AS (
+WITH guard AS MATERIALIZED (
   SELECT 1 / (CASE WHEN COALESCE((SELECT value->>'hash' FROM public.app_settings WHERE key = ${k}), '') = ${escStr(baseHash || "")} THEN 1 ELSE 0 END) AS ok
 ),
 input AS (
-  SELECT x.id, x.is_new, x.data FROM jsonb_to_recordset(${escStr(JSON.stringify(rows))}::jsonb) AS x(id text, is_new boolean, data jsonb), guard
+  SELECT x.id, x.is_new, x.data FROM jsonb_to_recordset(${escStr(JSON.stringify(rows))}::jsonb) AS x(id text, is_new boolean, data jsonb), guard WHERE guard.ok = 1
 ),
 upd AS (
   UPDATE public.exm_courselesson t SET data = i.data, updated_date = now()
@@ -365,11 +365,11 @@ ins AS (
 ),
 arch AS (
   UPDATE public.exm_courselesson t SET data = t.data || '{"archived": true, "published": false}'::jsonb, updated_date = now()
-  FROM guard WHERE t.data->>'product_id' = ${escStr(pid)} AND t.data->>'key' = ANY(${escStr(`{${archiveKeys.map((x) => `"${x}"`).join(",")}}`)}::text[]) RETURNING t.id
+  FROM guard WHERE guard.ok = 1 AND t.data->>'product_id' = ${escStr(pid)} AND t.data->>'key' = ANY(${escStr(`{${archiveKeys.map((x) => `"${x}"`).join(",")}}`)}::text[]) RETURNING t.id
 ),
 sp AS (
   INSERT INTO public.app_settings (key, value, updated_date)
-  SELECT ${k}, ${escStr(JSON.stringify(spec))}::jsonb, now() FROM guard
+  SELECT ${k}, ${escStr(JSON.stringify(spec))}::jsonb, now() FROM guard WHERE guard.ok = 1
   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now() RETURNING key
 )
 SELECT (SELECT count(*) FROM upd)::int AS updated, (SELECT count(*) FROM ins)::int AS inserted,
