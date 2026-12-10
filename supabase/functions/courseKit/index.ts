@@ -254,7 +254,9 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
       if (!spec?.workbook) return bad("Ten kurs nie ma zeszytu.", 404);
       const linked = linkCards(spec, (await readLessons(base44, pid)).filter(visible).sort((a, b) => (a.order || 0) - (b.order || 0)));
       const lessons = linked.lessons;
-      return Response.json({ workbook: linked.workbook, course: { title: spec.course?.title || access.product_name, version: spec.course?.contentVersion || "" },
+      // Uwagi redakcyjne (review) są wewnętrzne — uczestnik ich nie dostaje; widzi je tylko podgląd administratora.
+      const wb = preview ? linked.workbook : { ...linked.workbook, cards: linked.workbook.cards.map(({ review: _r, ...c }: any) => c) };
+      return Response.json({ workbook: wb, course: { title: spec.course?.title || access.product_name, version: spec.course?.contentVersion || "" },
         lessons: lessons.map((l) => ({ id: l.id, key: l.key, title: l.title, cards: l.cards || [] })) });
     }
 
