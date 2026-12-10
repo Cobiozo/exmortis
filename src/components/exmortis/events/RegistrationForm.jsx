@@ -139,7 +139,7 @@ export default function RegistrationForm({ event: ev }) {
         {listy && (
           <div role="status" className="mt-6 rounded-[var(--exm-r-field)] border border-exm-line bg-exm-surface p-4 text-[14px] leading-relaxed text-exm-muted">
             <p className="text-exm-ivory">Listy powrotu wymagają jeszcze potwierdzenia adresu e-mail.</p>
-            <p className="mt-1">Wysłałem osobną wiadomość „Potwierdź zapis na Listy powrotu”; ten sam przycisk znajdziesz też w potwierdzeniu zapisu na spotkanie. Bez kliknięcia listy nie będą przychodzić, a niepotwierdzony zapis usuwam po 7 dniach. Jeśli wiadomości nie widać, sprawdź folder Oferty lub Spam.</p>
+            <p className="mt-1">Wysłałem osobną wiadomość „Potwierdź zapis na Listy powrotu”; ten sam przycisk znajdziesz też w potwierdzeniu zapisu na spotkanie. Bez kliknięcia listy nie będą przychodzić, a niepotwierdzony zapis usuwam po 7 dniach. Jeśli wiadomości nie widać, sprawdź folder Oferty lub Spam. Gdy ten adres jest już zapisany na Listy, nic więcej nie trzeba robić.</p>
           </div>
         )}
         <p className="mt-6 text-[13px] leading-relaxed text-exm-muted">
