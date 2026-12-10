@@ -4,6 +4,7 @@
 // Profil (rola, imię) pochodzi z tabeli exm_user; sesja w pamięci przeglądarki.
 // Przełączenie ma sens dopiero razem z przeniesieniem zapisów i hostingu.
 
+import { wipeOnLogout as wipeWorkbooksOnLogout } from "@/components/account/kurs/workbookStore";
 import { SUPABASE_URL, ANON_KEY } from "./exmSupabase";
 
 const KEY = "exm_supa_session";
