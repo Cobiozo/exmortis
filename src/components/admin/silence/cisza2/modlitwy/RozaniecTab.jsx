@@ -90,7 +90,7 @@ export default function RozaniecTab() {
   if (err) return <Notice tone="error">{err}</Notice>;
   if (!d) return <SkeletonList rows={3} h="h-40" />;
   const c = d.czesci.find((x) => x.czesc === edit);
-  if (c) return <Edytor key={`${c.czesc}-${c.updated_at}-${c.opublikowano_at}`} c={c} ust={d.ustawienia} onBack={() => { go(null); load(); }} onReload={(wyjdz) => { load(); if (wyjdz) go(null); }} />;
+  if (c) return <Edytor key={c.czesc} c={c} ust={d.ustawienia} onBack={() => { go(null); load(); }} onReload={(wyjdz) => { load(); if (wyjdz) go(null); }} />;
 
   return (
     <div className="space-y-8">
