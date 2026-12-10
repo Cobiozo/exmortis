@@ -22,6 +22,12 @@ export async function afterLoginTarget() {
   return pageReturnTo() || (await roleTarget());
 }
 
+// Strona powrotu z ?returnTo= (sprawdzona) albo null — rejestracja przekazuje ją do linku w mailu „Potwierdź adres”,
+// żeby po potwierdzeniu wrócić tam, skąd ktoś przyszedł (np. do nagrania), także na innym urządzeniu.
+export function pageTarget() {
+  return pageReturnTo();
+}
+
 // Dla logowania Google — strona powrotu musi być znana przed przekierowaniem (zapamiętuje ją exmAuth).
 export function providerReturnTo() {
   return pageReturnTo() || "/konto";
