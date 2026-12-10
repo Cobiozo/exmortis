@@ -8,14 +8,14 @@ import { watermarkOk } from "./watermarkGuard";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 
 const SESSION = crypto.randomUUID();
-// Prędkość odtwarzania (10.12.2026): własny przełącznik w ramce z znakiem wodnym — działa też w pełnym ekranie ramki,
+// Prędkość odtwarzania (10.12.2026): własny przełącznik w ramce ze znakiem wodnym — działa też w pełnym ekranie ramki,
 // a natywne menu przeglądarki (pobieranie, pełny ekran bez znaku wodnego) zostaje wyłączone jak dotąd.
 const RATES = [0.75, 1, 1.25, 1.5, 1.75];
 const savedRate = () => { try { const r = Number(localStorage.getItem("exm_kurs_rate")); return RATES.includes(r) ? r : 1; } catch { return 1; } };
 
 // Odtwarzacz lekcji: link 60 min (odświeżany), znak wodny z kontrolą integralności, jedno odtwarzanie naraz.
 // api: "course" (dawne kursy) albo "courseKit" (kursy z pakietu: kilka nagrań w lekcji, podgląd administratora).
-export default function LessonPlayer({ accessId, lesson, onDone, onNext, nextTitle, api = "course", videoKey = "", previewProductId = "", resumeFrom, autoComplete = true, paused = false, hideMeta = false }) {
+export default function LessonPlayer({ accessId, lesson, onDone, onNext, nextTitle, api = "course", videoKey = "", previewProductId = "", resumeFrom, autoComplete = true, paused = false }) {
   const { user } = useAuth();
   const pod = usePodcastPlayer();
   const [rate, setRate] = useState(savedRate);
