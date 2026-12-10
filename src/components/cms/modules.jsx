@@ -1,6 +1,7 @@
 import ForWhom from "@/components/exmortis/ForWhom";
 import StartPaths from "@/components/exmortis/home/StartPaths";
 import HomeBook from "@/components/exmortis/home/HomeBook";
+import Polecany from "@/components/exmortis/home/Polecany";
 import ShortHistory from "@/components/exmortis/home/ShortHistory";
 import ReturnPath from "@/components/exmortis/home/ReturnPath";
 import Collaboration from "@/components/exmortis/home/Collaboration";
@@ -30,6 +31,7 @@ import { EventSlot, ProductSlot, EpisodeSlot } from "./modules/TemplateSlot";
 
 // Moduły dynamiczne — ich treść pochodzi z własnych zakładek panelu.
 export const MODULES = {
+  polecany: ["Polecany materiał (na początek, bez konta)", Polecany],
   spotkania: ["Najbliższe spotkania", EventsTeaser],
   skarbiec: ["Produkty Skarbca", HomeSkarbiec],
   newsletter: ["Listy powrotu (newsletter)", NewsletterSection],
