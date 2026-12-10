@@ -23,7 +23,7 @@ export default function PowrotTeaser({ label } = {}) {
       style={{ background: "radial-gradient(70% 90% at 85% 10%, rgba(201,162,74,.10), transparent 70%), #0A0A0B" }}>
       <div className="mx-auto max-w-[1200px] grid lg:grid-cols-12 gap-10 lg:gap-14 items-start">
         <div className="lg:col-span-5">
-          <p className="technical text-[11px] gold-text">{label || "MENTORING 1:1"}</p>
+          <p className="technical text-[11px] gold-text">{label || "MENTORING INDYWIDUALNY"}</p>
           <h2 className="relic-heading text-[56px] md:text-[80px] leading-[0.95] gold-text mt-2">POWRÓT</h2>
           <p className="relic-heading text-2xl md:text-[28px] leading-snug text-[#F5EFE1]/85 mt-6" dangerouslySetInnerHTML={{ __html: sanitizeHtml(quote) }} />
         </div>
