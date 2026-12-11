@@ -12,29 +12,35 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
   const canStore = useMemo(() => !!uid && uid !== "anon" && store.storageAvailable(), [uid]);
   const [cfg, setCfg] = useState(() => (canStore ? store.readCfg(uid, pid) : { mode: "memory", wipeOnLogout: false }));
   const [state, setState] = useState(() => store.load(uid, pid, wb.key, wb.version, cfg.mode));
+  const latest = useRef(state);
   const [savedAt, setSavedAt] = useState(null);
   const [printOpen, setPrintOpen] = useState(false);
   const closePrint = useCallback(() => setPrintOpen(false), []);
   const [wipeAsk, setWipeAsk] = useState(false);
   const [info, setInfo] = useState(false);
-  const older = useMemo(() => (canStore ? store.otherVersions(uid, pid, wb.key, wb.version) : []), [canStore, uid, pid, wb.key, wb.version]);
-  const timer = useRef(null);
+  const [storageRev, setStorageRev] = useState(0);
+  const older = useMemo(() => (canStore ? store.otherVersions(uid, pid, wb.key, wb.version) : []), [canStore, uid, pid, wb.key, wb.version, storageRev]);
 
   const current = cards.find((c) => c.key === cardKey) || cards[0];
   const idx = cards.indexOf(current);
 
   // Synchronous save prevents delayed writes from restoring answers after deletion/logout.
   const persist = useCallback((next) => {
-    clearTimeout(timer.current);
+    latest.current = next;
+    setState(next);
     if (store.save(uid, pid, wb.key, wb.version, cfg.mode, next) && cfg.mode === "local") setSavedAt(new Date());
   }, [uid, pid, wb.key, wb.version, cfg.mode]);
 
-  const setAnswer = (key, val) => setState((s) => { const next = { ...s, answers: { ...s.answers, [key]: val } }; persist(next); return next; });
-  const clearCard = (card) => setState((s) => {
+  const setAnswer = (key, val) => {
+    const s = latest.current;
+    persist({ ...s, answers: { ...s.answers, [key]: val } });
+  };
+  const clearCard = (card) => {
+    const s = latest.current;
     const answers = { ...s.answers };
     card.items.forEach((i) => { if (i.key) delete answers[i.key]; });
-    const next = { ...s, answers }; store.save(uid, pid, wb.key, wb.version, cfg.mode, next); return next;
-  });
+    persist({ ...s, answers });
+  };
 
   // Ostrzeżenie przy zamykaniu strony, gdy odpowiedzi są tylko w pamięci.
   const hasAnswers = Object.values(state.answers).some((a) => store.answered(a?.v));
@@ -44,30 +50,29 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
     window.addEventListener("beforeunload", h);
     return () => window.removeEventListener("beforeunload", h);
   }, [cfg.mode, hasAnswers]);
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   const setMode = (mode) => {
-    store.switchMode(uid, pid, wb.key, wb.version, cfg.mode, mode, state);
+    store.switchMode(uid, pid, wb.key, wb.version, cfg.mode, mode, latest.current);
     const next = { ...cfg, mode };
     store.writeCfg(uid, pid, next);
     setCfg(next);
     setSavedAt(mode === "local" ? new Date() : null);
   };
   const setWipe = (v) => { const next = { ...cfg, wipeOnLogout: v }; store.writeCfg(uid, pid, next); setCfg(next); };
-  const wipeAll = () => { store.wipeCourse(uid, pid); setState({ answers: {}, saved_at: null }); setWipeAsk(false); setSavedAt(null); };
+  const wipeAll = () => { store.wipeCourse(uid, pid); const empty = { answers: {}, saved_at: null }; latest.current = empty; setState(empty); setStorageRev(r => r + 1); setWipeAsk(false); setSavedAt(null); };
 
   // Przeniesienie odpowiedzi z poprzedniej wersji: tylko ćwiczenia o tym samym kluczu i niezmienionym znaczeniu
   // (treść, instrukcja, opcje, scena — store.meaningHash). Pozostałe zostają przy starej wersji.
   const migrate = (o) => {
     const items = new Map(cards.flatMap((c) => c.items.filter((i) => i.key).map((i) => [i.key, store.meaningHash(c, i)])));
-    const answers = { ...state.answers };
+    const answers = { ...latest.current.answers };
     let moved = 0;
     for (const [k, a] of Object.entries(o.data.answers)) {
       const h = items.get(k);
       if (h && a?.h === h && !store.answered(answers[k]?.v)) { answers[k] = a; moved++; }
     }
-    const next = { ...state, answers };
-    setState(next); store.save(uid, pid, wb.key, wb.version, cfg.mode, next);
+    const next = { ...latest.current, answers };
+    persist(next);
     return moved;
   };
   const [migrated, setMigrated] = useState(null);

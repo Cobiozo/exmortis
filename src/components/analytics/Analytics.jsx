@@ -18,7 +18,7 @@ export default function Analytics() {
   const skip = cisza || /^\/(admin|skaner|listy|zmiana-adresu|rezerwacja|karta|bilet|konto|test|login|register|forgot-password|reset-password|ankieta)(\/|$)/.test(loc.pathname) || /^\/powrot\/(ankieta|platnosc)(\/|$)/.test(loc.pathname) || /\/dolacz\/?$/.test(loc.pathname);
   useEffect(() => { setTrackingQuiet(skip); }, [skip]);
 
-  useEffect(() => { setTrackSettings(pomiar); if (!skip) applyConsent(); }, [pomiar, skip]);
+  useEffect(() => { setTrackSettings(pomiar); applyConsent(); }, [pomiar, skip]);
 
   useEffect(() => {
     const onConsent = () => { applyConsent(); if (!skip) trackPageView(key); };

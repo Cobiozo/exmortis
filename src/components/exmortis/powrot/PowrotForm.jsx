@@ -113,7 +113,7 @@ export default function PowrotForm() {
               <p className="relic-heading text-2xl gold-text">Dziękuję</p>
               <p className="text-foreground/60 leading-relaxed">
                 Dziękuję za zainteresowanie programem. Jeśli zgłoszenie z tego adresu już wpłynęło, nie trzeba go ponawiać.
-                {form.consent_nabor ? " Informację o naborze wyślę po potwierdzeniu ważności zgody." : ""}
+                {form.consent_nabor ? " Aby otrzymać informację o naborze, potwierdź swoją prośbę, odpowiadając na wiadomość e-mail." : ""}
                 {" "}Potwierdzenie przyszło też na Twój e-mail.
               </p>
             </div>
@@ -144,7 +144,7 @@ export default function PowrotForm() {
                 </CheckRow>
                 <CheckRow {...check("consent_nabor")}>
                   Chcę otrzymać jednorazową informację e-mail o rozpoczęciu naboru do programu POWRÓT.
-                  <span className="block text-xs text-foreground/55 mt-1">Dobrowolnie. Zgodę możesz wycofać w każdej chwili, odpowiadając na wiadomość potwierdzającą.</span>
+                  <span className="block text-xs text-foreground/55 mt-1">Dobrowolnie. Potwierdź prośbę, odpowiadając na wiadomość e-mail. Zgodę możesz wycofać w każdej chwili.</span>
                 </CheckRow>
               </div>
 

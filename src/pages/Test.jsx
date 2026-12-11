@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { QUESTIONS, STAGES, RESULTS, scoreTest, TEST_META } from "@/lib/quizScore";
-import { setTrackingQuiet } from "@/lib/track";
 import { SITE_URL } from "@/config/site";
 import { nextSteps } from "@/lib/testNextSteps";
 import { countCompletion } from "@/lib/testCount";
@@ -38,7 +37,6 @@ export default function Test() {
   useEffect(() => {
     base44.functions.invoke("shopProducts", {}).then((r) => setProducts(r.data.products || [])).catch(() => setProducts([]));
   }, []);
-  useEffect(() => { setTrackingQuiet(true); return () => setTrackingQuiet(false); }, []);
   useEffect(() => { if (step > 0) scrollTop(); }, [step]);
 
   const choose = (index, value) => setAnswers((a) => { const n = [...a]; n[index] = value; return n; });

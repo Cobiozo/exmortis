@@ -14,7 +14,7 @@ let lastPage = "";
 // (ga-disable-<id>, fbq consent revoke) na czas pobytu na teście i przywracamy po wyjściu.
 let quiet = false;
 // Strony kursu (/konto/kurs/…, 10.12.2026): tam jest prywatny zeszyt uczestnika — żadnych skryptów zewnętrznych ani zdarzeń.
-const isQuiet = () => quiet || (typeof window !== "undefined" && (/^\/test\/?$/.test(window.location.pathname) || /^\/cisza(\/|$)/.test(window.location.pathname) || /^\/(konto|login|register|forgot-password|reset-password|admin|listy|zmiana-adresu|rezerwacja|karta|bilet|ankieta)(\/|$)/.test(window.location.pathname) || /^\/powrot\/(ankieta|platnosc)(\/|$)/.test(window.location.pathname)));
+const isQuiet = () => quiet || (typeof window !== "undefined" && (/^\/test\/?$/.test(window.location.pathname) || /^\/cisza(\/|$)/.test(window.location.pathname) || /^\/(konto|login|register|forgot-password|reset-password|admin|skaner|listy|zmiana-adresu|rezerwacja|karta|bilet|ankieta)(\/|$)/.test(window.location.pathname) || /\/dolacz\/?$/.test(window.location.pathname) || /^\/powrot\/(ankieta|platnosc)(\/|$)/.test(window.location.pathname)));
 // Czy w tej wizycie wczytano już GA4 / Meta Pixel (wtedy strona kursu przeładowuje się raz, żeby ich nie było w pamięci).
 export const thirdPartyLoaded = () => gaOn || fbOn || (typeof window !== "undefined" && (!!window.fbq || !!window.gtag));
 export function setTrackingQuiet(on) {

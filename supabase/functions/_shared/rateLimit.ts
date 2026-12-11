@@ -1,7 +1,7 @@
 import { rpc } from "./supabase.ts";
 // Prosty limit zgłoszeń z jednego adresu IP (rejestr w SecurityLog), dla publicznych formularzy wysyłających e-mail.
 // Chroni przed masowym wysyłaniem wiadomości na cudze adresy i wyczerpaniem dziennego limitu poczty.
-// Przy błędzie technicznym przepuszcza (fail-open) — formularz nigdy nie przestaje działać przez licznik.
+// Formularze z listy STRICT mają atomowy limit w bazie i odmawiają przy awarii licznika. Pozostałe zachowują dotychczasowe działanie.
 const STRICT = new Set(["powrot","rejestracja","rejestracja_mail","rejestracja_ponow","haslo_reset","haslo_mail","podcast","zapis","przypomnij","listy","prog_zgloszenie","lista","pobierz_link"]);
 export async function ipAllowed(base44, ip: string, type: string, max: number, windowMs: number, details = ""): Promise<boolean> {
   if (STRICT.has(type)) {

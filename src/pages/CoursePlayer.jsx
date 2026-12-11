@@ -14,6 +14,10 @@ import KursView from "@/components/account/kurs/KursView";
 
 export default function CoursePlayer() {
   const { accessId, productId } = useParams();
+  const { user } = useAuth();
+  return <CoursePlayerSession key={JSON.stringify([user?.id, accessId, productId])} user={user} accessId={accessId} productId={productId} />;
+}
+function CoursePlayerSession({ user, accessId, productId }) {
   // Kurs z pakietu (courseKit) → nowy ekran; inaczej dawny odtwarzacz bez zmian. undefined = sprawdzam, null = dawny kurs.
   const [kitData, setKitData] = useState(undefined);
   // Prywatność zeszytu: na stronach kursu nie działają skrypty zewnętrzne (GA4, Meta Pixel). Jeśli zostały wczytane
@@ -28,14 +32,16 @@ export default function CoursePlayer() {
   }, []);
   useEffect(() => {
     setKitData(undefined);
+    let alive = true;
+    if (thirdPartyLoaded() || !user?.id) return;
     kit("outline", productId ? { preview_product_id: productId } : { access_id: accessId })
-      .then((d) => setKitData(d?.spec ? d : null))
-      .catch(() => setKitData(productId ? { error: true } : null));
-  }, [accessId, productId]);
+      .then((d) => { if (alive) setKitData(d?.spec ? d : null); })
+      .catch(() => { if (alive) setKitData(productId ? { error: true } : null); });
+    return () => { alive = false; };
+  }, [accessId, productId, user?.id]);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [current, setCurrent] = useState(null);
-  const { user } = useAuth();
   const [consented, setConsented] = useState(false);
   const [params, setParams] = useSearchParams();
   const mode = params.get("tryb") === "audio" || params.get("tryb") === "wideo" ? params.get("tryb") : "";
@@ -70,6 +76,12 @@ export default function CoursePlayer() {
 
   const markDone = (id) => setData((d) => ({ ...d, lessons: d.lessons.map((l) => (l.id === id ? { ...l, completed: true } : l)) }));
 
+  if (thirdPartyLoaded()) return (
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6 px-5 pt-28 text-center">
+      <p className="text-foreground/70">Aby otworzyć prywatny kurs, przeładuj stronę bez skryptów analitycznych.</p>
+      <button onClick={() => window.location.reload()} className="btn-relic">Otwórz ponownie</button>
+    </div>
+  );
   if (kitData === undefined) return <div className="min-h-[60vh] flex items-center justify-center pt-28"><Loader2 className="h-6 w-6 animate-spin gold-text" /></div>;
   if (kitData?.error || (productId && kitData === null)) return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6 px-5 text-center pt-28">
