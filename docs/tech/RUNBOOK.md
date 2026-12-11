@@ -57,3 +57,5 @@ base44 deploy              # publikacja: strona + funkcje + encje + workflow
 ## Kontrola funkcji po wdrożeniu (od 19.11.2026)
 
 Po każdym wdrożeniu funkcji Edge: `node docs/tech/sprawdz-funkcje.mjs` (wszystkie) albo z nazwami wdrożonych funkcji. Skrypt wysyła puste zapytanie i sprawdza, czy funkcja startuje — błąd walidacji jest w porządku, BOOT_ERROR / 5xx to alarm. Szczegóły metody wdrażania: AGENTS.md, sekcja „Wdrażanie funkcji Supabase Edge”.
+
+Uwaga (od 11.12.2026): 36 funkcji ma na produkcji starsze moduły pocztowe i inne niż repo — przed wdrożeniem ich z HEAD porównaj kod produkcyjny z repo. Szczegóły i wycofanie: `docs/security_fix_2026-12-11.md`.
