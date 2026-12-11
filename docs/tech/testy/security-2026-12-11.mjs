@@ -13,7 +13,7 @@ function load(file, resolver, globals={}) {
  const c=ts.transpileModule(fs.readFileSync(file,"utf8"),{fileName:file,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}});
  assert.equal((c.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,file+" syntax");
  let handler;const exports={};const module={exports};
- vm.runInNewContext(c.outputText,{exports,module,require:resolver,Response,Request,Headers,URL,URLSearchParams,crypto,console,Buffer,TextEncoder,TextDecoder,atob,btoa,setTimeout,clearTimeout,fetch:denyNetwork,Deno:{serve:h=>handler=h,env:{get:()=>""}},...globals},{filename:file});
+ vm.runInNewContext(c.outputText,{exports,module,require:resolver,Response,Request,Headers,URL,URLSearchParams,AbortSignal,crypto,console,Buffer,TextEncoder,TextDecoder,atob,btoa,setTimeout,clearTimeout,fetch:denyNetwork,Deno:{serve:h=>handler=h,env:{get:()=>""}},...globals},{filename:file});
  return {exports:module.exports,handler:handler||module.exports.default};
 }
 const token = (sub,aal="aal1") => "e30."+Buffer.from(JSON.stringify({sub,aal})).toString("base64url")+".test";
