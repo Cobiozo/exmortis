@@ -77,7 +77,7 @@ export default function CoursePlayer() {
       <Link to="/admin" className="btn-ghost">Panel</Link>
     </div>
   );
-  if (kitData) return <KursView data={kitData} accessId={accessId} previewProductId={productId} uid={user?.id || "anon"} consented={consented} onAccept={acceptLicense} />;
+  if (kitData) return <KursView key={JSON.stringify([user?.id, accessId, productId])} data={kitData} accessId={accessId} previewProductId={productId} uid={user?.id || "anon"} consented={consented} onAccept={acceptLicense} />;
 
   if (err) return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6 px-5 text-center pt-28">

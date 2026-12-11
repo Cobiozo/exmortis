@@ -215,7 +215,7 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
       {data.spec.workbook && (
         <div id="panel-zeszyt" role="tabpanel" aria-labelledby="tab-zeszyt" hidden={tab !== "zeszyt"} className="mt-8">
           {tab === "zeszyt" && (wbErr ? <p className="text-[#E8C547]">{wbErr}</p> : !wb ? <Loader2 className="h-6 w-6 animate-spin gold-text" /> : (
-            <Workbook data={wb} uid={uid} pid={data.product_id || previewProductId || accessId} cardKey={cardKey}
+            <Workbook key={JSON.stringify([uid, data.product_id || previewProductId || accessId, wb.workbook.key, wb.workbook.version])} data={wb} uid={uid} pid={data.product_id || previewProductId || accessId} cardKey={cardKey}
               onCardChange={(k) => { go({ widok: "zeszyt", karta: k }); window.scrollTo({ top: 0 }); }} onOpenLesson={openLessonByKey} />
           ))}
         </div>

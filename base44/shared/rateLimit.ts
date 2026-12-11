@@ -1,7 +1,15 @@
+import { rpc } from "./supabase.ts";
 // Prosty limit zgłoszeń z jednego adresu IP (rejestr w SecurityLog), dla publicznych formularzy wysyłających e-mail.
 // Chroni przed masowym wysyłaniem wiadomości na cudze adresy i wyczerpaniem dziennego limitu poczty.
 // Przy błędzie technicznym przepuszcza (fail-open) — formularz nigdy nie przestaje działać przez licznik.
+const STRICT = new Set(["powrot","rejestracja","rejestracja_mail","rejestracja_ponow","haslo_reset","haslo_mail","podcast","zapis","przypomnij","listy","prog_zgloszenie","lista","pobierz_link"]);
 export async function ipAllowed(base44, ip: string, type: string, max: number, windowMs: number, details = ""): Promise<boolean> {
+  if (STRICT.has(type)) {
+    if (!ip || ip === "brak") return false;
+    try {
+      return (await rpc(base44, "exm_rate_limit_strict", { p_ip: ip, p_kind: type, p_max: max, p_window_ms: windowMs, p_details: String(details).slice(0,80) })) === true;
+    } catch { return false; }
+  }
   if (!ip || ip === "brak") return true;
   try {
     const L = base44.asServiceRole.entities.SecurityLog;

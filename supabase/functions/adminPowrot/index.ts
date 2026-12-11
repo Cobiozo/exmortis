@@ -135,7 +135,7 @@ const handler = async function (req) {
       const r = await runSql(base44, `UPDATE public.powrot_applications SET consent_nabor_withdrawn_at = now(), updated_date = now()
         WHERE id = ${esc(id)} AND consent_nabor_at IS NOT NULL AND consent_nabor_withdrawn_at IS NULL RETURNING id`);
       if (!r || !r[0]) return Response.json({ error: "Brak aktywnej zgody do wycofania." }, { status: 404 });
-      await base44.asServiceRole.entities.Consent.updateMany({ ref_id: id, kind: "powrot_nabor", status: "udzielona" },
+      await base44.asServiceRole.entities.Consent.updateMany({ ref_id: id, kind: "powrot_nabor", status: { $in: ["udzielona", "oczekuje"] } },
         { $set: { status: "wycofana", withdrawn_at: new Date().toISOString() } });
       await log(base44, id, "system", "Wycofano zgodę na informację o rozpoczęciu naboru", actor);
       return Response.json({ ok: true });

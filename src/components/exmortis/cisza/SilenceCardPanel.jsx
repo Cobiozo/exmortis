@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
 import { makeSilenceCard } from "./silenceCard";
 
 // Cichy link „Zapisz kartę ciszy” → podgląd, Pobierz, Udostępnij (telefon).
@@ -16,7 +15,6 @@ export default function SilenceCardPanel({ view, minutes, backdrop }) {
     if (!blob) { setErr(true); return; }
     const file = new File([blob], `cisza-${minutes}-min.png`, { type: "image/png" });
     setCard({ file, url: URL.createObjectURL(blob) });
-    base44.analytics.track({ eventName: "cisza_karta_zapisana" });
   };
 
   const share = () => navigator.share({ files: [card.file] }).catch(() => {});

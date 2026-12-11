@@ -15,14 +15,13 @@ export default function Analytics() {
   // /cisza (9.12.2026, CISZA 2.0 / CORAM DEO) — bez Meta Pixel i GA: żadnego profilowania na podstawie modlitwy
   // ani wyborów religijnych. Jeśli skrypty były już wczytane, na czas pobytu w CISZY są wyłączane (jak na /test).
   const cisza = /^\/cisza(\/|$)/.test(loc.pathname);
-  const skip = cisza || /^\/(admin|skaner|listy\/|zmiana-adresu|rezerwacja\/|karta|bilet|konto|test\/?$)/.test(loc.pathname) || /\/dolacz\/?$/.test(loc.pathname);
-  useEffect(() => { if (!cisza) return undefined; setTrackingQuiet(true); return () => setTrackingQuiet(false); }, [cisza]);
+  const skip = cisza || /^\/(admin|skaner|listy|zmiana-adresu|rezerwacja|karta|bilet|konto|test|login|register|forgot-password|reset-password|ankieta)(\/|$)/.test(loc.pathname) || /^\/powrot\/(ankieta|platnosc)(\/|$)/.test(loc.pathname) || /\/dolacz\/?$/.test(loc.pathname);
+  useEffect(() => { setTrackingQuiet(skip); }, [skip]);
 
   useEffect(() => { setTrackSettings(pomiar); if (!skip) applyConsent(); }, [pomiar, skip]);
 
   useEffect(() => {
-    if (skip) return undefined;
-    const onConsent = () => { applyConsent(); trackPageView(key); };
+    const onConsent = () => { applyConsent(); if (!skip) trackPageView(key); };
     window.addEventListener("exm:consent", onConsent);
     return () => window.removeEventListener("exm:consent", onConsent);
   }, [key, skip]);

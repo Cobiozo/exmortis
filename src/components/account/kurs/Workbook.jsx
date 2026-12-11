@@ -9,7 +9,7 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
   const wb = data.workbook;
   const cards = wb.cards;
   const lessonsByKey = useMemo(() => new Map(data.lessons.map((l) => [l.key, l])), [data.lessons]);
-  const canStore = useMemo(() => store.storageAvailable(), []);
+  const canStore = useMemo(() => !!uid && uid !== "anon" && store.storageAvailable(), [uid]);
   const [cfg, setCfg] = useState(() => (canStore ? store.readCfg(uid, pid) : { mode: "memory", wipeOnLogout: false }));
   const [state, setState] = useState(() => store.load(uid, pid, wb.key, wb.version, cfg.mode));
   const [savedAt, setSavedAt] = useState(null);
@@ -23,10 +23,10 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
   const current = cards.find((c) => c.key === cardKey) || cards[0];
   const idx = cards.indexOf(current);
 
-  // Zapis: w pamięci od razu, na urządzeniu z opóźnieniem 400 ms (tylko po świadomym włączeniu).
+  // Synchronous save prevents delayed writes from restoring answers after deletion/logout.
   const persist = useCallback((next) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => { if (store.save(uid, pid, wb.key, wb.version, cfg.mode, next) && cfg.mode === "local") setSavedAt(new Date()); }, 400);
+    if (store.save(uid, pid, wb.key, wb.version, cfg.mode, next) && cfg.mode === "local") setSavedAt(new Date());
   }, [uid, pid, wb.key, wb.version, cfg.mode]);
 
   const setAnswer = (key, val) => setState((s) => { const next = { ...s, answers: { ...s.answers, [key]: val } }; persist(next); return next; });

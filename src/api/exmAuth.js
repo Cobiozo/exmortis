@@ -308,7 +308,10 @@ export const supaAuth = {
       try { await api("/logout", { method: "POST", headers: headers(s.access_token), body: "{}" }); } catch { /* i tak czyścimy */ }
     }
     // Zeszyty kursów (10.12.2026): odpowiedzi z kursów, w których wybrano „Usuwaj przy wylogowaniu”, znikają z urządzenia.
-    try { wipeWorkbooksOnLogout(); } catch { /* brak pamięci */ }
+    try {
+      const payload = JSON.parse(atob(String(s?.access_token || "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      wipeWorkbooksOnLogout(payload.sub);
+    } catch { wipeWorkbooksOnLogout(); }
     drop();
     window.location.href = redirectUrl || "/";
   },

@@ -14,13 +14,14 @@ let lastPage = "";
 // (ga-disable-<id>, fbq consent revoke) na czas pobytu na teście i przywracamy po wyjściu.
 let quiet = false;
 // Strony kursu (/konto/kurs/…, 10.12.2026): tam jest prywatny zeszyt uczestnika — żadnych skryptów zewnętrznych ani zdarzeń.
-const isQuiet = () => quiet || (typeof window !== "undefined" && (/^\/test\/?$/.test(window.location.pathname) || /^\/cisza(\/|$)/.test(window.location.pathname) || /^\/konto\/kurs(\/|$)/.test(window.location.pathname)));
+const isQuiet = () => quiet || (typeof window !== "undefined" && (/^\/test\/?$/.test(window.location.pathname) || /^\/cisza(\/|$)/.test(window.location.pathname) || /^\/(konto|login|register|forgot-password|reset-password|admin|listy|zmiana-adresu|rezerwacja|karta|bilet|ankieta)(\/|$)/.test(window.location.pathname) || /^\/powrot\/(ankieta|platnosc)(\/|$)/.test(window.location.pathname)));
 // Czy w tej wizycie wczytano już GA4 / Meta Pixel (wtedy strona kursu przeładowuje się raz, żeby ich nie było w pamięci).
 export const thirdPartyLoaded = () => gaOn || fbOn || (typeof window !== "undefined" && (!!window.fbq || !!window.gtag));
 export function setTrackingQuiet(on) {
   quiet = !!on;
-  if (cfg.ga4_id) window[`ga-disable-${cfg.ga4_id}`] = quiet;
-  if (fbOn && window.fbq) window.fbq("consent", quiet ? "revoke" : "grant");
+  const blocked = isQuiet();
+  if (cfg.ga4_id) window[`ga-disable-${cfg.ga4_id}`] = blocked || !gaAllowed();
+  if (fbOn && window.fbq) window.fbq("consent", blocked || !fbAllowed() ? "revoke" : "grant");
 }
 
 // Adres bez kluczy z linków (np. ?t= w wypisie, rezerwacji, karcie) — do narzędzi trafia ścieżka i tylko parametry utm_*.
@@ -83,7 +84,11 @@ function loadFb() {
 
 // Wołane przy starcie i po każdej zmianie zgody — doładowuje to, na co zgoda właśnie jest.
 export function applyConsent() {
-  if (isQuiet()) return;
+  const blocked = isQuiet();
+  if (cfg.ga4_id) window[`ga-disable-${cfg.ga4_id}`] = blocked || !gaAllowed();
+  if (fbOn && window.fbq) window.fbq("consent", blocked || !fbAllowed() ? "revoke" : "grant");
+  if (gaOn && window.gtag) window.gtag("consent", "update", { analytics_storage: !blocked && gaAllowed() ? "granted" : "denied" });
+  if (blocked) return;
   if (gaAllowed()) loadGa();
   if (fbAllowed()) loadFb();
 }

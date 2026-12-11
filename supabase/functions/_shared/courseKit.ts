@@ -239,7 +239,7 @@ export function linkCards(spec: any, lessons: any[]) {
 
 // ---------- odczyt stanu ----------
 export async function readSpec(base44, pid: string) {
-  const [row] = await runSql(base44, `SELECT value FROM public.app_settings WHERE key = ${escStr(SPEC_KEY(pid))}`, true).catch(() => []);
+  const [row] = await runSql(base44, `SELECT value FROM public.app_settings WHERE key = ${escStr(SPEC_KEY(pid))}`, true);
   return row?.value || null;
 }
 

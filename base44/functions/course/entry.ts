@@ -1,3 +1,4 @@
+import { getSetting } from "../../shared/settings.ts";
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
 import { clientIp } from "../../shared/supabase.ts";
 import { isActive } from "../../shared/access.ts";
@@ -23,9 +24,12 @@ export default async function (req) {
       return Response.json({ error: "Brak dostępu" }, { status: 403 });
     }
     const pid = a.product_id;
+    // Legacy products do not have a package; if one exists, its state is authoritative.
+    const spec = await getSetting(base44, `kurs_spec:${pid}`);
+    if (spec && spec.status !== "opublikowany") return Response.json({ error: "Kurs nie jest dostępny." }, { status: 403 });
 
     if (body.action === "outline") {
-      const lessons = (await sr.CourseLesson.filter({ product_id: pid, published: true }, "order", 300));
+      const lessons = (await sr.CourseLesson.filter({ product_id: pid, published: true }, "order", 300)).filter(l => !l.archived);
       const prog = await sr.LessonProgress.filter({ user_email: email, product_id: pid }, "-updated_date", 300);
       const byL = new Map(prog.map((p) => [p.lesson_id, p]));
       return Response.json({
@@ -42,7 +46,7 @@ export default async function (req) {
     }
 
     const lesson = await sr.CourseLesson.get(String(body.lesson_id || "")).catch(() => null);
-    if (!lesson || lesson.product_id !== pid || lesson.published === false) {
+    if (!lesson || lesson.product_id !== pid || lesson.archived || lesson.published !== true) {
       return Response.json({ error: "Nie ma takiej lekcji" }, { status: 404 });
     }
 
@@ -65,6 +69,7 @@ export default async function (req) {
         if (server) {
           // Ochrona włączona i adres /v/… → link z podpisem i terminem (skrypt na serwerze wpuszcza tylko taki).
           const signed = await signServerVideo(base44, server).catch(() => null);
+          if (!signed && new URL(server).pathname.startsWith("/v/")) return Response.json({ error: "Wideo tej lekcji jest chwilowo niedostępne." }, { status: 502 });
           external = signed ? { url: signed.url, server: true, expires_in: signed.expires_in } : { url: server, server: true };
         } else external = { embed: embed.embed, provider: embed.provider };
       }

@@ -15,6 +15,7 @@
         "usluga_przed_14_dniami",
         "test_art9",
         "powrot_art9",
+        "powrot_nabor",
         "pdf_wysylka",
         "wydarzenie"
       ]
@@ -45,6 +46,7 @@
       "type": "string",
       "enum": [
         "udzielona",
+        "oczekuje",
         "wycofana"
       ],
       "default": "udzielona"

@@ -79,15 +79,15 @@ export function wipeCourse(uid, pid) {
 }
 
 // Przy wylogowaniu: usuń zeszyty kursów, w których uczestnik zaznaczył „Usuwaj przy wylogowaniu”, i wyczyść pamięć.
-export function wipeOnLogout() {
+export function wipeOnLogout(uid) {
   memory.clear();
   safe(() => {
     for (const k of Object.keys(localStorage)) {
       if (!k.startsWith(`${CFG}:`)) continue;
       const cfg = JSON.parse(localStorage.getItem(k) || "null");
       if (!cfg?.wipeOnLogout) continue;
-      const [, , uid, pid] = k.split(":");
-      wipeCourse(uid, pid);
+      const [, , owner, pid] = k.split(":");
+      if (uid && owner === String(uid)) wipeCourse(owner, pid);
     }
   }, null);
 }

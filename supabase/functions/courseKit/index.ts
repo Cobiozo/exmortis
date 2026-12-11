@@ -230,7 +230,8 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
     // Szkic, kurs gotowy do odbioru i archiwum są niewidoczne dla uczestników (także z dostępem) — tylko podgląd administratora.
     const rawSpec = await readSpec(base44, pid);
     const spec = preview || rawSpec?.status === "opublikowany" ? rawSpec : null;
-    const visible = (l: any) => !l.archived && (preview || l.published !== false);
+    if (!spec && body.action !== "outline") return bad("Kurs nie jest dostępny.", 403);
+    const visible = (l: any) => !l.archived && (preview || l.published === true);
 
     if (body.action === "outline") {
       if (!spec) return Response.json({ spec: null });
@@ -282,6 +283,7 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
         if (!server && !embed) return bad("Wideo tej lekcji jest chwilowo niedostępne.", 502);
         if (server) {
           const signed = await signServerVideo(base44, server).catch(() => null);
+          if (!signed && new URL(server).pathname.startsWith("/v/")) return bad("Wideo tej lekcji jest chwilowo niedostępne.", 502);
           external = signed ? { url: signed.url, server: true, expires_in: signed.expires_in } : { url: server, server: true };
         } else external = { embed: embed.embed, provider: embed.provider };
       }
@@ -323,7 +325,7 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
 
     return bad("Nieznana akcja");
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: "Nie udało się wykonać operacji kursu." }, { status: 500 });
   }
 };
 

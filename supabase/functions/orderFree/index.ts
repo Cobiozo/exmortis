@@ -156,8 +156,8 @@ const handler = async function (req) {
     return Response.json({ ok: true, delivery });
   } catch (error) {
     // Błąd danych z formularza = 400, reszta = 500.
-    const bad = /^(Brak pola|Pole .* jest zbyt długie|Niepoprawny adres e-mail|Brak produktu|Ten materiał)/.test(String(error?.message || ""));
-    return Response.json({ error: error.message }, { status: bad ? 400 : 500 });
+    const bad = error?.isValidation === true || /^(Brak pola|Pole .* jest zbyt długie|Niepoprawny adres e-mail|Brak produktu|Ten materiał)/.test(String(error?.message || ""));
+    return Response.json({ error: bad ? error.message : "Nie udało się zamówić materiału." }, { status: bad ? 400 : 500 });
   }
 }
 

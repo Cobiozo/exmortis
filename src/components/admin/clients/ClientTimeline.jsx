@@ -62,7 +62,7 @@ function Consents({ list, subscriber }) {
             <li key={c.kind} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
               <span className={c.withdrawn_at ? "text-foreground/45 line-through" : "text-foreground/85"}>{CONSENT[c.kind] || c.kind}</span>
               <span className="text-xs text-foreground/50">
-                {c.withdrawn_at ? `wycofana ${day(c.withdrawn_at)}` : `udzielona ${day(c.at)}`}{c.version ? ` · wersja ${c.version}` : ""}{c.source ? ` · ${c.source}` : ""}
+                {c.withdrawn_at ? `wycofana ${day(c.withdrawn_at)}` : c.kind === "powrot_nabor" ? `prośba ${day(c.at)} — potwierdź przed wysyłką` : `udzielona ${day(c.at)}`}{c.version ? ` · wersja ${c.version}` : ""}{c.source ? ` · ${c.source}` : ""}
               </span>
             </li>
           ))}
