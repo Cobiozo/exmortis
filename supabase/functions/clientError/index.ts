@@ -11,10 +11,17 @@ const handler = async function (req) {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
+    // Do not store arbitrary client-supplied error text, stack traces or URL secrets.
     const message = cut(body.message, 500).trim();
     if (!message) return Response.json({ error: "Brak treści błędu" }, { status: 400 });
-    const url = cut(body.url, 500);
-    const stack = cut(body.stack, 2000);
+    let url = "/[unknown]";
+    try {
+      const u = new URL(cut(body.url, 500), "https://exmortis.pl");
+      // Only a static route classification is retained, no identifiers or URL parameters.
+      const first = u.pathname.split("/")[1];
+      url = ["", "skarbiec", "glos", "spotkania", "zacznij", "o-mnie", "kontakt"].includes(first) ? "/" + first : "/[private]";
+    } catch { /* no raw URL */ }
+    const stack = "";
     const browser = cut(body.browser, 300);
     const at = typeof body.at === "string" && body.at.length < 40 ? body.at : new Date().toISOString();
 
@@ -30,7 +37,7 @@ const handler = async function (req) {
       }
     }
 
-    await base44.asServiceRole.entities.ClientError.create({ url, message, stack, browser, at, ip });
+    await base44.asServiceRole.entities.ClientError.create({ url, message: "Błąd aplikacji (treść pominięta)", stack, browser, at, ip });
     return Response.json({ ok: true });
   } catch (error) {
     console.error("clientError", error?.message);

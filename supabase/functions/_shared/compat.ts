@@ -408,14 +408,13 @@ const connectors = {
 };
 
 // ---- użytkownicy i tożsamość
-let CURRENT_REQ: Request | null = null;
 const jwtOf = (req: Request | null) => {
   const h = (req?.headers.get("authorization") || "").match(/^Bearer (.+)$/i);
   return h ? h[1] : "";
 };
 
-async function me() {
-  const token = jwtOf(CURRENT_REQ);
+async function me(req: Request) {
+  const token = jwtOf(req);
   if (!token) return null;
   const res = await fetch(`${SUPA_URL}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
   if (!res.ok) return null;
@@ -445,8 +444,8 @@ async function me() {
   };
 }
 
-async function updateMe(patch: Record<string, unknown>) {
-  const user = await me();
+async function updateMe(req: Request, patch: Record<string, unknown>) {
+  const user = await me(req);
   if (!user) throw new Error("Logowanie wymagane");
   const data = { full_name: patch.full_name, ...rec2row(patch) };
   const res = await fetch(`${SUPA_URL}/rest/v1/exm_user?${col("email")}=eq.${val(user.email)}`, {
@@ -483,14 +482,13 @@ async function invoke(name: string, payload: unknown) {
 }
 
 export function createClientFromRequest(req: Request) {
-  CURRENT_REQ = req;
   const ents = entities();
   return {
     entities: ents,
     auth: {
-      me,
-      isAuthenticated: async () => (await me()) !== null,
-      updateMe,
+      me: () => me(req),
+      isAuthenticated: async () => (await me(req)) !== null,
+      updateMe: (patch: Record<string, unknown>) => updateMe(req, patch),
       logout: () => new Response(null, { status: 204 }),
     },
     users: { inviteUser },

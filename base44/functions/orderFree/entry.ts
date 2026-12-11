@@ -25,12 +25,12 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
 
+    if (isPowrotSaleClosed(String(body.slug || "").trim())) return Response.json({ error: POWROT_SALES_CLOSED_MESSAGE }, { status: 409 });
     const name = textField(body, "name", { max: 100 });
     const email = emailField(body);
     const phone = textField(body, "phone", { max: 40, required: false }) || "";
     const slug = String(body.slug || "").trim();
     if (!/^[a-z0-9-]+$/.test(slug)) throw new Error("Brak produktu");
-    if (isPowrotSaleClosed(slug)) return Response.json({ error: POWROT_SALES_CLOSED_MESSAGE }, { status: 409 });
 
     const phoneConsent = body.phone_consent === true && phone !== "";
     const newsletterConsent = body.newsletter_consent === true;

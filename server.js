@@ -230,6 +230,10 @@ async function requireStaff(req, res, next) {
   if (role !== "admin" && role !== "techniczna") {
     return res.status(403).json({ error: "Wgrywanie plików jest dostępne tylko dla zespołu exmortis." });
   }
+  const mfa = Array.isArray(req.user?.factors) && req.user.factors.some(f => f?.status === "verified");
+  let aal = "aal1";
+  try { aal = String(JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")).aal || "aal1"); } catch { /* fail closed for MFA accounts */ }
+  if (mfa && aal !== "aal2") return res.status(403).json({ error: "Potwierdź drugi składnik logowania." });
   next();
 }
 

@@ -13,16 +13,12 @@ import { POWROT } from "@/lib/powrotOffer";
 // Wiadomość opcjonalna, bez telefonu. Osobna, dobrowolna, domyślnie niezaznaczona zgoda na jednorazową informację o naborze —
 // treść zgody zapisuje serwer w rejestrze zgód (Consent, rodzaj powrot_nabor).
 const DRAFT_KEY = "exm_powrot_draft_v1";
-const readDraft = () => {
-  try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null") || {}; return { full_name: d.full_name || "", email: d.email || "", situation: d.situation || "" }; }
-  catch { return {}; }
-};
-const saveDraft = (f) => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ full_name: f.full_name, email: f.email, situation: f.situation })); } catch { /* bez szkicu */ } };
-const dropDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* bez szkicu */ } };
+// Do not persist contact details or potentially sensitive messages on shared devices.
+const dropDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* no storage */ } };
 const INITIAL = { full_name: "", email: "", situation: "", consent_adult: false, consent_nabor: false };
 
 export default function PowrotForm() {
-  const [form, setForm] = useState(() => ({ ...INITIAL, ...readDraft() }));
+  const [form, setForm] = useState(INITIAL);
   const [errors, setErrors] = useState({});
   const acc = useAccountPrefill((a) => setForm((x) => ({ ...x, full_name: x.full_name || a.name, email: x.email || a.email })));
   const [manual, setManual] = useState(false);
@@ -32,8 +28,7 @@ export default function PowrotForm() {
   const [error, setError] = useState("");
 
   const setDirect = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  // Szkic w przeglądarce: odpowiedzi nie giną po przypadkowym zamknięciu karty.
-  useEffect(() => { if (!sent) saveDraft(form); }, [form, sent]);
+  useEffect(() => { dropDraft(); }, []);
   const clearErr = (k) => setErrors((x) => (x[k] ? { ...x, [k]: undefined } : x));
   // Pierwsza interakcja z formularzem — jedno zdarzenie na wizytę.
   const started = useRef(false);
@@ -56,6 +51,7 @@ export default function PowrotForm() {
     const errs = {};
     if (!form.full_name.trim()) errs.full_name = "Podaj imię.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = "Podaj poprawny adres e-mail.";
+    if (form.situation.length > 2000) errs.situation = "Maksymalnie 2000 znaków.";
     if (!form.consent_adult) errs.consent_adult = "Program jest dla osób pełnoletnich.";
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
@@ -116,8 +112,8 @@ export default function PowrotForm() {
               </div>
               <p className="relic-heading text-2xl gold-text">Dziękuję</p>
               <p className="text-foreground/60 leading-relaxed">
-                {form.situation.trim() ? "Przeczytam Twoją wiadomość osobiście." : "Dziękuję za zainteresowanie programem."}
-                {form.consent_nabor ? " Gdy ruszy nabór, wyślę Ci jednorazową informację e-mail." : ""}
+                Dziękuję za zainteresowanie programem. Jeśli zgłoszenie z tego adresu już wpłynęło, nie trzeba go ponawiać.
+                {form.consent_nabor ? " Informację o naborze wyślę po potwierdzeniu ważności zgody." : ""}
                 {" "}Potwierdzenie przyszło też na Twój e-mail.
               </p>
             </div>
