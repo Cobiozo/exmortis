@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { ArrowRight, BookOpen, Church, Headphones, Hourglass } from "lucide-react";
-import { useCisza, medNazwa, dzisIndex, czytanieMin } from "@/components/exmortis/cisza2/ciszaData";
+import { useCisza, medNazwa, czytanieMin } from "@/components/exmortis/cisza2/ciszaData";
 import { CiszaPage, Hero, oprawa } from "@/components/exmortis/cisza2/ui";
 import { usePageMeta } from "@/lib/usePageMeta";
 
@@ -52,8 +52,7 @@ export default function CiszaHub() {
   const loading = !data;
   const tresci = data?.tresci || [];
   const med = tresci.filter((t) => t.typ === "medytacja" && t.przestrzen !== "coram");
-  const slowa = tresci.filter((t) => t.typ === "dobre_slowo" && t.przestrzen !== "coram");
-  const slowo = slowa.length ? slowa[dzisIndex(slowa.length)] : null;
+  const slowo = tresci.find((t) => t.typ === "dobre_slowo" && t.przestrzen !== "coram");
   const medN = medNazwa(med);
   const medAudio = med.filter((t) => t.audio_url).length;
   const medMin = med.length ? Math.min(...med.map((t) => (t.audio_url && t.dlugosc_s ? Math.max(1, Math.round(t.dlugosc_s / 60)) : czytanieMin(t)) || 1)) : 0;
@@ -82,7 +81,7 @@ export default function CiszaHub() {
           <li><Tile loading={loading} to={med.length ? "/cisza/medytacje" : null} img={TILE.medytacje} icon={med.some((t) => t.audio_url) ? Headphones : BookOpen}
             title={loading ? "Rozważania" : medN} cta={medAudio && medAudio === med.length ? "Posłuchaj" : "Przeczytaj"} desc={medDesc} /></li>
           <li><Tile loading={loading} to={slowo ? "/cisza/dobre-slowo" : null} img={TILE.slowo} icon={BookOpen} title="Dobre słowo" cta="Przeczytaj"
-            desc={slowo ? `Na dziś: „${slowo.tytul}”.` : "Krótkie słowa na dziś i na później."} /></li>
+            desc={slowo ? `Na dziś: „${slowo.tytul}”.` : "Jedna refleksja na każdy dzień."} /></li>
         </ul>
       </section>
 

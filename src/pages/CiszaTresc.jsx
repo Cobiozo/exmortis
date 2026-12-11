@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import { useCisza, TYP, KATEGORIA, RODZAJ, PORA } from "@/components/exmortis/cisza2/ciszaData";
 import { Back, CiszaPage, Empty, PlayButton } from "@/components/exmortis/cisza2/ui";
@@ -39,6 +39,7 @@ export default function CiszaTresc() {
   useEffect(() => { if (t) document.title = `${t.tytul} — Cisza | exmortis`; }, [t]);
   usePageMeta({ canonical: t ? `/cisza/t/${t.slug}` : undefined });
   const coram = t?.przestrzen === "coram";
+  if (t?.typ === "dobre_slowo") return <Navigate to="/cisza/dobre-slowo" replace />;
 
   return (
     <CiszaPage>

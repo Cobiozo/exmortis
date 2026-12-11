@@ -24,7 +24,7 @@ export const PAGES = {
   "/cisza/coram-deo/rozaniec": { t: "Różaniec Święty — Coram Deo | exmortis", d: "Różaniec prowadzony paciorek po paciorku: część na dziś, rozważania tajemnic, instrukcja dla początkujących. Bezpłatnie, bez konta." },
   "/cisza/coram-deo/koronka": { t: "Koronka do Miłosierdzia Bożego — Coram Deo | exmortis", d: "Koronka prowadzona paciorek po paciorku z obrazem Jezusa Miłosiernego i instrukcją, jak ją odmawiać. Bezpłatnie, bez konta." },
   "/cisza/medytacje": { t: "Medytacje prowadzone — Cisza | exmortis", d: "Nagrania prowadzone głosem — chwila uważności, do której możesz wracać." },
-  "/cisza/dobre-slowo": { t: "Dobre słowo — Cisza | exmortis", d: "Krótkie słowa na dziś i na później." },
+  "/cisza/dobre-slowo": { t: "Dobre słowo — Cisza | exmortis", d: "Jedna krótka refleksja na każdy dzień. Bez pośpiechu." },
   "/7-wieczorow": { t: "7 wieczorów ciszy — exmortis", d: "Siedem wieczornych nagrań na czas świąt, od 25 grudnia. Na wieczory, które bywają najtrudniejsze." },
   "/zacznij": { t: "Zacznij bezpłatnie — exmortis", d: "Wszystko, co na exmortis.pl jest bezpłatne, w jednym miejscu: test, chwila ciszy, Listy powrotu, podcast, bezpłatne PDF-y, spotkania online i Rozdroża." },
   "/kontakt": { t: "Kontakt — exmortis", d: "Napisz do mnie przez formularz. Odpowiadam osobiście." },

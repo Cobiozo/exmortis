@@ -1,23 +1,23 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { useCisza, TYP, medNazwa, dzisIndex } from "@/components/exmortis/cisza2/ciszaData";
+import { useCisza, TYP, medNazwa } from "@/components/exmortis/cisza2/ciszaData";
 import { Back, CiszaPage, Empty, Head, PlayButton, TrescRow } from "@/components/exmortis/cisza2/ui";
 import { usePageMeta } from "@/lib/usePageMeta";
 
-// /cisza/medytacje i /cisza/dobre-slowo — lista opublikowanych treści jednego rodzaju (przestrzeń Cisza).
+// /cisza/medytacje — lista; /cisza/dobre-slowo — jedna refleksja dzienna, bez publicznego archiwum.
 // Poprawki po audycie (9.12.2026): nazwa i opis działu wynikają z dostępnych formatów (bez obiecywania nagrań),
 // w Dobrym słowie na górze „Dobre słowo na dziś” — ta sama pozycja przez dobę, kolejna następnego dnia.
 const LEAD = {
   "Rozważania do czytania": "Krótkie teksty na kilka minut. Czytaj w swoim tempie i wracaj, kiedy potrzebujesz.",
   "Medytacje prowadzone": "Nagrania prowadzone głosem. To nie jest terapia — to chwila uważności, do której możesz wracać.",
   "Medytacje i rozważania": "Teksty do czytania i nagrania prowadzone głosem. Wybierz formę, która Ci teraz odpowiada.",
-  dobre_slowo: "Krótkie słowa na dziś i na później. Bez pośpiechu, bez obowiązku czytania wszystkiego.",
+  dobre_slowo: "Jedna refleksja na dziś. Jutro czeka na Ciebie kolejna.",
 };
 
-function Skeleton() {
+function Skeleton({ daily = false }) {
   return (
     <div className="space-y-3" aria-busy="true" aria-label="Wczytywanie">
-      {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-[var(--exm-r-card)] bg-exm-surface" />)}
+      {(daily ? [0] : [0, 1, 2]).map((i) => <div key={i} className={`${daily ? "h-64" : "h-20"} animate-pulse rounded-[var(--exm-r-card)] bg-exm-surface`} />)}
     </div>
   );
 }
@@ -39,24 +39,20 @@ export default function CiszaLista({ typ }) {
   usePageMeta({ canonical: TYP[typ].path });
   const list = (data?.tresci || []).filter((t) => t.typ === typ && t.przestrzen !== "coram");
   const nazwa = typ === "medytacja" ? medNazwa(list) : TYP[typ].lista;
-  const dzis = typ === "dobre_slowo" && list.length ? list[dzisIndex(list.length)] : null;
-  const rest = dzis ? list.filter((t) => t.id !== dzis.id) : list;
+  const daily = typ === "dobre_slowo";
+  const dzis = daily ? list[0] : null;
   return (
     <CiszaPage>
       <Back />
       <Head eyebrow="Cisza" title={data ? nazwa : TYP[typ].lista} lead={LEAD[typ === "medytacja" ? nazwa : typ]} />
       {error ? <Empty>Nie udało się wczytać treści. Odśwież stronę za chwilę.</Empty>
-        : !data ? <Skeleton />
+        : !data ? <Skeleton daily={daily} />
         : list.length ? (
-          <>
-            {dzis && <NaDzis t={dzis} />}
-            {rest.length > 0 && (
-              <section aria-labelledby="lista-h">
-                {dzis && <h2 id="lista-h" className="exm-h3 mb-2">Pozostałe</h2>}
-                <ul className="divide-y divide-exm-line">{rest.map((t) => <TrescRow key={t.id} t={t} />)}</ul>
-              </section>
-            )}
-          </>
+          daily ? <NaDzis t={dzis} /> : (
+            <section aria-label={nazwa}>
+              <ul className="divide-y divide-exm-line">{list.map((t) => <TrescRow key={t.id} t={t} />)}</ul>
+            </section>
+          )
         )
         : <Empty>Pierwsze treści pojawią się tu wkrótce. Do tego czasu zapraszam do <Link to="/cisza/chwila" className="text-exm-gold underline">Chwili ciszy</Link>.</Empty>}
     </CiszaPage>

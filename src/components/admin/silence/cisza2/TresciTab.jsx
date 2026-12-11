@@ -42,7 +42,7 @@ function Form({ item, onDone, onCancel }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={lbl}><span>Rodzaj</span>
           <select className={inp} value={f.typ} onChange={(e) => set({ typ: e.target.value })}>{Object.entries(TYP).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
-          <span className="block text-foreground/45">{CORAM(f) ? "Pojawi się w Coram Deo (przestrzeń chrześcijańska)." : "Pojawi się w Ciszy (dla każdego)."}</span>
+          <span className="block text-foreground/45">{f.typ === "dobre_slowo" ? "Trafi do banku codziennych refleksji." : CORAM(f) ? "Pojawi się w Coram Deo (przestrzeń chrześcijańska)." : "Pojawi się w Ciszy (dla każdego)."}</span>
         </label>
         {f.typ === "medytacja" && <label className={lbl}><span>Gdzie</span>
           <select className={inp} value={f.przestrzen === "coram" ? "coram" : "cisza"} onChange={(e) => set({ przestrzen: e.target.value })}><option value="cisza">Cisza — medytacja uniwersalna</option><option value="coram">Coram Deo — medytacja chrześcijańska</option></select></label>}
@@ -110,6 +110,7 @@ export default function TresciTab() {
         </div>
       )}
       {err && <Notice tone="error">{err}</Notice>}
+      {typ === "dobre_slowo" && <p className="text-sm text-foreground/60">Bank refleksji. Teksty opublikowane uczestniczą w codziennej rotacji; publicznie widoczny jest tylko jeden tekst na dzień, według czasu polskiego. <a href="/cisza/dobre-slowo" target="_blank" rel="noreferrer" className="gold-text underline">Zobacz słowo na dziś</a>.</p>}
       {!rows.length && !edit && <EmptyState>Nie ma jeszcze treści{typ ? " tego rodzaju" : ""}. Działy bez opublikowanych treści są na stronie ukryte — nic pustego się nie pokazuje.</EmptyState>}
       <ul className="space-y-2">
         {rows.map((t, i) => (
@@ -117,7 +118,7 @@ export default function TresciTab() {
             <div className="min-w-[200px] flex-1">
               <p className="text-foreground">{t.tytul}</p>
               <p className="text-xs text-foreground/50">
-                <span className={t.widoczna ? "text-[#9FD3A0]" : "text-[#E8C547]"}>{t.status === "opublikowane" ? (t.widoczna ? "Opublikowane" : "Zaplanowane") : "Szkic"}</span>
+                <span className={t.widoczna ? "text-[#9FD3A0]" : "text-[#E8C547]"}>{t.status === "opublikowane" ? (t.widoczna ? (t.typ === "dobre_slowo" ? "W banku" : "Opublikowane") : "Zaplanowane") : "Szkic"}</span>
                 {[TYP[t.typ]?.label, t.typ === "medytacja" && t.przestrzen === "coram" && "Coram Deo", t.kategoria && KATEGORIA[t.kategoria], t.pora && PORA[t.pora], t.rodzaj_tekstu && RODZAJ[t.rodzaj_tekstu], t.audio_url ? "nagranie" : "bez nagrania", t.tekst ? "tekst" : "bez tekstu"].filter(Boolean).map((x) => ` · ${x}`).join("")}
               </p>
             </div>
@@ -128,7 +129,7 @@ export default function TresciTab() {
             {t.status === "opublikowane"
               ? <button type="button" onClick={() => act(() => cisza("tresc_status", { id: t.id, status: "szkic" }))} title="Cofnij publikację" aria-label="Cofnij publikację" className={btnIcon}><EyeOff className="h-4 w-4" /></button>
               : <button type="button" onClick={() => setEdit(t)} title="Otwórz, by opublikować" aria-label="Opublikuj" className={btnIcon}><Eye className="h-4 w-4" /></button>}
-            {t.widoczna && <a href={treschPath(t)} target="_blank" rel="noreferrer" aria-label="Zobacz na stronie" className={btnIcon}><ExternalLink className="h-4 w-4" /></a>}
+            {t.widoczna && t.typ !== "dobre_slowo" && <a href={treschPath(t)} target="_blank" rel="noreferrer" aria-label="Zobacz na stronie" className={btnIcon}><ExternalLink className="h-4 w-4" /></a>}
             <button type="button" onClick={() => setEdit(t)} aria-label="Edytuj" className={btnIcon}><Pencil className="h-4 w-4" /></button>
             {del === t.id ? (
               <span className="flex items-center gap-2 text-xs text-[#E8676A]">Usunąć na stałe?

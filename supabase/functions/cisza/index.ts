@@ -3,7 +3,7 @@ import { runSql, escStr, requireAdmin } from "../_shared/supabase.ts";
 import { getSetting, saveSetting } from "../_shared/settings.ts";
 
 // CISZA 2.0 / CORAM DEO (9.12.2026). Jedna funkcja dla strony i panelu.
-// list   — bez logowania: tylko OPUBLIKOWANE treści (data publikacji nadeszła), AKTYWNE oprawy, opublikowane refleksje
+// list   — bez logowania: opublikowane treści; z banku Dobrego słowa wyłącznie jedna pozycja na dzień czasu polskiego; AKTYWNE oprawy, opublikowane refleksje
 //          AETERNUM i ustawienia liturgii (czy widget Niedziela.pl jest włączony). Nic nie zapisuje o odwiedzającym.
 // admin_* — tylko admin (sprawdzane na serwerze): treści, oprawy, refleksje, ustawienia.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -152,13 +152,30 @@ const handler = async function (req) {
     const action = String(body.action || "list");
 
     if (action === "list") {
-      const tresci = await runSql(base44, `SELECT ${TRESC_COLS} FROM public.cisza_tresci t WHERE ${TRESC_PUB} ORDER BY t.kolejnosc, t.created_at DESC LIMIT 500`, true);
+      // Pick the same reflection for all visitors on a Warsaw calendar day.
+      // Keep the entire bank in the admin API only. No visitor history or tracking.
+      const dzien = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const tresci = await runSql(base44, `SELECT ${TRESC_COLS} FROM public.cisza_tresci t WHERE ${TRESC_PUB} AND t.typ <> 'dobre_slowo' ORDER BY t.kolejnosc, t.created_at DESC, t.id LIMIT 500`, true);
+      // A continuous day number preserves the existing 2026 rotation and does not reset at New Year.
+      const slowo = await runSql(base44, `
+        WITH bank AS (
+          SELECT t.id, row_number() OVER (ORDER BY t.kolejnosc, t.created_at DESC, t.id) - 1 AS pos,
+            count(*) OVER () AS n
+          FROM public.cisza_tresci t
+          WHERE ${TRESC_PUB} AND t.typ = 'dobre_slowo' AND t.przestrzen <> 'coram'
+        )
+        SELECT ${TRESC_COLS}
+        FROM public.cisza_tresci t JOIN bank b ON b.id = t.id
+        WHERE b.pos = mod(mod((${escStr(dzien)}::date - DATE '2026-01-01' + 2026)::bigint, b.n) + b.n, b.n)
+        LIMIT 1
+      `, true);
+      tresci.push(...slowo);
       const oprawy = await runSql(base44, `SELECT id, nazwa, alt, obraz FROM public.cisza_oprawy WHERE aktywna ORDER BY kolejnosc, nazwa`, true);
       const refleksje = await runSql(base44, `SELECT utwor_id, modlitwa, pytania, oprawa_id, lrc FROM public.cisza_refleksje WHERE status = 'opublikowane'`, true);
       const s = { ...DEF, ...((await getSetting(base44, SETTING).catch(() => null)) || {}) };
       const modlitwy = await runSql(base44, `SELECT czesc, dane FROM public.cisza_modlitwy WHERE dane IS NOT NULL`, true).catch(() => []);
       const modlitwy_ust = mUst(await getSetting(base44, M_SETTING).catch(() => null));
-      return Response.json({ tresci, oprawy, refleksje, ustawienia: { widget: !!s.widget, widget_domyslny: s.widget_domyslny === "pelny" ? "pelny" : "skrot" }, modlitwy, modlitwy_ust });
+      return Response.json({ tresci, dobre_slowo_dzien: dzien, oprawy, refleksje, ustawienia: { widget: !!s.widget, widget_domyslny: s.widget_domyslny === "pelny" ? "pelny" : "skrot" }, modlitwy, modlitwy_ust }, { headers: { "Cache-Control": "no-store" } });
     }
 
     // ===== Panel (tylko admin) =====
