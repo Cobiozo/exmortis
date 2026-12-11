@@ -11,20 +11,17 @@ import ShopPrice from "@/components/exmortis/shop/vault/ShopPrice";
 import useCatalog from "@/lib/useCatalog";
 import { track } from "@/lib/track";
 import { productHighlight } from "@/lib/productHighlight";
-import useSiteSettings from "@/lib/useSiteSettings";
-import { zl } from "@/lib/productPrice";
 import ReviewsMini from "@/components/exmortis/shop/ReviewsMini";
 
 // Książka na stronie głównej (lejek 19.11.2026): pierwszy płatny krok po bezpłatnym spotkaniu.
 // Okładka, opis, format i cena wyłącznie z katalogu (shopProducts) — ta sama cena co w Skarbcu i w kasie.
-// 10.12.2026: kolejność tytuł → dla kogo → format → cena → przycisk; przy aktywnej kampanii z kodem na tę książkę
-// także cena po kodzie i termin (z danych kampanii — te same liczby co w popupie i w kasie).
+// 10.12.2026: kolejność tytuł → dla kogo → format → cena → przycisk.
+// 11.12.2026: jedna aktualna cena — bez powtarzania kodu rabatowego (kod działa w kasie i w popupie kampanii).
 const DOMYSLNA = "wracam-inny";
 const format = (p) => (p?.format ? `Ebook · ${String(p.format).replace(/,\s*/g, " · ")}` : "Ebook · PDF");
 
 export default function HomeBook({ d = {}, label }) {
   const { products, bySlug } = useCatalog();
-  const site = useSiteSettings();
   const slug = d.produkt || DOMYSLNA;
   const book = bySlug(slug);
   // Katalog się ładuje → zarezerwowane miejsce; produktu brak lub ukryty → sekcja znika.
@@ -32,10 +29,6 @@ export default function HomeBook({ d = {}, label }) {
   const okladka = book?.image_url || book?.cover_image || "";
   const highlight = productHighlight(book);
   const link = `/skarbiec/${slug}?src=home-ksiazka`;
-  const now = Date.now();
-  const kamp = (site?.popups || []).find((k) => k.kod && book && String(k.produkt?.id || "") === String(book.id) && k.produkt?.cena_po != null
-    && (!k.od || Date.parse(k.od) <= now) && (!k.do || Date.parse(k.do) > now));
-  const doKiedy = kamp?.do ? new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", timeZone: "Europe/Warsaw" }).format(new Date(kamp.do)) : "";
 
   return (
     <Section tone="surface">
@@ -67,9 +60,6 @@ export default function HomeBook({ d = {}, label }) {
                 <p className="technical text-[10px] leading-relaxed text-exm-muted">{format(book)}</p>
               </div>
               {book && <ShopPrice p={book} size="large" showEnd className="mt-3" />}
-              {kamp && (
-                <p className="mt-2 text-[15px] text-exm-text">Z kodem <span className="font-semibold text-exm-gold">{kamp.kod}</span>: {zl(kamp.produkt.cena_po)}{doKiedy ? ` · do ${doKiedy}` : ""} <span className="text-exm-muted">(kod wpiszesz w kasie)</span></p>
-              )}
               <div className="mt-7">
                 <BrandButton to={link} className="w-full sm:w-auto" onClick={() => track("home_ksiazka_click", { produkt: slug })}>
                   {d.przycisk || "Zobacz, co jest w książce"}

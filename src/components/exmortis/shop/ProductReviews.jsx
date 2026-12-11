@@ -37,8 +37,11 @@ export default function ProductReviews({ productId }) {
         </span>
       </div>
 
-      {/* Informacja o weryfikacji opinii (art. 6 ust. 4 pkt 7 upnpr). */}
-      <p className="text-xs text-foreground/60 -mt-6 mb-8">Opinię może dodać tylko osoba, która kupiła ten produkt w Skarbcu — przycisk pojawia się w jej zamówieniach.</p>
+      {/* Zasady opinii (art. 6 ust. 4 pkt 7 upnpr): weryfikacja i zachęta — nad listą, przy wszystkich opiniach, także wcześniejszych. */}
+      <div className="text-xs text-foreground/60 leading-relaxed -mt-6 mb-8 max-w-[70ch] space-y-1">
+        <p>Opinię może dodać tylko osoba, która kupiła ten produkt w Skarbcu (sprawdzamy to po zamówieniu); przycisk pojawia się w jej zamówieniach. Publikujemy opinie pozytywne i negatywne.</p>
+        <p>Za wystawienie opinii autor otrzymuje kod rabatowy 15 zł, niezależnie od oceny. Zachęta mogła dotyczyć każdej z opinii widocznych poniżej.</p>
+      </div>
       <div className="divide-y divide-[#3D3D3F]/60 border-y hairline">
         {shown.map((r, i) => (
           <article key={i} className="py-6 space-y-3">
@@ -64,10 +67,6 @@ export default function ProductReviews({ productId }) {
         </button>
       )}
 
-      <p className="text-xs text-foreground/55 leading-relaxed mt-10 max-w-[70ch]">
-        Opinie publikujemy wyłącznie od osób, które kupiły produkt — sprawdzamy to po zamówieniu. Publikujemy
-        opinie pozytywne i negatywne. Autor każdej opinii, niezależnie od oceny, otrzymuje kod rabatowy 15 zł.
-      </p>
     </section>
   );
 }

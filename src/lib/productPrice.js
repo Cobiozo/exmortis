@@ -24,6 +24,15 @@ export function unitPrice(p) {
 // Omnibus: najniższa cena z 30 dni przed obniżką (pole omnibus_price, jeśli kiedyś powstanie; inaczej cena regularna —
 // prawdziwa, dopóki w ostatnich 30 dniach przed promocją nie było innej obniżki).
 export const lowestPrice30 = (p) => (p?.omnibus_price != null ? Number(p.omnibus_price) : regularPrice(p));
+
+// Obniżka w rozumieniu ustawy o informowaniu o cenach (11.12.2026): cena promocyjna niższa od najniższej ceny
+// z 30 dni przed jej wprowadzeniem (historia cen z serwera). Gdy nie jest niższa, pokazujemy zwykłą bieżącą cenę:
+// bez przekreślenia, znaczka „Promocja” i terminu. Kwota w kasie bez zmian (unitPrice).
+export function isReduction(p) {
+  return isPromoActive(p) && !isPresale(p) && Number(p.price_start) < lowestPrice30(p);
+}
+// Cena w trybie promocji/przedsprzedaży (przekreślenie albo drabinka cen) — wspólne dla kart, strony produktu i znaczków.
+export const showsPromo = (p) => isPresale(p) || isReduction(p);
 // Drabinka cen (przedsprzedaż): serwer podaje następny próg { od: "RRRR-MM-DD", cena } → „Od 23 listopada: 77 zł”.
 export function nextPriceText(p) {
   const n = p?.next_price;

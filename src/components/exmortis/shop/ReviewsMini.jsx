@@ -40,8 +40,8 @@ export default function ReviewsMini({ productId, slug, max = 2, compact = false,
         ))}
       </div>
       <p className="mt-3 text-[12px] leading-relaxed text-exm-muted">
-        Opinie wyłącznie od osób, które kupiły {compact ? "usługę" : "produkt"} (sprawdzamy to po zamówieniu); publikujemy pozytywne i negatywne. Autor każdej opinii otrzymuje kod rabatowy 15 zł.
-        {slug ? <> <Link to={`/skarbiec/${slug}?src=home-opinie#opinie`} className="underline underline-offset-4 hover:text-exm-gold">Wszystkie opinie</Link></> : null}
+        Opinie zweryfikowanych kupujących. Publikujemy opinie pozytywne i negatywne. Za wystawienie opinii przyznawany jest rabat.
+        {slug ? <> <Link to={`/skarbiec/${slug}?src=home-opinie#opinie`} className="underline underline-offset-4 hover:text-exm-gold">Zasady i wszystkie opinie</Link></> : null}
       </p>
     </div>
   );

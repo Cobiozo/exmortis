@@ -1,4 +1,5 @@
-import { isPromoActive } from "@/lib/productPrice";
+import { showsPromo as isPromoActive } from "@/lib/productPrice";
+// Znaczek „Promocja” tylko przy prawdziwej obniżce albo przedsprzedaży (11.12.2026, ustawa o informowaniu o cenach).
 
 // Znaczek na okładce produktu — jedno miejsce decydujące, co pokazać (najwyżej jeden na kartę).
 // Kolejność: ręczne ustawienie z panelu → automat (najpierw promocja, potem nowość) → brak.

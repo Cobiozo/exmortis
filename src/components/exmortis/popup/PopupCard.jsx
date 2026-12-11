@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { X, Copy, Check, ArrowRight } from "lucide-react";
+import PopupPrice from "./PopupPrice";
 
 // Wygląd popupu (cztery szablony: produkt, spotkanie, rabat, ogłoszenie / Listy Powrotu).
 // Używany na stronie (SitePopup) i w podglądzie w panelu — ten sam wygląd w obu miejscach.
@@ -9,7 +10,6 @@ export const ownPath = (link) => {
   if (s.startsWith("/")) return s;
   try { const u = new URL(s); return u.origin === window.location.origin || /(^|\.)exmortis\.pl$/.test(u.hostname) ? u.pathname + u.search + u.hash : null; } catch { return null; }
 };
-const zl = (n) => `${Number(n).toFixed(2).replace(".", ",").replace(",00", "")} zł`;
 const MON = ["STY", "LUT", "MAR", "KWI", "MAJ", "CZE", "LIP", "SIE", "WRZ", "PAŹ", "LIS", "GRU"];
 const dateParts = (iso) => {
   const d = new Date(iso);
@@ -72,12 +72,7 @@ export default function PopupCard({ k, close, clicked, copy, copied = false, clo
             )}
             <span className="flex min-w-0 flex-col">
             {k.rodzaj === "rabat" && prod.obraz && prod.nazwa && <span className="truncate text-xs text-foreground/60">{prod.nazwa}</span>}
-            <p className="flex items-baseline gap-2.5">
-              <span className="relic-heading text-[1.7rem] text-[#F1EDE3]">{zl(prod.cena_po ?? prod.cena)}</span>
-              {(prod.cena_po != null ? prod.cena : prod.cena_regularna) > (prod.cena_po ?? prod.cena) && (
-                <span className="text-sm text-foreground/50 line-through">{zl(prod.cena_po != null ? prod.cena : prod.cena_regularna)}</span>
-              )}
-            </p>
+            <PopupPrice k={k} prod={prod} />
             </span>
             </div>
           )}

@@ -1,6 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import { isPromoActive, isPresale, priceOnRequest, regularPrice, lowestPrice30, nextPriceText, zl, kwota } from "@/lib/productPrice";
+import { showsPromo, isPresale, priceOnRequest, unitPrice, lowestPrice30, nextPriceText, zl, kwota } from "@/lib/productPrice";
 
 // Cena produktu w Skarbcu — jedno miejsce dla kart, wyróżnienia i strony produktu.
 // Promocja zawsze z najniższą ceną z 30 dni przed obniżką; ceny wyłącznie z danych produktu.
@@ -29,10 +29,11 @@ export default function ShopPrice({ p, size = "card", showEnd = false, className
     );
   }
 
-  if (isPromoActive(p) && p.price_start != null) {
+  // Przekreślona cena = najniższa z 30 dni przed obniżką (prawdziwy punkt odniesienia), nie wyższa cena regularna.
+  if (showsPromo(p) && p.price_start != null) {
     return (
       <span className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", className)}>
-        {!isPresale(p) && <s className="text-exm-muted">{zl(regularPrice(p))}</s>}
+        {!isPresale(p) && <s className="text-exm-muted">{zl(lowestPrice30(p))}</s>}
         <span className={value}>{zl(p.price_start)}</span>
         {showEnd && (
           <span className="technical text-[10px] text-exm-muted">
@@ -52,7 +53,7 @@ export default function ShopPrice({ p, size = "card", showEnd = false, className
     return <span className={cn("technical text-[11px] text-exm-muted", className)}>Po rozmowie</span>;
   }
 
-  const regular = regularPrice(p);
+  const regular = unitPrice(p);
   // Pakiet: pod ceną „Osobno X zł · taniej o Y zł (Z%)” — porównanie z sumą cen produktów, bez przekreślenia (26.11.2026).
   const b = p.product_type === "pakiet" ? p.bundle : null;
   if (regular > 0 && b && Number(b.save) > 0 && Number(b.separately) > 0) {
