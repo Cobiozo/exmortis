@@ -269,8 +269,8 @@ app.post("/api/media/upload", requireUser, requireStaff, async (req, res) => {
   });
 });
 
-// Link do pliku prywatnego (podpis + termin) — tworzony na żądanie zalogowanego konta.
-app.post("/api/media/sign", express.json({ limit: "16kb", inflate: false }), requireUser, (req, res) => {
+// Link do pliku prywatnego (podpis + termin) — tylko zespół (panel). Klienci dostają linki z funkcji serwera, które sprawdzają dostęp.
+app.post("/api/media/sign", express.json({ limit: "16kb", inflate: false }), requireUser, requireStaff, (req, res) => {
   if (!MEDIA_SECRET) return res.status(503).json({ error: "Magazyn plików: brak MEDIA_SECRET w konfiguracji serwera." });
   const name = mediaName(req.body?.file_uri);
   if (!name) return res.status(400).json({ error: "Nieznany plik." });
