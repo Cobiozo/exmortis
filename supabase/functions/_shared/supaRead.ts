@@ -105,6 +105,33 @@ function conditions(query) {
 // ==== Rekordy ====
 const row2rec = (r) => ({ ...(r.data || {}), id: r.id, created_date: r.created_date, updated_date: r.updated_date, created_by_id: r.created_by_id });
 
+// 11.12.2026: LegalDocVersion author attribution is separated from public archive rows.
+// Direct public PostgREST reads keep the same record structure; the private attribution
+// can be returned only by this authenticated gateway, to an administrator or the recorded creator.
+async function readRecords(base44, user, entity, rows) {
+  const records = rows.map(row2rec);
+  if (entity !== "LegalDocVersion" || !records.length) return records;
+  // Defence in depth even if a stale replica somehow still carries the author fields.
+  for (const record of records) { delete record.kto; record.created_by_id = null; }
+  const admin = user.role === "admin";
+  if (!admin && !user.id) return records;
+  const authors = new Map();
+  for (let i = 0; i < records.length; i += 100) {
+    const ids = records.slice(i, i + 100).map((r) => q(inVal(r.id))).join(",");
+    const own = admin ? "" : `&created_by_id=eq.${q(user.id)}`;
+    const found = await restGet(base44, `exm_legaldocversion_author_private?select=version_id,kto,created_by_id&version_id=in.(${ids})${own}&limit=100`);
+    for (const a of found || []) {
+      if (admin || (a.created_by_id && String(a.created_by_id) === String(user.id))) {
+        authors.set(String(a.version_id), a);
+      }
+    }
+  }
+  return records.map((r) => {
+    const a = authors.get(String(r.id));
+    return a ? { ...r, ...(a.kto == null ? {} : { kto: a.kto }), created_by_id: a.created_by_id || null } : r;
+  });
+}
+
 const collator = new Intl.Collator("pl", { numeric: true, sensitivity: "base" });
 function cmpRows(a, b, field) {
   const ka = SYSTEM.has(field) ? a[field] : (a.data || {})[field];
@@ -168,7 +195,7 @@ export async function supaRead(base44, user, payload) {
 
   if (op === "get") {
     const rows = await restGet(base44, `${table}?id=eq.${q(args.id)}${where ? `&${where}` : ""}&limit=1`);
-    return rows[0] ? row2rec(rows[0]) : null;
+    return rows[0] ? (await readRecords(base44, user, entity, [rows[0]]))[0] : null;
   }
 
   if (op === "count") {
@@ -193,13 +220,14 @@ export async function supaRead(base44, user, payload) {
       const rows = await restGet(base44, `${table}?${where}&order=${sortField}.${dir}&limit=${lim + 1}&offset=${off}`);
       const has_more = rows.length > lim;
       const items = has_more ? rows.slice(0, lim) : rows;
-      if (args.array) return items.map(row2rec);
-      return { items: items.map(row2rec), next_cursor: has_more ? String(off + lim) : null, has_more };
+      const records = await readRecords(base44, user, entity, items);
+      if (args.array) return records;
+      return { items: records, next_cursor: has_more ? String(off + lim) : null, has_more };
     }
 
     // Pole danych: pobieramy pasujące wiersze i sortujemy w pamięci (poprawnie i dla liczb).
     const rows = sortRows(await fetchRows(base44, table, where), args.sort);
-    const recs = rows.map(row2rec);
+    const recs = await readRecords(base44, user, entity, rows);
     if (noOptions) return recs;
     const off = Number(args.cursor ?? 0) || 0;
     const lim = Math.max(1, Math.min(Number(args.limit) || 50, 2000));
