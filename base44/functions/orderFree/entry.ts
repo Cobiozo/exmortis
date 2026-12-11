@@ -8,6 +8,7 @@ import { sendMail, adminTo } from "../../shared/smtp.ts";
 import { grantAccess } from "../../shared/access.ts";
 import { expandBundles } from "../../shared/bundles.ts";
 import { personalizePdf, newLicenseId } from "../../shared/pdfLicense.ts";
+import { POWROT_SALES_CLOSED_MESSAGE, isPowrotSaleClosed } from "../../shared/powrotAvailability.ts";
 
 function escapeHtml(s) {
   return String(s)
@@ -29,6 +30,7 @@ export default async function (req) {
     const phone = textField(body, "phone", { max: 40, required: false }) || "";
     const slug = String(body.slug || "").trim();
     if (!/^[a-z0-9-]+$/.test(slug)) throw new Error("Brak produktu");
+    if (isPowrotSaleClosed(slug)) return Response.json({ error: POWROT_SALES_CLOSED_MESSAGE }, { status: 409 });
 
     const phoneConsent = body.phone_consent === true && phone !== "";
     const newsletterConsent = body.newsletter_consent === true;

@@ -20,6 +20,7 @@ import { cleanInvoice, invoiceText } from "../../shared/invoice.ts";
 import { appByPayToken, isPaid, isExpired, PROGRAM_NAME, CONTRACT_CONSENT, EARLY_CONSENT } from "../../shared/powrotPay.ts";
 import { docLatest } from "../../shared/legalDocs.ts";
 import { giftLine } from "../../shared/giftCard.ts";
+import { POWROT_SALES_OPEN, POWROT_SALES_CLOSED_MESSAGE, isPowrotSaleClosed } from "../../shared/powrotAvailability.ts";
 import { ticketLines } from "../../shared/tickets.ts";
 import { createLink } from "../../shared/orderLinks.ts";
 
@@ -89,6 +90,7 @@ export default async function (req) {
     if (body.action === "powrot.info") {
       const app = await appByPayToken(base44, body.token);
       if (!app) return Response.json({ error: "Link jest nieprawidłowy. Napisz do mnie — wyślę nowy." }, { status: 404 });
+      if (!POWROT_SALES_OPEN && !isPaid(app)) return Response.json({ error: POWROT_SALES_CLOSED_MESSAGE }, { status: 409 });
       const umowa = await docLatest(base44, "umowa_powrot");
       return Response.json({
         name: firstNameOf(app.full_name),
@@ -101,6 +103,7 @@ export default async function (req) {
     }
 
     if (body.action === "powrot.pay") {
+      if (!POWROT_SALES_OPEN) return Response.json({ error: POWROT_SALES_CLOSED_MESSAGE }, { status: 409 });
       if (!(await ipAllowed(base44, clientIp(req), "kasa", 20, 3600000))) {
         return Response.json({ error: TOO_MANY }, { status: 429 });
       }
@@ -196,12 +199,14 @@ export default async function (req) {
     const idList = ids.map((id) => escStr(id)).join(",");
     const rows = !ids.length ? [] : await runSql(
       base44,
-      `SELECT id, name, price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
+      `SELECT id, name, slug, price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
               promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps,
               active, is_free, COALESCE(status, 'dostępny') AS status, product_type, to_jsonb(p)->'price_options' AS price_options
        FROM public.products p WHERE id IN (${idList})`,
       true
     );
+    // Sprawdzenie sluga z bazy (nie z danych koszyka), również dla koszyków mieszanych i zamówień 0 zł.
+    if (rows.some((r) => isPowrotSaleClosed(r.slug))) return Response.json({ error: POWROT_SALES_CLOSED_MESSAGE }, { status: 409 });
     const byId = new Map(rows.map((r) => [String(r.id), r]));
     const hasDigital = rows.some((r) => DIGITAL.includes(r.product_type) || r.product_type === "pakiet");
     if (hasDigital && body.digital_consent !== true) {

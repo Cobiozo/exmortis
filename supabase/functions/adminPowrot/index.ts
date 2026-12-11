@@ -6,6 +6,7 @@ import { emailButton } from "../_shared/emailLayout.ts";
 import { ensureSurveyColumns, newSurveyToken, SURVEY_DAYS, surveyLink, firstName, wrap, escHtml } from "../_shared/powrotSurvey.ts";
 import { ensurePayColumns, PAY_DAYS, PAY_MIN, PAY_MAX, payLink } from "../_shared/powrotPay.ts";
 import { docAttachment, regulaminAttachment, docLatest } from "../_shared/legalDocs.ts";
+import { POWROT_SALES_OPEN, POWROT_SALES_CLOSED_MESSAGE } from "../_shared/powrotAvailability.ts";
 import { randomToken, sha256hex } from "../_shared/booking.ts";
 
 // Panel „Kandydaci i uczestnicy POWRÓT” (v2, 18.11.2026): statusy z historią (tylko dopisywaną), notatki,
@@ -248,6 +249,7 @@ const handler = async function (req) {
 
     // Link do płatności: osobisty, ważny PAY_DAYS dni; nowy link unieważnia poprzedni.
     if (a === "pay") {
+      if (!POWROT_SALES_OPEN) return Response.json({ error: POWROT_SALES_CLOSED_MESSAGE }, { status: 409 });
       const id = idOf(body);
       const amount = Math.round(Number(body.amount) * 100) / 100;
       if (!Number.isFinite(amount) || amount < PAY_MIN || amount > PAY_MAX) {

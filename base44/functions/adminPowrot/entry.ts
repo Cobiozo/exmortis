@@ -6,6 +6,7 @@ import { emailButton } from "../../shared/emailLayout.ts";
 import { ensureSurveyColumns, newSurveyToken, SURVEY_DAYS, surveyLink, firstName, wrap, escHtml } from "../../shared/powrotSurvey.ts";
 import { ensurePayColumns, PAY_DAYS, PAY_MIN, PAY_MAX, payLink } from "../../shared/powrotPay.ts";
 import { docAttachment, regulaminAttachment, docLatest } from "../../shared/legalDocs.ts";
+import { POWROT_SALES_OPEN, POWROT_SALES_CLOSED_MESSAGE } from "../../shared/powrotAvailability.ts";
 
 // Panel POWRÓT: lista zgłoszeń (etap 1 + odpowiedzi ankiety) i wysyłka osobistego linku do ankiety.
 // Wyłącznie administrator — dane zawierają informacje o sytuacji życiowej i zdrowiu.
@@ -87,6 +88,7 @@ export default async function (req) {
     // Link do płatności: osobisty, ważny PAY_DAYS dni; nowy link unieważnia poprzedni.
     // Wysyłany wyłącznie przez administratora, po rozmowie kwalifikacyjnej.
     if (body.action === "pay") {
+      if (!POWROT_SALES_OPEN) return Response.json({ error: POWROT_SALES_CLOSED_MESSAGE }, { status: 409 });
       const id = textField(body, "id", { max: 64 });
       const amount = Math.round(Number(body.amount) * 100) / 100;
       if (!Number.isFinite(amount) || amount < PAY_MIN || amount > PAY_MAX) {
