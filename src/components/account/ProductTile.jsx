@@ -76,7 +76,10 @@ export default function ProductTile({ p }) {
               <button onClick={async () => setAudio((await getUrl())?.url)} disabled={busy} className="btn-relic !px-4 !py-2.5">{busy ? <Loader2 className={`${ico} animate-spin`} /> : <Play className={ico} strokeWidth={1.25} />} SŁUCHAJ</button>
             )
           ) : (
-            <Link to={`/konto/kurs/${p.access_id}`} className="btn-relic !px-4 !py-2.5"><Play className={ico} strokeWidth={1.25} /> {p.lessons_done > 0 && p.lessons_done < p.lessons_total ? "Kontynuuj" : p.type === "kurs" ? "Otwórz kurs" : "Oglądaj"}</Link>
+            <div className="flex flex-wrap gap-2">
+              <Link to={`/konto/kurs/${p.access_id}`} className="btn-relic !px-4 !py-2.5"><Play className={ico} strokeWidth={1.25} /> {(p.course_started || p.lessons_done > 0) && p.lessons_done < p.lessons_total ? "Kontynuuj" : p.type === "kurs" ? "Otwórz kurs" : "Oglądaj"}</Link>
+              {p.has_workbook && p.course_started && <Link to={`/konto/kurs/${p.access_id}?widok=zeszyt`} className="btn-ghost !px-4 !py-2.5"><BookOpen className={ico} strokeWidth={1.25} /> Mój zeszyt</Link>}
+            </div>
           )}
           {err && <p className="text-xs text-[#E8C547]">{err}</p>}
         </div>

@@ -2,15 +2,16 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Loader2 } from "lucide-react";
 import { DragDropContext } from "@hello-pangea/dnd";
 import { base44 } from "@/api/base44Client";
+import { kit } from "@/lib/kurs";
 import ModuleSection from "./ModuleSection";
 import { SkeletonList } from "@/components/admin/ui/kit";
-import { NONE, flatLessons, moduleKey, norm, sortedModules } from "./courseOrder";
+import { NONE, flatLessons, moduleKey, moveLessonByDrop, norm, sortedModules } from "./courseOrder";
 
 const inp = "w-full bg-[#0A0A0B] border hairline px-3 py-2 text-sm focus:border-[#C9A24A] focus:outline-none";
 
 // Kurs / wideo produktu: moduły tworzone raz, lekcje przypisane do modułu po ID,
 // kolejność w module (przeciąganie i przyciski góra/dół) zapisywana trwale w polu „order”.
-export default function LessonsManager({ productId, revision = 0, onChange, sharedProgram = false }) {
+export default function LessonsManager({ productId, revision = 0, onChange, sharedProgram = false, reorderRevision = "" }) {
   const pid = String(productId);
   const [modules, setModules] = useState(null);
   const [lessons, setLessons] = useState(null);
@@ -126,14 +127,20 @@ export default function LessonsManager({ productId, revision = 0, onChange, shar
   };
 
   // Zapis kolejności: pełna lista (modułami) → „order” 1…n, zapisywane tylko zmienione lekcje.
-  const applyOrder = async (ordered) => {
+  const applyOrder = async (ordered, movedId = "") => {
+    if (busy) return;
+    setBusy("order"); setMsg("");
     const payload = ordered.map((l, i) => ({ id: l.id, order: i + 1 }));
     const changed = payload.filter((p, i) => Number(ordered[i].order) !== p.order);
     setLessons(ordered.map((l, i) => ({ ...l, order: i + 1 })));
     try {
-      if (changed.length) await base44.entities.CourseLesson.bulkUpdate(changed);
+      if (reorderRevision) {
+        const items = ordered.map((l) => ({ id: l.id, module_id: l.module_id || "" }));
+        await kit("admin_lesson_order", { product_id: pid, program_revision: reorderRevision, moved_lesson_id: movedId, items });
+      } else if (changed.length) await base44.entities.CourseLesson.bulkUpdate(changed);
+      setMsg("Zapisano kolejność lekcji.");
     } catch (e) { fail(e); }
-    await refresh();
+    finally { await refresh(); setBusy(""); }
   };
 
   const move = async (moduleId, lessonId, delta) => {
@@ -147,21 +154,9 @@ export default function LessonsManager({ productId, revision = 0, onChange, shar
     await applyOrder(next);
   };
 
-  const onDragEnd = async (res) => {
-    if (!res.destination || res.source.droppableId !== res.destination.droppableId) return;
-    const from = res.source.index;
-    const to = res.destination.index;
-    if (from === to) return;
-    const moduleId = res.source.droppableId === NONE ? "" : res.source.droppableId;
-    const flat = flatLessons(modules, lessons);
-    const group = flat.filter((l) => moduleKey(l, modules) === moduleId);
-    const arr = [...group];
-    const [it] = arr.splice(from, 1);
-    arr.splice(to, 0, it);
-    const start = flat.findIndex((l) => moduleKey(l, modules) === moduleId);
-    const next = [...flat];
-    next.splice(start, group.length, ...arr);
-    await applyOrder(next);
+  const onDragEnd = async ({ source, destination }) => {
+    const move = moveLessonByDrop(modules, lessons, source, destination, !!reorderRevision);
+    if (move) await applyOrder(move.ordered, move.movedId);
   };
 
   const addLesson = async (moduleId) => {
@@ -238,7 +233,7 @@ export default function LessonsManager({ productId, revision = 0, onChange, shar
     <div className="mb-10 space-y-4">
       <p className="technical text-[10px] gold-text">MODUŁY I LEKCJE · WIDOCZNE {shown} / {lessons.length}</p>
       <p className="text-xs text-foreground/50 leading-relaxed">
-        Moduł tworzysz raz — w edycji lekcji wybierasz go z listy. Zmień kolejność lekcji przeciąganiem lub strzałkami. Uczestnicy widzą lekcje oznaczone jako widoczne w opublikowanym kursie.
+        Zmień kolejność lekcji przeciąganiem lub strzałkami. {reorderRevision && "Aby przenieść lekcję, przeciągnij ją do otwartego modułu albo wybierz moduł w edycji lekcji."}
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -279,6 +274,7 @@ export default function LessonsManager({ productId, revision = 0, onChange, shar
               onAddDomain={addDomain}
               onChange={refresh}
               preserveProgress={sharedProgram}
+              orderBusy={busy === "order"}
             />
           ))}
           {(orphan.length > 0 || mods.length === 0) && (
@@ -298,6 +294,7 @@ export default function LessonsManager({ productId, revision = 0, onChange, shar
               onAddDomain={addDomain}
               onChange={refresh}
               preserveProgress={sharedProgram}
+              orderBusy={busy === "order"}
             />
           )}
         </div>

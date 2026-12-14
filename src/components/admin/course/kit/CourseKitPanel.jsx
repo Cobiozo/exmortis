@@ -84,7 +84,7 @@ export default function CourseKitPanel({ productId }) {
         </div>
       )}
       <div className="p-4">
-        {tab === "program" && <LessonsManager productId={productId} revision={version} onChange={load} sharedProgram={!!state.program_revision} />}
+        {tab === "program" && <LessonsManager productId={productId} revision={version} onChange={load} sharedProgram={!!state.program_revision} reorderRevision={state.supports_lesson_order ? state.program_revision : ""} />}
         {tab === "import" && <KitImport productId={productId} state={state} onDone={load} />}
         {tab === "nagrania" && <KitVideos productId={productId} state={state} onDone={load} />}
         {tab === "materialy" && <KitMaterials productId={productId} state={state} onDone={load} />}

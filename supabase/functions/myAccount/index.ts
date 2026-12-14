@@ -2,6 +2,7 @@ import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr, clientIp } from "../_shared/supabase.ts";
 import { isActive } from "../_shared/access.ts";
 import { accessFilter, accessGet } from "../_shared/mirror.ts";
+import { SPEC_KEY } from "../_shared/courseKit.ts";
 import { nextStep } from "../_shared/nextStep.ts";
 import { accessFileResponse } from "../_shared/accessFile.ts";
 
@@ -41,19 +42,31 @@ const handler = async function (req) {
           has_file: !!p.has_file,
         };
       });
-      // Postęp kursów: ukończone / widoczne lekcje (bez wpływu na resztę listy przy błędzie).
+      const courseSpecKeys = [...new Set(list.filter((a) => isActive(a) && (byId.get(a.product_id)?.product_type || a.product_type) === "kurs")
+        .map((a) => SPEC_KEY(String(a.product_id))))];
+      const workbookKeys = new Set(courseSpecKeys.length ? (await runSql(base44, `SELECT key FROM public.app_settings
+        WHERE key IN (${courseSpecKeys.map(escStr).join(",")}) AND value->>\x27status\x27 = \x27opublikowany\x27
+          AND jsonb_typeof(value->\x27workbook\x27->\x27cards\x27) = \x27array\x27`, true).catch(() => [])).map((row) => row.key) : []);
+      // Postęp kursów: ukończone i rozpoczęte wśród widocznych lekcji.
       await Promise.all(products.filter((p) => ["kurs", "wideo", "zestaw"].includes(p.type) && p.active).map(async (p) => {
         try {
           const a = list.find((x) => x.id === p.access_id);
           const [lessons, prog] = await Promise.all([
             base44.asServiceRole.entities.CourseLesson.filter({ product_id: a.product_id, published: true }, "order", 300),
-            base44.asServiceRole.entities.LessonProgress.filter({ user_email: email, product_id: a.product_id, completed: true }, "-updated_date", 300),
+            base44.asServiceRole.entities.LessonProgress.filter({ user_email: email, product_id: a.product_id }, "-updated_date", 300),
           ]);
           const ids = new Set(lessons.map((l) => l.id));
           p.lessons_total = lessons.length;
           p.audio_count = lessons.filter((l) => l.media_kind === "audio").length;
           p.video_count = lessons.length - p.audio_count;
-          p.lessons_done = prog.filter((x) => ids.has(x.lesson_id)).length;
+          const visibleProgress = prog.filter((x) => ids.has(x.lesson_id));
+          p.lessons_done = new Set(visibleProgress.filter((x) => x.completed === true).map((x) => x.lesson_id)).size;
+          p.has_workbook = workbookKeys.has(SPEC_KEY(String(a.product_id)));
+          p.course_started = visibleProgress.length > 0;
+          if (p.has_workbook && !p.course_started) {
+            const started = await base44.asServiceRole.entities.PlaybackLog.filter({ user_email: email, product_id: a.product_id }, "-created_date", 1).catch(() => []);
+            p.course_started = started.some((entry) => ids.has(entry.lesson_id));
+          }
         } catch { /* bez postępu */ }
       }));
       const owned = list.map((a) => a.product_id);

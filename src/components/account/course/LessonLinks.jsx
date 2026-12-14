@@ -7,7 +7,7 @@ const kindLabel = { plik: "Pobierz", utwor: "Otwórz w Głosie", link: "Otwórz 
 
 // Materiały pod lekcją (ustawiane w panelu przy lekcji): plik do pobrania, utwór z Głosu, link.
 // PDF jest pobierany jako osobista kopia ze znakiem wodnym; inne formaty bez znaku — z komunikatem z serwera.
-export default function LessonLinks({ accessId, lesson }) {
+export default function LessonLinks({ accessId, previewProductId, lesson }) {
   const [busy, setBusy] = useState(-1);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
@@ -17,10 +17,18 @@ export default function LessonLinks({ accessId, lesson }) {
   const download = async (b) => {
     setBusy(b.index); setErr(""); setNote("");
     try {
-      const r = await base44.functions.invoke("course", { action: "file", access_id: accessId, lesson_id: lesson.id, index: b.index });
+      const r = await base44.functions.invoke(previewProductId ? "courseKit" : "course", {
+        action: "file", lesson_id: lesson.id, index: b.index,
+        ...(previewProductId ? { preview_product_id: previewProductId } : { access_id: accessId }),
+      });
       // Serwer mówi wprost, czy plik dostał znak wodny (PDF) — nie udajemy zabezpieczenia innych formatów.
       if (r.data?.note) setNote(r.data.note);
-      window.location.href = r.data.url;
+      const a = document.createElement("a");
+      a.href = r.data.url;
+      a.download = r.data.name || b.label;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
     } catch { setErr("Nie udało się pobrać pliku. Spróbuj ponownie."); }
     setBusy(-1);
   };

@@ -82,6 +82,7 @@ export function ItemView({ item, card, answers, setAnswer, lessonTitle, onOpenLe
   const val = answers[item.key]?.v;
   const set = (v) => setAnswer(item.key, { v, h: meaningHash(card, item) });
   const hintId = useId();
+  const inputId = useId();
   switch (item.type) {
     case "heading": return <h3 className="shop-heading text-xl text-[#F5EFE1] pt-2">{item.text || item.title}</h3>;
     case "info": return <div>{item.title && <p className="text-[15px] font-medium text-foreground/90 mb-1">{item.title}</p>}<Text className="text-[16px] text-foreground/75">{item.text}</Text></div>;
@@ -104,28 +105,29 @@ export function ItemView({ item, card, answers, setAnswer, lessonTitle, onOpenLe
       <div className="flex gap-3">
         <span className="shop-heading text-2xl text-[#C9A24A]/80 w-8 shrink-0" aria-hidden="true">{index}.</span>
         <div className="flex-1 min-w-0">
-          <label htmlFor={`q-${item.key}`} className="block text-[16px] text-[#F5EFE1] font-medium">{item.prompt}</label>
+          <label htmlFor={inputId} className="block text-[16px] text-[#F5EFE1] font-medium">{item.prompt}</label>
           {item.hint && <p id={hintId} className="text-[14px] text-foreground/60 mt-1 mb-2">{item.hint}</p>}
-          <AutoText id={`q-${item.key}`} value={val} onChange={set} rows={item.rows || 4} single={item.type === "shortText"} describedBy={item.hint ? hintId : undefined} />
+          <AutoText id={inputId} value={val} onChange={set} rows={item.rows || 4} single={item.type === "shortText"} describedBy={item.hint ? hintId : undefined} />
         </div>
       </div>
     );
   }
 }
 
-export default function WorkbookCard({ card, answers, setAnswer, lessonsByKey, onOpenLesson, onPrev, onNext, nextTitle, onPrint, onClear }) {
+export default function WorkbookCard({ card, answers, setAnswer, lessonsByKey, onOpenLesson, onPrev, onNext, nextTitle, onPrint, onClear, autoFocus = true }) {
   const top = useRef(null);
-  useEffect(() => { top.current?.focus({ preventScroll: true }); }, [card.key]);
+  const headingId = useId();
+  useEffect(() => { if (autoFocus) top.current?.focus({ preventScroll: true }); }, [autoFocus, card.key]);
   const [confirmClear, setConfirmClear] = useState(false);
   let n = 0;
   const inputs = card.items.filter((i) => i.key);
   const linked = (card.lessons || []).map((k) => lessonsByKey.get(k)).filter(Boolean);
   return (
-    <article aria-labelledby={`card-${card.key}`} className="min-w-0">
+    <article aria-labelledby={headingId} className="min-w-0">
       <div ref={top} tabIndex={-1} className="outline-none">
         {card.eyebrow && <p className="technical text-[10px] text-[#C9A24A]">{card.eyebrow.toUpperCase()}</p>}
         <div className="flex items-start justify-between gap-4 mt-2">
-          <h2 id={`card-${card.key}`} className="shop-heading text-3xl md:text-4xl text-[#F5EFE1] leading-tight">{card.title}</h2>
+          <h2 id={headingId} className="shop-heading text-3xl md:text-4xl text-[#F5EFE1] leading-tight">{card.title}</h2>
           {card.label && card.kind === "card" && <span className="shrink-0 h-14 w-14 rounded-full border border-[#C9A24A] flex items-center justify-center shop-heading text-2xl text-[#C9A24A]" aria-hidden="true">{card.label}</span>}
         </div>
       </div>

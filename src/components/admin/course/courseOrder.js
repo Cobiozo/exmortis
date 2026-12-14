@@ -31,3 +31,23 @@ export function flatLessons(modules, lessons) {
   out.push(...lessons.filter((l) => !moduleKey(l, modules)).sort(byOrder));
   return out;
 }
+
+export function moveLessonByDrop(modules, lessons, source, destination, allowBetween) {
+  if (!destination) return null;
+  const from = source.droppableId === NONE ? "" : source.droppableId;
+  const to = destination.droppableId === NONE ? "" : destination.droppableId;
+  if (from === to && source.index === destination.index) return null;
+  if (from !== to && !allowBetween) return null;
+  const target = modules.find((m) => m.id === to);
+  if (to && !target) return null;
+  const groups = new Map([...sortedModules(modules).map((m) => [m.id, []]), ["", []]]);
+  for (const lesson of flatLessons(modules, lessons)) groups.get(moduleKey(lesson, modules)).push(lesson);
+  const oldList = groups.get(from);
+  const newList = groups.get(to);
+  if (!oldList || !newList || !oldList[source.index]) return null;
+  const [lesson] = oldList.splice(source.index, 1);
+  newList.splice(destination.index, 0, from === to ? lesson : {
+    ...lesson, module_id: to, module: target?.title || "", module_key: target ? (target.key || `manual-module-${target.id}`) : "",
+  });
+  return { ordered: [...groups.values()].flat(), movedId: from === to ? "" : lesson.id };
+}

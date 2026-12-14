@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Lock, Trash2, Printer, Check } from "lucide-react";
 import WorkbookCard from "./WorkbookCard";
 import WorkbookPrint from "./WorkbookPrint";
 import * as store from "./workbookStore";
 
 // „Mój zeszyt” — prywatna przestrzeń pracy. Szablon przychodzi z serwera, odpowiedzi zostają w przeglądarce.
-export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpenLesson }) {
+export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpenLesson, showFull, inlineTarget, inlineKey, onOpenWorkbook }) {
   const wb = data.workbook;
   const cards = wb.cards;
   const lessonsByKey = useMemo(() => new Map(data.lessons.map((l) => [l.key, l])), [data.lessons]);
@@ -14,8 +15,8 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
   const [state, setState] = useState(() => store.load(uid, pid, wb.key, wb.version, cfg.mode));
   const latest = useRef(state);
   const [savedAt, setSavedAt] = useState(null);
-  const [printOpen, setPrintOpen] = useState(false);
-  const closePrint = useCallback(() => setPrintOpen(false), []);
+  const [printKey, setPrintKey] = useState(null);
+  const closePrint = useCallback(() => setPrintKey(null), []);
   const [wipeAsk, setWipeAsk] = useState(false);
   const [info, setInfo] = useState(false);
   const [storageRev, setStorageRev] = useState(0);
@@ -79,8 +80,20 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
 
   const progress = (c) => { const ins = c.items.filter((i) => i.key); return ins.length ? ins.filter((i) => store.answered(state.answers[i.key]?.v)).length / ins.length : null; };
 
+  const inlineCard = inlineTarget && cards.find((c) => c.key === inlineKey);
   return (
-    <div className="grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
+    <>
+      {inlineCard && createPortal(
+        <div className="p-3 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[13px] text-foreground/65">
+            <span>{cfg.mode === "local" ? "Zapis na tym urządzeniu" : "Odpowiedzi pozostają w tej karcie przeglądarki."}</span>
+            <button type="button" className="gold-text underline underline-offset-4" onClick={() => onOpenWorkbook(inlineCard.key)}>Otwórz w zeszycie</button>
+          </div>
+          <WorkbookCard key={inlineCard.key} card={inlineCard} answers={state.answers} setAnswer={setAnswer} lessonsByKey={lessonsByKey}
+            onOpenLesson={onOpenLesson} onPrint={() => setPrintKey(inlineCard.key)} onClear={clearCard} autoFocus={false} />
+        </div>, inlineTarget,
+      )}
+      {showFull && <div className="grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
       <aside className="space-y-4 lg:sticky lg:top-24 self-start">
         <div className="border hairline p-4 space-y-3">
           <p className="technical text-[10px] gold-text flex items-center gap-2"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> TWOJE ODPOWIEDZI SĄ PRYWATNE</p>
@@ -110,7 +123,7 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
             <label className="flex items-start gap-2 text-[12px] text-foreground/70"><input type="checkbox" checked={cfg.wipeOnLogout} onChange={(e) => setWipe(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#C9A24A]" />Usuwaj moje odpowiedzi z tego urządzenia przy wylogowaniu</label>
           )}
           <div className="flex flex-wrap gap-2 pt-1">
-            <button type="button" onClick={() => setPrintOpen(true)} className="btn-ghost !px-3 !py-2 text-[12px]"><Printer className="h-4 w-4" /> Drukuj / PDF</button>
+            <button type="button" onClick={() => setPrintKey(current.key)} className="btn-ghost !px-3 !py-2 text-[12px]"><Printer className="h-4 w-4" /> Drukuj / PDF</button>
             {wipeAsk ? (
               <span className="flex flex-wrap gap-2">
                 <button type="button" onClick={wipeAll} className="btn-ghost !px-3 !py-2 text-[12px] !border-[#E8C547] text-[#E8C547]">Usuń trwale</button>
@@ -153,13 +166,14 @@ export default function Workbook({ data, uid, pid, cardKey, onCardChange, onOpen
         </nav>
       </aside>
 
-      <WorkbookCard card={current} answers={state.answers} setAnswer={setAnswer} lessonsByKey={lessonsByKey} onOpenLesson={onOpenLesson}
+      <WorkbookCard key={current.key} card={current} answers={state.answers} setAnswer={setAnswer} lessonsByKey={lessonsByKey} onOpenLesson={onOpenLesson}
         onPrev={idx > 0 ? () => onCardChange(cards[idx - 1].key) : null}
         onNext={idx < cards.length - 1 ? () => onCardChange(cards[idx + 1].key) : null} nextTitle={cards[idx + 1]?.title}
-        onPrint={() => setPrintOpen(true)} onClear={clearCard} />
+        onPrint={() => setPrintKey(current.key)} onClear={clearCard} />
 
-      {printOpen && <WorkbookPrint cards={cards} current={current.key} answers={state.answers}
+      </div>}
+      {printKey && <WorkbookPrint cards={cards} current={printKey} answers={state.answers}
         course={{ title: data.course.title, version: wb.version, wbTitle: "" }} onClose={closePrint} />}
-    </div>
+    </>
   );
 }

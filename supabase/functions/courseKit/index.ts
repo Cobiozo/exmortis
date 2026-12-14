@@ -5,11 +5,11 @@ import { checkVideoAbuse } from "../_shared/videoGuard.ts";
 import { normalizeServerVideo, normalizeVideo } from "../_shared/libraryMedia.ts";
 import { libSettings } from "../_shared/libraryAccess.ts";
 import { signServerVideo } from "../_shared/videoSign.ts";
-import { publicButtons } from "../_shared/lessonButtons.ts";
+import { publicButtons, buttonFile } from "../_shared/lessonButtons.ts";
 import { courseFileResponse } from "../_shared/courseFile.ts";
 import {
   normalizePackage, planImport, applyAtomic, summarize, readSpec, updateLessonData,
-  exportPackage, lessonVideos, legacyFields, STATUSES, linkCards, readProgram, projectProgram, newCourseSpec,
+  exportPackage, lessonVideos, legacyFields, STATUSES, linkCards, readProgram, projectProgram, newCourseSpec, resolveCourseMaterial, writeLessonOrder,
 } from "../_shared/courseKit.ts";
 
 // Kursy online (10.12.2026): import pakietu JSON, nagrania zbiorczo, materiały, zeszyt uczestnika.
@@ -98,8 +98,14 @@ const handler = async function (req) {
       if (body.action === "admin_state") {
         const program = await readProgram(base44, pid);
         const { spec, modules, lessons, rows } = projectProgram(pid, program);
+        const visibleLessons = lessons.filter((l) => !l.archived && l.published === true);
+        const attachedMaterials = (spec?.materials || []).map((m: any) => {
+          const file = resolveCourseMaterial(m, visibleLessons);
+          return { key: m.key, ...(file.linked ? { lesson: file.linked.lesson.title, file_name: file.file_name } : {}) };
+        });
+        const readinessSpec = spec && { ...spec, materials: spec.materials?.map((m: any) => resolveCourseMaterial(m, visibleLessons)) };
         return Response.json({
-          product, spec, modules, program_revision: program.revision, needs_reconcile: rows.length > 0 || program.lessons.some((l) => {
+          product, spec, modules, attached_materials: attachedMaterials, supports_lesson_order: true, program_revision: program.revision, needs_reconcile: rows.length > 0 || program.lessons.some((l) => {
             const linked = lessons.find((p) => p.id === l.id);
             return linked?.module_id && linked.module_id !== l.module_id;
           }),
@@ -108,9 +114,36 @@ const handler = async function (req) {
             published: l.published !== false, archived: !!l.archived, cards: l.cards || [],
             videos: lessonVideos(l).map((v: any) => ({ key: v.key, title: v.title || "", file: v.file || "", name: v.name || "", duration_s: Number(v.duration_s) || 0, has: !!(v.uri || v.url), source: v.uri ? "plik" : v.url ? "adres" : "" })),
           })),
-          summary: spec ? summarize(spec, lessons.filter((l) => l.key && !l.archived)) : null,
-          readiness: readiness(spec, lessons, product),
+          summary: spec ? summarize(readinessSpec, lessons.filter((l) => l.key && !l.archived)) : null,
+          readiness: readiness(readinessSpec, lessons, product),
         });
+      }
+
+      if (body.action === "admin_lesson_order") {
+        const program = await readProgram(base44, pid);
+        if (body.program_revision !== program.revision) return bad("Program zmienił się. Sprawdź aktualną kolejność i spróbuj ponownie.", 409);
+        const items = body.items;
+        const live = program.lessons.filter((l) => !l.archived);
+        if (!Array.isArray(items) || items.length !== live.length || items.length > 300) return bad("Lista lekcji jest niekompletna.");
+        const existing = new Map(live.map((l) => [l.id, l]));
+        const knownModules = new Map(program.modules.map((m) => [m.id, m]));
+        const seen = new Set<string>();
+        const patch = [];
+        for (const [index, item] of items.entries()) {
+          const id = String(item?.id || "");
+          const moduleId = String(item?.module_id || "");
+          const orig = existing.get(id);
+          const mod = knownModules.get(moduleId);
+          if (!orig || seen.has(id) || (moduleId && !mod)) return bad("Lekcja lub moduł nie należy do tego kursu.");
+          seen.add(id);
+          const order = index + 1;
+          const linkChanged = id === body.moved_lesson_id && moduleId !== (orig.module_id || "");
+          if (linkChanged || order !== Number(orig.order)) patch.push({ id, patch: { order, ...(linkChanged ? {
+            module_id: moduleId, module: mod?.title || "", module_key: mod ? mod.key || `manual-module-${mod.id}` : "",
+          } : {}) } });
+        }
+        const ok = await writeLessonOrder(base44, pid, program.revision, patch);
+        return ok ? Response.json({ ok: true }) : bad("Program zmienił się. Sprawdź aktualną kolejność i spróbuj ponownie.", 409);
       }
 
       if (body.action === "admin_program_save") {
@@ -268,7 +301,7 @@ const handler = async function (req) {
       access = a;
     }
     // Szkic, kurs gotowy do odbioru i archiwum są niewidoczne dla uczestników (także z dostępem) — tylko podgląd administratora.
-    const program = body.action === "outline" || body.action === "workbook"
+    const program = ["outline", "workbook", "material"].includes(body.action)
       ? projectProgram(pid, await readProgram(base44, pid))
       : null;
     const rawSpec = program ? program.spec : await readSpec(base44, pid);
@@ -283,11 +316,16 @@ const handler = async function (req) {
       const prog = (preview ? [] : await sr.LessonProgress.filter({ user_email: email, product_id: pid }, "-updated_date", 300)) as any[];
       const byL = new Map(prog.map((p: any) => [p.lesson_id, p]));
       const last = prog[0]?.lesson_id || null;
+      const downloads = (spec.materials || []).map((m: any) => resolveCourseMaterial(m, lessons)).filter((m: any) => m.file_uri);
+      const pdfs = downloads.filter((m: any) => m.kind === "pdf");
+      const marked = pdfs.filter((m: any) => /(?:^|[-_])zeszyt(?:[-_]pdf)?$/i.test(m.key));
+      const workbookPdf = marked.length === 1 ? marked[0] : linked.workbook && pdfs.length === 1 ? pdfs[0] : null;
       return Response.json({
         preview, product_id: pid, name: access.product_name, type: access.product_type, valid_until: access.valid_until || null, last_lesson_id: last,
         spec: {
           status: spec.status, course: spec.course, modules: spec.modules || [],
-          materials: (spec.materials || []).filter((m: any) => m.file_uri).map((m: any) => ({ key: m.key, title: m.title, description: m.description || "", version: m.version || "", size: m.size || 0, file_name: m.file_name || "" })),
+          materials: downloads.map((m: any) => ({ key: m.key, title: m.title, description: m.description || "", version: m.version || "", size: m.size || 0, file_name: m.file_name || "" })),
+          workbook_pdf: workbookPdf ? { key: workbookPdf.key, lesson_id: workbookPdf.linked?.lesson.id || null } : null,
           workbook: linked.workbook ? { key: linked.workbook.key, version: linked.workbook.version, title: linked.workbook.title || "", cards: linked.workbook.cards.map((c: any) => ({ key: c.key, label: c.label, title: c.title, kind: c.kind, lessons: c.lessons || [] })) } : null,
         },
         lessons: lessons.map((l) => lessonOut(l, byL.get(l.id))),
@@ -305,18 +343,29 @@ const handler = async function (req) {
     }
 
     if (body.action === "material") {
-      const m = (spec?.materials || []).find((x: any) => x.key === String(body.key || "") && x.file_uri);
-      if (!m) return bad("Nie ma takiego materiału", 404);
+      const entry = (spec?.materials || []).find((m: any) => m.key === String(body.key || ""));
+      if (!entry) return bad("Nie ma takiego materiału", 404);
+      const m = resolveCourseMaterial(entry, program!.lessons.filter(visible));
+      if (!m.file_uri) return bad("Nie ma takiego materiału", 404);
       // PDF: osobista kopia ze znakiem wodnym (jak e-booki); inne formaty: pobranie sprawdzane na serwerze, bez znaku.
       return await courseFileResponse(base44, {
-        access, lesson: { id: `mat:${m.key}`, title: m.title || "Materiał", product_id: pid },
-        index: 0, uri: m.file_uri, name: m.file_name || m.title, expectedPdf: m.kind === "pdf",
+        access, lesson: m.linked?.lesson || { id: `mat:${m.key}`, title: m.title || "Materiał", product_id: pid },
+        index: m.linked?.index ?? 0, uri: m.file_uri, name: m.file_name || m.title, expectedPdf: m.kind === "pdf",
         ip: clientIp(req), email,
       });
     }
 
     const lesson = await sr.CourseLesson.get(String(body.lesson_id || "")).catch(() => null);
     if (!lesson || lesson.product_id !== pid || !visible(lesson)) return bad("Nie ma takiej lekcji", 404);
+
+    if (body.action === "file") {
+      const index = Number(body.index);
+      if (!Number.isInteger(index) || index < 0 || index >= 10) return bad("Nie ma takiego pliku", 404);
+      const uri = buttonFile(lesson.buttons, index);
+      if (!uri) return bad("Nie ma takiego pliku", 404);
+      const button = lesson.buttons[index];
+      return courseFileResponse(base44, { access, lesson, index, uri, name: button.file_name || button.label, ip: clientIp(req), email });
+    }
 
     if (body.action === "play") {
       const videos = lessonVideos(lesson);

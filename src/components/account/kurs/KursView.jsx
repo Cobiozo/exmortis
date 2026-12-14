@@ -59,7 +59,7 @@ function ModuleNav({ modules, lessons, current, onPick }) {
   );
 }
 
-function Materials({ items, call }) {
+function Materials({ items, call, workbook = null }) {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
@@ -74,6 +74,14 @@ function Materials({ items, call }) {
       document.body.appendChild(a); a.click(); a.remove();
     } catch (e) { setErr(errText(e, "Nie udało się otworzyć pliku.")); } finally { setBusy(""); }
   };
+  if (workbook) return (
+    <div className="mt-6 space-y-2">
+      <button type="button" disabled={!!busy} onClick={() => open(workbook, true)} className="btn-ghost !px-4 !py-2.5">
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Pobierz zeszyt PDF
+      </button>
+      {err && <p className="text-sm text-[#E8C547]" role="alert">{err}</p>}
+    </div>
+  );
   if (!items.length) return <p className="text-foreground/60">Materiały do tego kursu są w przygotowaniu.</p>;
   return (
     <div className="space-y-3 max-w-2xl">
@@ -112,6 +120,9 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
   const lesson = lessons.find((l) => l.id === current);
   const [videoKey, setVideoKey] = useState(() => (lesson?.videos.some((v) => v.key === lesson.video_key) ? lesson.video_key : lesson?.videos[0]?.key || ""));
   const [wb, setWb] = useState(null);
+  const [inlineCard, setInlineCard] = useState("");
+  const [inlineTarget, setInlineTarget] = useState(null);
+  const [workbookRequest, setWorkbookRequest] = useState(0);
   const [wbErr, setWbErr] = useState("");
   const cardKey = params.get("karta") || "";
 
@@ -122,15 +133,21 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
     setParams(p, { replace: true });
   };
 
-  // Zeszyt (szablon) wczytywany przy pierwszym otwarciu — odpowiedzi i tak zostają w przeglądarce.
+  // Jeden szablon i jeden stan odpowiedzi dla kart pod lekcją i pełnego zeszytu.
+  const needsWorkbook = tab === "zeszyt" || !!inlineCard;
   useEffect(() => {
-    if (tab !== "zeszyt" || wb || !data.spec.workbook) return;
-    call("workbook").then(setWb).catch((e) => setWbErr(errText(e, "Nie udało się wczytać zeszytu.")));
+    if (!needsWorkbook || wb || !data.spec.workbook) return;
+    let active = true;
+    setWbErr("");
+    call("workbook").then((value) => { if (active) setWb(value); })
+      .catch((e) => { if (active) setWbErr(errText(e, "Nie udało się wczytać zeszytu.")); });
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
+  }, [needsWorkbook, workbookRequest]);
 
   const pick = (id) => {
     setCurrent(id);
+    setInlineCard("");
     const l = lessons.find((x) => x.id === id);
     setVideoKey(l?.videos.some((v) => v.key === l.video_key) ? l.video_key : l?.videos[0]?.key || "");
     go({ widok: "", lekcja: id, karta: "" });
@@ -148,6 +165,11 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
   const lessonCards = (lesson?.cards || []).map((k) => cardsMeta.get(k)).filter(Boolean);
   const vIdx = lesson ? lesson.videos.findIndex((v) => v.key === videoKey) : -1;
   const materials = data.spec.materials || [];
+  const printable = idx === 0 && consented && data.spec.workbook_pdf?.lesson_id !== lesson?.id
+    ? materials.find((m) => m.key === data.spec.workbook_pdf?.key) : null;
+  const workbookWait = wbErr ? <div role="alert" className="space-y-2 p-3 text-[#E8C547]">
+    <p>{wbErr}</p><button type="button" onClick={() => setWorkbookRequest((n) => n + 1)} className="underline">Spróbuj ponownie</button>
+  </div> : <p className="p-3 text-sm text-foreground/65" role="status">Wczytuję ćwiczenia…</p>;
 
   return (
     <div className="pt-28 pb-24 px-5 md:px-10 mx-auto max-w-[1300px]">
@@ -197,17 +219,19 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
                   onNext={vIdx >= 0 && vIdx < lesson.videos.length - 1 ? () => setVideoKey(lesson.videos[vIdx + 1].key) : next ? () => pick(next.id) : null}
                   nextTitle={vIdx >= 0 && vIdx < lesson.videos.length - 1 ? (lesson.videos[vIdx + 1].title || `nagranie ${vIdx + 2}`) : next?.title} />
               ))}
+              {printable && <Materials items={materials} call={call} workbook={printable} />}
               {lessonCards.length > 0 && (
                 <div className="mt-8 border hairline p-4">
                   <p className="technical text-[10px] gold-text mb-3">ĆWICZENIA DO TEJ LEKCJI · DOBROWOLNE</p>
                   <ul className="space-y-2">
                     {lessonCards.map((c) => (
                       <li key={c.key}>
-                        <button type="button" onClick={() => openCard(c.key)} className="w-full text-left flex items-center gap-3 min-h-11 px-3 py-2 border hairline hover:border-[#C9A24A]">
+                        <button type="button" aria-expanded={inlineCard === c.key} onClick={() => setInlineCard((key) => key === c.key ? "" : c.key)} className="w-full text-left flex items-center gap-3 min-h-11 px-3 py-2 border hairline hover:border-[#C9A24A]">
                           <NotebookPen className="h-4 w-4 gold-text shrink-0" strokeWidth={1.5} aria-hidden="true" />
                           <span className="flex-1 text-[15px] text-foreground/85">{c.label && c.kind === "card" ? `Karta ${c.label} — ` : ""}{c.title}</span>
-                          <span className="text-[12px] gold-text">Otwórz</span>
+                          <span className="text-[12px] gold-text">{inlineCard === c.key ? "Zwiń" : "Otwórz"}</span>
                         </button>
+                        {inlineCard === c.key && <div ref={setInlineTarget} className="border border-t-0 hairline">{!wb && workbookWait}</div>}
                       </li>
                     ))}
                   </ul>
@@ -222,10 +246,11 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
 
       {data.spec.workbook && (
         <div id="panel-zeszyt" role="tabpanel" aria-labelledby="tab-zeszyt" hidden={tab !== "zeszyt"} className="mt-8">
-          {tab === "zeszyt" && (wbErr ? <p className="text-[#E8C547]">{wbErr}</p> : !wb ? <Loader2 className="h-6 w-6 animate-spin gold-text" /> : (
+          {wb ? (
             <Workbook key={JSON.stringify([uid, data.product_id || previewProductId || accessId, wb.workbook.key, wb.workbook.version])} data={wb} uid={uid} pid={data.product_id || previewProductId || accessId} cardKey={cardKey}
+              showFull={tab === "zeszyt"} inlineTarget={tab === "lekcje" ? inlineTarget : null} inlineKey={inlineCard} onOpenWorkbook={openCard}
               onCardChange={(k) => { go({ widok: "zeszyt", karta: k }); window.scrollTo({ top: 0 }); }} onOpenLesson={openLessonByKey} />
-          ))}
+          ) : tab === "zeszyt" && workbookWait}
         </div>
       )}
 

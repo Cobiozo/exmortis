@@ -128,8 +128,8 @@ export default function ProductsManager() {
   if (editing !== null) {
     return (
       <ProductEditor
-        product={editing === "new" || editing === "new-pakiet" ? null : editing}
-        preset={editing === "new-pakiet" ? { product_type: "pakiet" } : null}
+        product={typeof editing === "string" ? null : editing}
+        preset={editing === "new-pakiet" ? { product_type: "pakiet" } : editing === "new-kurs" ? { product_type: "kurs" } : null}
         onSaved={(data) => {
           setEditing(null);
           // Premiera „wkrótce” → „dostępny”: funkcja wysyła maile w tle i mówi, ile osób obejmuje.
@@ -196,6 +196,9 @@ export default function ProductsManager() {
           </button>
           <button onClick={() => setEditing("new-pakiet")} className="btn-ghost !px-4 !py-3" title="Kilka produktów cyfrowych w korzystniejszej cenie">
             <Package className="h-4 w-4" /> Nowy pakiet
+          </button>
+          <button type="button" onClick={() => setEditing("new-kurs")} className="btn-ghost !px-4 !py-3">
+            <Plus className="h-4 w-4" /> Nowy kurs
           </button>
           <button onClick={() => setEditing("new")} className="btn-relic !px-5 !py-3">
             <Plus className="h-4 w-4" /> Nowy produkt

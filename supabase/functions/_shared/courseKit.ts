@@ -296,6 +296,48 @@ export function resolveModules(pid: string, records: any[], legacy: any[], lesso
   return { modules, rows: [...rows.values()] };
 }
 
+// Zeszyt zadeklarowany w pakiecie może już być załącznikiem widocznej lekcji.
+export function resolveCourseMaterial(material: any, lessons: any[]) {
+  const name = titleKey(material.file || material.file_name);
+  const hits = lessons.flatMap((lesson) => (Array.isArray(lesson.buttons) ? lesson.buttons : [])
+    .slice(0, 10).flatMap((button: any, index: number) => {
+      if (button?.kind !== "plik" || !button.file_uri) return [];
+      const sameFile = material.file_uri ? button.file_uri === material.file_uri
+        : material.kind === "pdf" && name.endsWith(".pdf") && titleKey(button.file_name) === name;
+      return sameFile ? [{ lesson, index, button }] : [];
+    }));
+  const linked = hits.length && hits.every((hit) => hit.button.file_uri === hits[0].button.file_uri) ? hits[0] : null;
+  if (linked) return { ...material, file_uri: linked.button.file_uri, file_name: linked.button.file_name || material.file_name, linked };
+  return material;
+}
+
+export async function writeLessonOrder(base44: any, pid: string, revision: string, rows: { id: string; patch: any }[]) {
+  if (!rows.length) return true;
+  const statement = `
+DECLARE affected integer;
+BEGIN
+WITH snapshot AS MATERIALIZED (${programSnapshot(pid)}),
+input AS (
+  SELECT x.id, x.patch, previous->'data' AS original
+  FROM jsonb_to_recordset(${escStr(JSON.stringify(rows))}::jsonb) AS x(id text, patch jsonb)
+  CROSS JOIN snapshot, jsonb_array_elements(snapshot.lessons) AS previous
+  WHERE previous->>'id' = x.id AND md5(to_jsonb(snapshot)::text) = ${escStr(revision)}
+)
+UPDATE public.exm_courselesson AS l
+SET data = l.data || input.patch, updated_date = now()
+FROM input WHERE l.id = input.id AND l.data = input.original AND l.data->>'product_id' = ${escStr(pid)};
+GET DIAGNOSTICS affected = ROW_COUNT;
+IF affected <> ${rows.length} THEN RAISE EXCEPTION 'EXM_COURSE_REVISION'; END IF;
+END;`;
+  try {
+    await runSql(base44, `DO ${escStr(statement)}`);
+    return true;
+  } catch (error) {
+    if (String(error).includes("EXM_COURSE_REVISION")) return false;
+    throw error;
+  }
+}
+
 export function findModule(lesson: any, modules: any[]) {
   if (lesson.module_id) {
     const linked = modules.find((m) => m.id === lesson.module_id);

@@ -9,7 +9,7 @@ import { NONE } from "./courseOrder";
 // przyciskami góra/dół i „Dodaj lekcję”. Kliknięcie lekcji otwiera jej edycję.
 export default function ModuleSection({
   module, lessons, closed, onToggle, onEdit, editingId, onMove, onAdd, busy,
-  modules, domains, onAddDomain, onChange, preserveProgress, onRename, onModuleUp, onModuleDown, moduleBusy,
+  modules, domains, onAddDomain, onChange, preserveProgress, onRename, onModuleUp, onModuleDown, moduleBusy, orderBusy,
 }) {
   const droppableId = module?.id || NONE;
   const title = module ? module.title : "Bez modułu";
@@ -45,12 +45,12 @@ export default function ModuleSection({
         </div>
       )}
       {!closed && (
-        <Droppable droppableId={droppableId}>
+        <Droppable droppableId={droppableId} isDropDisabled={!!orderBusy}>
           {(drop) => (
-            <div ref={drop.innerRef} {...drop.droppableProps}>
+            <div ref={drop.innerRef} {...drop.droppableProps} className="min-h-12">
               {lessons.length === 0 && <p className="px-3 py-3 text-xs text-foreground/45 border-t hairline">Brak lekcji w tym module.</p>}
               {lessons.map((l, i) => (
-                <Draggable key={l.id} draggableId={l.id} index={i}>
+                <Draggable key={l.id} draggableId={l.id} index={i} isDragDisabled={!!orderBusy || editingId === l.id}>
                   {(p, snap) => (
                     <div ref={p.innerRef} {...p.draggableProps} className={snap.isDragging ? "bg-[#0F0F10]" : ""}>
                       {editingId === l.id ? (
@@ -63,8 +63,8 @@ export default function ModuleSection({
                           lesson={l}
                           onEdit={onEdit}
                           handleProps={p.dragHandleProps}
-                          canUp={i > 0}
-                          canDown={i < lessons.length - 1}
+                          canUp={!orderBusy && i > 0}
+                          canDown={!orderBusy && i < lessons.length - 1}
                           onUp={() => onMove(l.id, -1)}
                           onDown={() => onMove(l.id, 1)}
                         />

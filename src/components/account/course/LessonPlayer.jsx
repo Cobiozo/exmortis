@@ -164,7 +164,7 @@ export default function LessonPlayer({ accessId, lesson, onDone, onPrev, prevTit
       </div>
       <LessonNav onPrev={onPrev} prevTitle={prevTitle} onNext={onNext} nextTitle={nextTitle} />
       {lesson.description && <p className="mt-4 text-foreground/65 leading-relaxed whitespace-pre-line">{lesson.description}</p>}
-      <LessonLinks accessId={accessId} lesson={lesson} />
+      <LessonLinks accessId={accessId} previewProductId={previewProductId} lesson={lesson} />
     </div>
   );
 }

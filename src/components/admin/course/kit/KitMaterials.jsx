@@ -6,6 +6,7 @@ import { kit, errText, fmtSize } from "@/lib/kurs";
 // Materiały kursu (np. oryginalny zeszyt PDF): plik prywatny, pobieranie tylko z podpisanym linkiem po sprawdzeniu dostępu.
 export default function KitMaterials({ productId, state, onDone }) {
   const mats = state.spec?.materials || [];
+  const linked = new Map((state.attached_materials || []).filter((m) => m.lesson).map((m) => [m.key, m]));
   const [busy, setBusy] = useState("");
   const [pct, setPct] = useState(0);
   const [msg, setMsg] = useState(null);
@@ -49,9 +50,9 @@ export default function KitMaterials({ productId, state, onDone }) {
           <li key={m.key} className="px-3 py-3 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[200px]">
               <p className="text-[13px] text-foreground/85">{m.title} {m.version ? <span className="text-foreground/50">· wersja {m.version}</span> : null}</p>
-              <p className="text-[11px] text-foreground/50"><span className="font-mono">{m.key}</span> · {m.file_uri ? `${m.file_name}${m.size ? ` · ${fmtSize(m.size)}` : ""}` : <span className="text-[#E8C547]">brak pliku{m.file ? ` (oczekiwany: ${m.file})` : ""}</span>}</p>
+              <p className="text-[11px] text-foreground/50"><span className="font-mono">{m.key}</span> · {linked.has(m.key) ? `${linked.get(m.key).file_name} · plik z lekcji „${linked.get(m.key).lesson}”` : m.file_uri ? `${m.file_name}${m.size ? ` · ${fmtSize(m.size)}` : ""}` : <span className="text-[#E8C547]">brak pliku{m.file ? ` (oczekiwany: ${m.file})` : ""}</span>}</p>
             </div>
-            {busy === m.key ? <span className="text-[12px] gold-text inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> {Math.round(pct * 100)}%</span> : (
+            {linked.has(m.key) ? <span className="text-[12px] text-foreground/60">Plik zmienisz w edycji tej lekcji.</span> : busy === m.key ? <span className="text-[12px] gold-text inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> {Math.round(pct * 100)}%</span> : (
               <>
                 <label className="btn-ghost cursor-pointer !px-3 !py-2 text-[12px]"><Upload className="h-4 w-4" /> {m.file_uri ? "Zmień plik" : "Wgraj plik"}
                   <input type="file" accept={m.kind === "inne" ? undefined : "application/pdf,.pdf"} className="hidden" onChange={(e) => upload(m, e)} disabled={!!busy} />

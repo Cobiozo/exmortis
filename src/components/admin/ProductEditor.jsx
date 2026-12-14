@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import ReleaseFields from "@/components/admin/ReleaseFields";
@@ -171,6 +171,13 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
   // Nowy kurs: „Zapisz i dodaj lekcje” zapisuje produkt i zostaje w edytorze z sekcją lekcji.
   const [savedId, setSavedId] = useState(null);
   const pid = product?.id || savedId;
+  const programSection = useRef(null);
+  useEffect(() => {
+    if (!savedId || form.product_type !== "kurs") return;
+    const area = programSection.current;
+    area?.scrollIntoView({ block: "start" });
+    area?.focus({ preventScroll: true });
+  }, [savedId, form.product_type]);
   const save = async (stay = false) => {
     setError("");
     if (!form.name.trim()) {
@@ -235,7 +242,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
       </button>
 
       <h2 className="relic-heading text-3xl mb-2">
-        {form.product_type === "pakiet" ? (product ? "Edytuj pakiet" : "Nowy pakiet") : product ? "Edytuj produkt" : "Nowy produkt"}
+        {form.product_type === "kurs" ? (pid ? "Edytuj kurs" : "Nowy kurs") : form.product_type === "pakiet" ? (product ? "Edytuj pakiet" : "Nowy pakiet") : product ? "Edytuj produkt" : "Nowy produkt"}
       </h2>
       {/* Historia tego produktu (28.11.2026): zmiany zapisują się w Historii zmian. */}
       {product?.name ? <a href={`/admin/historia?q=${encodeURIComponent(product.name)}`} className="inline-block text-xs text-foreground/50 hover:gold-text underline-offset-4 hover:underline mb-10">Historia zmian tego produktu →</a> : <div className="mb-8" />}
@@ -244,8 +251,16 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
       <p className="technical text-[10px] gold-text mb-6">DRABINA POWROTU</p>
       <div className="grid md:grid-cols-2 gap-8 mb-10">
         <div>
-          <label className={labelCls}>NAZWA *</label>
-          <input value={form.name} onChange={(e) => set("name", e.target.value)} className={inputCls} />
+          <label className={labelCls} htmlFor="exm-product-name">NAZWA *</label>
+          <input id="exm-product-name" value={form.name} onChange={(e) => set("name", e.target.value)} className={inputCls} />
+          {form.product_type === "kurs" && !pid && (
+            <div className="mt-3 space-y-2">
+              <button type="button" disabled={saving || !form.name.trim()} onClick={() => save(true)} className="btn-relic !px-4 !py-2 text-[12px] disabled:opacity-50">
+                {saving ? "Zapisuję…" : "Zapisz i przejdź do programu"}
+              </button>
+              {error && <p role="alert" className="text-xs text-[#E8C547]">{error}</p>}
+            </div>
+          )}
         </div>
         <div>
           <label className={labelCls}>ADRES (SLUG) — puste = automatycznie z nazwy</label>
@@ -540,7 +555,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
       <ProductAccessFields form={form} set={set} />
       {form.product_type === "pakiet" && <BundleItemsPicker form={form} set={set} onProducts={setCatalog} />}
       {["wideo", "kurs", "zestaw"].includes(form.product_type) && (
-        pid ? (form.product_type === "kurs" ? <CourseKitPanel key={pid} productId={pid} /> : <LessonsManager key={pid} productId={pid} />) : (
+        pid ? (form.product_type === "kurs" ? <div ref={programSection} tabIndex={-1} aria-label="Program kursu" className="scroll-mt-24 outline-none"><CourseKitPanel key={pid} productId={pid} /></div> : <LessonsManager key={pid} productId={pid} />) : form.product_type !== "kurs" && (
           <div className="mb-10 space-y-3">
             <p className="technical text-[10px] gold-text">LEKCJE / WIDEO</p>
             <p className="text-sm text-foreground/50">Lekcje dodasz po pierwszym zapisie produktu. Ustaw stan „Ukryty”, jeśli kurs nie ma się jeszcze pojawić w Skarbcu.</p>
