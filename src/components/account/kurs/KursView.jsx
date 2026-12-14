@@ -61,10 +61,13 @@ function ModuleNav({ modules, lessons, current, onPick }) {
 function Materials({ items, call }) {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
   const open = async (m, download) => {
-    setBusy(m.key + download); setErr("");
+    setBusy(m.key + download); setErr(""); setNote("");
     try {
       const r = await call("material", { key: m.key });
+      // Serwer mówi wprost, czy plik dostał znak wodny (PDF) — inne formaty bez zabezpieczenia.
+      if (r.note) setNote(r.note);
       const a = document.createElement("a");
       a.href = r.url; a.rel = "noopener"; if (download) a.download = r.name || `${m.title}.pdf`; else a.target = "_blank";
       document.body.appendChild(a); a.click(); a.remove();
@@ -73,6 +76,7 @@ function Materials({ items, call }) {
   if (!items.length) return <p className="text-foreground/60">Materiały do tego kursu są w przygotowaniu.</p>;
   return (
     <div className="space-y-3 max-w-2xl">
+      {note && <p className="text-[12px] text-foreground/55">{note}</p>}
       {items.map((m) => (
         <div key={m.key} className="border hairline p-4 flex flex-wrap items-center gap-4">
           <FileText className="h-6 w-6 gold-text shrink-0" strokeWidth={1.25} aria-hidden="true" />

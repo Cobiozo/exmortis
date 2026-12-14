@@ -6,6 +6,7 @@ import { normalizeServerVideo, normalizeVideo } from "../_shared/libraryMedia.ts
 import { libSettings } from "../_shared/libraryAccess.ts";
 import { signServerVideo } from "../_shared/videoSign.ts";
 import { publicButtons } from "../_shared/lessonButtons.ts";
+import { courseFileResponse } from "../_shared/courseFile.ts";
 import {
   normalizePackage, planImport, applyAtomic, summarize, readSpec, readLessons, writeSpec, updateLessonData,
   exportPackage, lessonVideos, legacyFields, sha, STATUSES, linkCards,
@@ -264,8 +265,12 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
     if (body.action === "material") {
       const m = (spec?.materials || []).find((x: any) => x.key === String(body.key || "") && x.file_uri);
       if (!m) return bad("Nie ma takiego materiału", 404);
-      const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: m.file_uri, expires_in: 300 });
-      return Response.json({ url: signed_url, name: m.file_name || `${m.title}.pdf` });
+      // PDF: osobista kopia ze znakiem wodnym (jak e-booki); inne formaty: pobranie sprawdzane na serwerze, bez znaku.
+      return await courseFileResponse(base44, {
+        access, lesson: { id: `mat:${m.key}`, title: m.title || "Materiał", product_id: pid },
+        index: 0, uri: m.file_uri, name: m.file_name || `${m.title}.pdf`,
+        ip: clientIp(req), email,
+      });
     }
 
     const lesson = await sr.CourseLesson.get(String(body.lesson_id || "")).catch(() => null);

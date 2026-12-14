@@ -7,14 +7,17 @@ import { base44 } from "@/api/base44Client";
 export default function LessonLinks({ accessId, lesson }) {
   const [busy, setBusy] = useState(-1);
   const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
   const list = lesson.buttons || [];
   if (!list.length) return null;
   const cls = "btn-ghost !px-4 !py-2 text-[13px]";
 
   const download = async (b) => {
-    setBusy(b.index); setErr("");
+    setBusy(b.index); setErr(""); setNote("");
     try {
       const r = await base44.functions.invoke("course", { action: "file", access_id: accessId, lesson_id: lesson.id, index: b.index });
+      // Serwer mówi wprost, czy plik dostał znak wodny (PDF) — nie udajemy zabezpieczenia innych formatów.
+      if (r.data?.note) setNote(r.data.note);
       window.location.href = r.data.url;
     } catch { setErr("Nie udało się pobrać pliku. Spróbuj ponownie."); }
     setBusy(-1);
@@ -36,6 +39,7 @@ export default function LessonLinks({ accessId, lesson }) {
         })}
       </div>
       {err && <p className="mt-2 text-xs text-[#E8C547]">{err}</p>}
+      {note && <p className="mt-2 text-xs text-foreground/55">{note}</p>}
     </div>
   );
 }

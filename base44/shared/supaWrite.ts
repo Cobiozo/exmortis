@@ -4,7 +4,7 @@
 // wykonują funkcje serwerowe (np. zamówienia, rezerwacje), nie bramka.
 
 const STAFF = new Set(["SitePage", "PageVersion", "CmsSection", "MediaAsset", "SiteNav", "PageRedirect", "PublishedPage", "PodcastSettings", "PodcastEpisode", "PodcastPlaylist", "SilenceSoundtrack", "SilenceBackground", "SilenceSignal", "SilenceTrack", "SilenceSettings"]);
-const ADMIN = new Set(["Utwor", "PodcastGuest", "ObokNagranie", "ObokSeria", "ObokUczestnik", "CourseLesson", "DiscountCode"]);
+const ADMIN = new Set(["Utwor", "PodcastGuest", "ObokNagranie", "ObokSeria", "ObokUczestnik", "CourseModule", "CourseLesson", "DiscountCode"]);
 const SYSTEM = new Set(["created_date", "updated_date", "created_by_id"]);
 
 function forbidden() {

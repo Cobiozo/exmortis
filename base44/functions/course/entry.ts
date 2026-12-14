@@ -7,6 +7,7 @@ import { normalizeServerVideo, normalizeVideo } from "../../shared/libraryMedia.
 import { libSettings } from "../../shared/libraryAccess.ts";
 import { signServerVideo } from "../../shared/videoSign.ts";
 import { publicButtons, buttonFile } from "../../shared/lessonButtons.ts";
+import { courseFileResponse } from "../../shared/courseFile.ts";
 
 // Kurs klienta: spis lekcji, podpisany link do wideo (po sprawdzeniu dostępu), postęp.
 export default async function (req) {
@@ -53,8 +54,13 @@ export default async function (req) {
     if (body.action === "file") {
       const uri = buttonFile(lesson.buttons, body.index);
       if (!uri) return Response.json({ error: "Nie ma takiego pliku" }, { status: 404 });
-      const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({ file_uri: uri, expires_in: 300 });
-      return Response.json({ url: signed_url });
+      // PDF: osobista kopia ze znakiem wodnym (jak e-booki); inne formaty: pobranie bez znaku wodnego, z komunikatem.
+      const btn = (Array.isArray(lesson.buttons) ? lesson.buttons : [])[Number(body.index)] || {};
+      return await courseFileResponse(base44, {
+        access: a, lesson, index: Number(body.index), uri,
+        name: btn.file_name || btn.label || lesson.title,
+        ip: clientIp(req), email,
+      });
     }
 
     if (body.action === "play") {

@@ -15,7 +15,8 @@ export async function accessFileResponse(base44, a, ip: string, email: string) {
   if (pdfSrc) {
     const sr = base44.asServiceRole;
     const orderNo = a.order_id ? String(a.order_id).slice(0, 8).toUpperCase() : "R-" + a.id.slice(-6).toUpperCase();
-    let lic = (await sr.entities.License.filter({ access_id: a.id }))[0];
+    // Tylko kopia produktu — pliki kursu mają własne wpisy z order_id „L:…” (nie mogą podmieniać e-booka).
+    let lic = (await sr.entities.License.filter({ access_id: a.id, order_id: a.order_id ? String(a.order_id) : "" }))[0];
     const srcKey = `${pdfSrc}#${WM_VERSION}`;
     if (!lic || lic.source_uri !== srcKey || !lic.file_uri) {
       const { signed_url } = await sr.integrations.Core.CreateFileSignedUrl({ file_uri: pdfSrc, expires_in: 120 });

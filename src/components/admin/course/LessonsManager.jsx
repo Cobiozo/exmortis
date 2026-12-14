@@ -1,19 +1,93 @@
-import React, { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Plus, Loader2 } from "lucide-react";
+import { DragDropContext } from "@hello-pangea/dnd";
 import { base44 } from "@/api/base44Client";
-import LessonRow from "./LessonRow";
+import ModuleSection from "./ModuleSection";
 import { SkeletonList } from "@/components/admin/ui/kit";
+import { NONE, flatLessons, moduleKey, norm, sortedModules } from "./courseOrder";
 
-// Lekcje kursu / wideo produktu (tylko po zapisaniu produktu).
+const inp = "w-full bg-[#0A0A0B] border hairline px-3 py-2 text-sm focus:border-[#C9A24A] focus:outline-none";
+
+// Kurs / wideo produktu: moduły tworzone raz, lekcje przypisane do modułu po ID,
+// kolejność w module (przeciąganie i przyciski góra/dół) zapisywana trwale w polu „order”.
 export default function LessonsManager({ productId }) {
+  const pid = String(productId);
+  const [modules, setModules] = useState(null);
   const [lessons, setLessons] = useState(null);
-  const load = () =>
-    base44.entities.CourseLesson.filter({ product_id: String(productId) }, { sort: "order", limit: 300 })
-      .then((p) => setLessons(p.items));
-  useEffect(() => { load(); }, [productId]);
-  // Zaufane domeny wideo (te same co w bibliotece) — do sprawdzenia adresów z własnego serwera.
+  const [newTitle, setNewTitle] = useState("");
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [closed, setClosed] = useState(() => new Set());
   const [domains, setDomains] = useState(null);
   const [domErr, setDomErr] = useState("");
+
+  const fetchAll = useCallback(async () => {
+    const [ms, ls] = await Promise.all([
+      base44.entities.CourseModule.filter({ product_id: pid }, { sort: "order", limit: 100 }),
+      base44.entities.CourseLesson.filter({ product_id: pid }, { sort: "order", limit: 300 }),
+    ]);
+    return { mods: ms.items || [], ls: ls.items || [] };
+  }, [pid]);
+
+  // Migracja zgodna wstecz: dotychczasowe nazwy modułów stają się rekordami CourseModule,
+  // lekcje dostają module_id (relacja po ID), a „order” jest numerowane bez duplikatów.
+  const prepare = useCallback(async () => {
+    let { mods, ls } = await fetchAll();
+    const known = new Set(mods.map((m) => norm(m.title)));
+    const missing = [];
+    for (const l of ls) {
+      const name = String(l.module || "").trim();
+      if (l.module_id || !name) continue;
+      const k = norm(name);
+      if (known.has(k)) continue;
+      known.add(k);
+      missing.push({ product_id: pid, title: name, order: mods.length + missing.length + 1 });
+    }
+    if (missing.length) {
+      const created = await base44.entities.CourseModule.bulkCreate(missing);
+      mods = [...mods, ...(Array.isArray(created) ? created : created?.items || [])];
+    }
+    const byName = new Map(mods.map((m) => [norm(m.title), m]));
+    const fix = [];
+    for (const l of ls) {
+      const name = String(l.module || "").trim();
+      if (l.module_id || !name) continue;
+      const m = byName.get(norm(name));
+      if (m) fix.push({ id: l.id, module_id: m.id, module: m.title });
+    }
+    if (fix.length) {
+      await base44.entities.CourseLesson.bulkUpdate(fix);
+      const byId = new Map(fix.map((x) => [x.id, x]));
+      ls = ls.map((l) => (byId.has(l.id) ? { ...l, ...byId.get(l.id) } : l));
+    }
+    const flat = flatLessons(mods, ls);
+    const changed = flat
+      .map((l, i) => ({ id: l.id, order: i + 1 }))
+      .filter((x, i) => Number(flat[i].order) !== x.order);
+    if (changed.length) {
+      await base44.entities.CourseLesson.bulkUpdate(changed);
+      const byId = new Map(changed.map((x) => [x.id, x.order]));
+      ls = ls.map((l) => (byId.has(l.id) ? { ...l, order: byId.get(l.id) } : l));
+    }
+    return { mods, ls };
+  }, [fetchAll, pid]);
+
+  useEffect(() => {
+    let alive = true;
+    setModules(null); setLessons(null); setMsg("");
+    prepare()
+      .then(({ mods, ls }) => { if (alive) { setModules(mods); setLessons(ls); } })
+      .catch(() => { if (alive) { setModules([]); setLessons([]); setMsg("Nie udało się wczytać modułów kursu."); } });
+    return () => { alive = false; };
+  }, [prepare]);
+
+  const refresh = async () => {
+    const { mods, ls } = await fetchAll();
+    setModules(mods); setLessons(ls);
+  };
+
+  // Zaufane domeny wideo (te same co w bibliotece) — do sprawdzenia adresów z własnego serwera.
   useEffect(() => {
     base44.functions.invoke("libraryAdmin", { action: "settings" })
       .then((r) => setDomains(r.data?.settings?.video_domains || [])).catch(() => setDomains(null));
@@ -26,27 +100,143 @@ export default function LessonsManager({ productId }) {
     } catch (e) { setDomErr(e?.response?.data?.error || "Nie udało się dodać domeny."); }
   };
 
-  const add = async () => {
-    await base44.entities.CourseLesson.create({
-      product_id: String(productId), title: "Nowa lekcja", order: (lessons?.length || 0) + 1, published: false,
-    });
-    load();
+  // Zapis kolejności: pełna lista (modułami) → „order” 1…n, zapisywane tylko zmienione lekcje.
+  const applyOrder = async (ordered) => {
+    const payload = ordered.map((l, i) => ({ id: l.id, order: i + 1 }));
+    const changed = payload.filter((p, i) => Number(ordered[i].order) !== p.order);
+    setLessons(ordered.map((l, i) => ({ ...l, order: i + 1 })));
+    if (changed.length) await base44.entities.CourseLesson.bulkUpdate(changed);
+    await refresh();
   };
+
+  const move = async (moduleId, lessonId, delta) => {
+    const flat = flatLessons(modules, lessons);
+    const idx = flat.map((l, i) => ({ l, i })).filter((x) => moduleKey(x.l, modules) === moduleId).map((x) => x.i);
+    const pos = idx.findIndex((i) => flat[i].id === lessonId);
+    const target = pos + delta;
+    if (pos < 0 || target < 0 || target >= idx.length) return;
+    const next = [...flat];
+    [next[idx[pos]], next[idx[target]]] = [next[idx[target]], next[idx[pos]]];
+    await applyOrder(next);
+  };
+
+  const onDragEnd = async (res) => {
+    if (!res.destination || res.source.droppableId !== res.destination.droppableId) return;
+    const from = res.source.index;
+    const to = res.destination.index;
+    if (from === to) return;
+    const moduleId = res.source.droppableId === NONE ? "" : res.source.droppableId;
+    const flat = flatLessons(modules, lessons);
+    const group = flat.filter((l) => moduleKey(l, modules) === moduleId);
+    const arr = [...group];
+    const [it] = arr.splice(from, 1);
+    arr.splice(to, 0, it);
+    const start = flat.findIndex((l) => moduleKey(l, modules) === moduleId);
+    const next = [...flat];
+    next.splice(start, group.length, ...arr);
+    await applyOrder(next);
+  };
+
+  const addLesson = async (moduleId) => {
+    setBusy(moduleId || NONE);
+    try {
+      const m = modules.find((x) => x.id === moduleId);
+      const maxOrder = lessons.reduce((s, l) => Math.max(s, Number(l.order) || 0), 0);
+      const created = await base44.entities.CourseLesson.create({
+        product_id: pid, title: "Nowa lekcja", module_id: m ? m.id : "", module: m ? m.title : "",
+        order: maxOrder + 1, published: false,
+      });
+      await refresh();
+      if (created?.id) setEditingId(created.id);
+    } finally { setBusy(""); }
+  };
+
+  const addModule = async () => {
+    const title = newTitle.trim();
+    if (!title) return;
+    if (modules.some((m) => norm(m.title) === norm(title))) { setMsg("Moduł o tej nazwie już jest na liście."); return; }
+    setBusy("mod"); setMsg("");
+    try {
+      await base44.entities.CourseModule.create({ product_id: pid, title, order: modules.length + 1 });
+      setNewTitle("");
+      await refresh();
+    } finally { setBusy(""); }
+  };
+
+  const toggle = (id) => setClosed((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  if (!modules || !lessons) return <div className="mb-10"><SkeletonList rows={3} /></div>;
+
+  const mods = sortedModules(modules);
+  const flat = flatLessons(modules, lessons); // jedna kolejność dla panelu i dla spisu klienta
+  const orphan = flat.filter((l) => !moduleKey(l, modules));
+  const shown = lessons.filter((l) => l.published).length;
 
   return (
     <div className="mb-10 space-y-4">
-      <p className="technical text-[10px] gold-text">LEKCJE / WIDEO{lessons ? ` · WIDOCZNE ${lessons.filter((l) => l.published).length} / ${lessons.length}` : ""}</p>
+      <p className="technical text-[10px] gold-text">MODUŁY I LEKCJE · WIDOCZNE {shown} / {lessons.length}</p>
       <p className="text-xs text-foreground/50 leading-relaxed">
-        Kupujący dostaje dostęp od razu po płatności (Moje konto → Moje produkty → Otwórz kurs). Widzi tylko lekcje oznaczone „Widoczna dla klientów”.
-        Wideo: wklej adres filmu z własnego serwera (https, .mp4 lub .webm) i kliknij „Sprawdź odtwarzanie”. Filmy do 500 MB można też wgrać. Kolejność = pole z numerem; „Moduł” grupuje lekcje w spisie.
-        Podgląd jak klient: nadaj sobie dostęp w „Osoby i klienci” → karta osoby.
+        Moduł tworzysz raz — w edycji lekcji wybierasz go z listy. Kolejność lekcji w module ustawiasz przeciąganiem
+        albo przyciskami góra/dół; klient widzi dokładnie tę kolejność, a postęp uczestników zostaje.
+        Kupujący dostaje dostęp od razu po płatności (Moje konto → Moje produkty → Otwórz kurs) i widzi tylko lekcje
+        oznaczone „Widoczna dla klientów”. Pliki PDF pod lekcjami są pobierane jako osobista kopia ze znakiem wodnym.
       </p>
-      {!lessons ? <SkeletonList rows={3} /> : lessons.length === 0 && (
-        <p className="text-sm text-foreground/50">Brak lekcji. Dodaj pierwszą i wgraj do niej wideo.</p>
-      )}
+
+      <div className="flex flex-wrap gap-2">
+        <input className={`${inp} flex-1 min-w-[220px]`} value={newTitle} onChange={(e) => setNewTitle(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") addModule(); }} placeholder="Nazwa nowego modułu, np. Fundament" aria-label="Nazwa nowego modułu" />
+        <button type="button" onClick={addModule} disabled={busy === "mod" || !newTitle.trim()} className="btn-ghost !px-4 !py-2 text-[10px]">
+          {busy === "mod" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} DODAJ MODUŁ
+        </button>
+      </div>
+      {msg && <p className="text-xs gold-text">{msg}</p>}
       {domErr && <p className="text-xs text-[#E8C547]">{domErr}</p>}
-      {lessons?.map((l) => <LessonRow key={l.id} lesson={l} onChange={load} domains={domains} onAddDomain={addDomain} />)}
-      <button type="button" onClick={add} className="btn-ghost !px-4 !py-2 text-[10px]"><Plus className="h-4 w-4" /> Dodaj lekcję</button>
+
+      {mods.length === 0 && orphan.length === 0 && (
+        <p className="text-sm text-foreground/50">Brak modułów. Dodaj pierwszy moduł, a potem lekcję w nim.</p>
+      )}
+
+      <DragDropContext onDragEnd={onDragEnd}>
+        <div className="space-y-3">
+          {mods.map((m) => (
+            <ModuleSection
+              key={m.id}
+              module={m}
+              moduleId={m.id}
+              lessons={flat.filter((l) => moduleKey(l, modules) === m.id)}
+              closed={closed.has(m.id)}
+              onToggle={() => toggle(m.id)}
+              onEdit={setEditingId}
+              editingId={editingId}
+              onMove={(lessonId, d) => move(m.id, lessonId, d)}
+              onAdd={() => addLesson(m.id)}
+              busy={busy === m.id}
+              modules={modules}
+              domains={domains}
+              onAddDomain={addDomain}
+              onChange={refresh}
+            />
+          ))}
+          {(orphan.length > 0 || mods.length === 0) && (
+            <ModuleSection
+              module={null}
+              moduleId=""
+              lessons={orphan}
+              closed={closed.has(NONE)}
+              onToggle={() => toggle(NONE)}
+              onEdit={setEditingId}
+              editingId={editingId}
+              onMove={(lessonId, d) => move("", lessonId, d)}
+              onAdd={() => addLesson("")}
+              busy={busy === NONE}
+              modules={modules}
+              domains={domains}
+              onAddDomain={addDomain}
+              onChange={refresh}
+            />
+          )}
+        </div>
+      </DragDropContext>
     </div>
   );
 }

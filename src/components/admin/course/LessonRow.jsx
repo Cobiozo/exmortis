@@ -21,7 +21,7 @@ export function videoSource(url) {
   return { ok: false, label: "Obsługiwane: plik .mp4/.webm z Twojego serwera, YouTube, Vimeo, Bunny Stream." };
 }
 
-export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
+export default function LessonRow({ lesson, onChange, domains, onAddDomain, modules = [] }) {
   const [f, setF] = useState(lesson);
   const [busy, setBusy] = useState("");
   const [confirmDel, setConfirmDel] = useState(false);
@@ -44,7 +44,8 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
     if (src && !src.ok && !extra.video_uri) { setMsg(src.label); return; }
     setBusy("save");
     await base44.entities.CourseLesson.update(lesson.id, {
-      module: f.module || "", title: f.title, order: Number(f.order) || 0, description: f.description || "",
+      module: (modules.find((m) => m.id === f.module_id) || {}).title || "", module_id: f.module_id || "",
+      title: f.title, order: Number(f.order) || 0, description: f.description || "",
       duration_min: f.duration_min ? Number(f.duration_min) : null, published: !!f.published,
       media_kind: audio ? "audio" : "wideo",
       video_url: audio ? "" : String(f.video_url || "").trim(),
@@ -71,9 +72,13 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain }) {
 
   return (
     <div className="border hairline p-4 space-y-3">
-      <div className="grid md:grid-cols-[70px_1fr_1fr_90px] gap-3">
-        <input className={inp} type="number" value={f.order ?? 0} onChange={(e) => set("order", e.target.value)} title="Kolejność" />
-        <input className={inp} value={f.module || ""} onChange={(e) => set("module", e.target.value)} placeholder="Moduł (opcjonalnie)" />
+      <div className="grid md:grid-cols-[44px_1fr_1fr_90px] gap-3">
+        {/* Kolejność ustawia się w liście modułu (przeciąganie, przyciski góra/dół) — tu tylko podgląd. */}
+        <span className="technical text-[10px] self-center text-foreground/45" title="Pozycja w kursie">#{Number(f.order) || 0}</span>
+        <select className={inp} value={f.module_id || ""} onChange={(e) => set("module_id", e.target.value)} aria-label="Moduł lekcji">
+          <option value="">— bez modułu —</option>
+          {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+        </select>
         <input className={inp} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Tytuł lekcji" />
         <input className={inp} type="number" value={f.duration_min || ""} onChange={(e) => set("duration_min", e.target.value)} placeholder="min" />
       </div>

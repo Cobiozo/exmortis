@@ -1,0 +1,43 @@
+{
+  "name": "CourseModule",
+  "type": "object",
+  "properties": {
+    "product_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number",
+      "default": 0,
+      "description": "Kolejno\u015b\u0107 modu\u0142u w kursie (1 = pierwszy)"
+    }
+  },
+  "required": [
+    "product_id",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -5,15 +5,21 @@
     "product_id": {
       "type": "string"
     },
+    "module_id": {
+      "type": "string",
+      "description": "Identyfikator modu\u0142u (CourseModule) \u2014 trwa\u0142a relacja po ID"
+    },
     "module": {
-      "type": "string"
+      "type": "string",
+      "description": "Nazwa modu\u0142u (kopia na potrzeby spisu lekcji; \u017ar\u00f3d\u0142em jest CourseModule)"
     },
     "title": {
       "type": "string"
     },
     "order": {
       "type": "number",
-      "default": 0
+      "default": 0,
+      "description": "Pozycja lekcji w ca\u0142ym kursie (1 = pierwsza), liczona modu\u0142ami w ich kolejno\u015bci"
     },
     "description": {
       "type": "string"

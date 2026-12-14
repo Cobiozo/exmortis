@@ -11,7 +11,7 @@ export const REPLICATE = [
   "PublishedPage", "SiteNav", "PageRedirect", "LegalDocVersion", "PodcastSettings",
   "PodcastEpisode", "PodcastPlaylist", "Utwor", "SilenceSettings",
   "Product", "DiscountCode", "PodcastGuest", "ObokSeria", "ObokNagranie",
-  "Access", "Consent", "License", "Withdrawal", "CourseLesson", "PodcastApplication",
+  "Access", "Consent", "License", "Withdrawal", "CourseModule", "CourseLesson", "PodcastApplication",
   "PowrotApplication", "ContactMessage", "Announcement", "AnnouncementSeen", "AnnouncementLog",
   "PageVersion", "CmsSection", "ContentLog", "MediaAsset", "PublicSnapshot",
   "NotificationState", "ObokUczestnik", "ObokOdsluch", "PlaybackLog", "LessonProgress",
