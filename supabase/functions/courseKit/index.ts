@@ -54,7 +54,7 @@ const lessonOut = (l: any, prog?: any) => {
     has_video: videos.some((v: any) => v.uri || v.url), duration_min: l.duration_min || null,
     kind: l.media_kind === "audio" ? "audio" : "wideo", cover: l.media_kind === "audio" ? (l.cover || "") : "",
     buttons: publicButtons(l.buttons),
-    position_s: prog?.position_s || 0, completed: !!prog?.completed, video_key: prog?.video_key || "",
+    position_s: prog?.position_s || 0, completed: !!prog?.completed, video_key: videos.find((v: any) => prog?.video_key && (v.key === prog.video_key || v.legacy_key === prog.video_key))?.key || "",
   };
 };
 
@@ -141,13 +141,14 @@ const handler = async function (req) {
         }
         const baseline = spec || (existing.some((l) => l.published === true && !l.archived) ? { status: "opublikowany" } : null);
         const plan = planImport(n.pkg, baseline, existing, pid, program.modules);
+        if (plan.ambiguousLessons.length) return Response.json({ ok: false, errors: [{ path: "lessons", msg: `Nie można jednoznacznie powiązać lekcji: ${plan.ambiguousLessons.join(", ")}. Nadaj powtarzającym się lekcjom różne tytuły.` }], warnings: n.warnings });
         if (plan.invalidModules.length) return Response.json({ ok: false, errors: [{ path: "lessons", msg: `Nie można przypisać modułów: ${plan.invalidModules.join(", ")}. Sprawdź klucze w pliku i powtarzające się nazwy w edytorze.` }], warnings: n.warnings });
         const after = [...existing.filter((l) => !l.archived && !plan.rows.some((r) => r.id === l.id)), ...plan.rows.map((r) => r.data)]
           .filter((l) => !l.archived && !(body.archive_missing && plan.diff.archive.includes(l.key)));
         const summary = summarize({ ...plan.nextSpec, modules: plan.modules }, after);
         if (body.action === "admin_import_preview") {
           return Response.json({ ok: true, warnings: n.warnings, base_hash: program.revision, diff: plan.diff, missing_videos: plan.missingVideos,
-            summary, legacy_lessons: existing.filter((l) => !l.key).length, workbook: !!n.pkg.workbook, lessons_in_package: !!n.pkg.lessons });
+            summary, legacy_lessons: existing.filter((l) => !l.archived && (!l.key || l.key.startsWith("manual-lesson-"))).length - plan.diff.linkedLegacy.length, workbook: !!n.pkg.workbook, lessons_in_package: !!n.pkg.lessons });
         }
         if (body.base_hash !== program.revision) return bad("Program zmienił się od podglądu. Sprawdź pakiet ponownie.", 409);
         plan.nextSpec.hash = crypto.randomUUID();

@@ -131,7 +131,11 @@ export default function KitImport({ productId, state, onDone }) {
             <p className="text-[13px] text-[#E8C547] flex items-start gap-2" role="alert"><AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" /> Ten kurs jest opublikowany. Zmiany w zeszycie pojawią się od razu po imporcie.</p>
           ) : null}
           <List title="Karty zeszytu do usunięcia" items={prev.diff.cardsRemoved} warn />
+          <List title="Istniejące lekcje powiązane z pakietem" items={prev.diff.linkedLegacy} />
           <List title="Zmienione lekcje" items={prev.diff.changed} />
+          {state.program_revision && prev.diff.published && prev.diff.added.length > 0 && (
+            <p className="text-[13px] text-foreground/65">Nowe lekcje pozostaną szkicami do czasu oznaczenia ich jako widoczne.</p>
+          )}
           <List title="Lekcje spoza pakietu" items={prev.diff.archive} warn />
           {prev.diff.archive.length > 0 && (
             <label className="flex items-start gap-2 text-[13px] text-foreground/75">

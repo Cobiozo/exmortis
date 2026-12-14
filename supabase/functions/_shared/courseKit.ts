@@ -352,13 +352,38 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string, st
   const byKey = new Map(existing.map((l) => [lessonKey(l), l]));
   const status = spec?.status && STATUSES.includes(spec.status) ? spec.status : "szkic";
   const published = status === "opublikowany";
-  const { modules, rows: moduleRows } = resolveModules(pid, storedModules, spec?.modules || [], existing, pkg.modules || []);
+  const incoming = pkg.lessons || [];
+  const matched = new Map<string, any>();
+  const linkedLegacy = new Set<string>();
+  const ambiguousLessons: string[] = [];
+  const exactIds = new Set(incoming.map((l: any) => byKey.get(l.key)?.id).filter(Boolean));
+  for (const lesson of incoming) {
+    const exact = byKey.get(lesson.key);
+    if (exact) {
+      matched.set(lesson.key, exact);
+      continue;
+    }
+    const name = titleKey(lesson.title);
+    const candidates = existing.filter((l) => !l.archived && !exactIds.has(l.id) &&
+      (!l.key || l.key.startsWith("manual-lesson-")) && titleKey(l.title) === name);
+    if (!candidates.length) continue;
+    if (candidates.length !== 1 || incoming.filter((l: any) => titleKey(l.title) === name).length !== 1) {
+      ambiguousLessons.push(lesson.title);
+      continue;
+    }
+    matched.set(lesson.key, candidates[0]);
+    linkedLegacy.add(candidates[0].id);
+  }
+  const hasStoredModule = (l: any) => storedModules.some((m) => m.id === l.module_id);
+  const modulesFromExisting = existing.filter((l) => !linkedLegacy.has(l.id) || hasStoredModule(l));
+  const { modules, rows: moduleRows } = resolveModules(pid, storedModules, spec?.modules || [], modulesFromExisting, pkg.modules || []);
   const modByKey = new Map(modules.map((m: any) => [m.key, m]));
   const invalidModules = [...new Set((pkg.lessons || []).filter((l: any) => !modByKey.has(l.module)).map((l: any) => l.module))];
   const rows: any[] = [];
   const diff = { added: [] as string[], changed: [] as string[], unchanged: 0, archive: [] as string[],
     // Co import usunie lub odepnie — podgląd pokazuje to wprost (szczególnie ważne w opublikowanym kursie).
-    published, firstImport: !spec, cardsRemoved: [] as string[] };
+    published, firstImport: !spec, cardsRemoved: [] as string[],
+    linkedLegacy: [...matched.values()].filter((l) => linkedLegacy.has(l.id)).map((l) => l.title) };
   const missingVideos: string[] = [];
   const endOrder = existing.reduce((max, l) => Math.max(max, Number(l.order) || 0), 0);
   if (pkg.lessons) {
@@ -367,15 +392,22 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string, st
     pkg.lessons.forEach((l: any) => perModule.set(l.module, [...(perModule.get(l.module) || []), l]));
     for (const list of perModule.values()) list.sort((a, b) => a.order - b.order).forEach((l, i) => { l._pos = i + 1; });
     for (const l of pkg.lessons) {
-      const old = byKey.get(l.key);
-      const mod = old ? findModule(old, modules) : modByKey.get(l.module);
+      const old = matched.get(l.key);
+      const adopting = old && linkedLegacy.has(old.id);
+      const keepModule = old && (!adopting || hasStoredModule(old));
+      const mod = keepModule ? findModule(old, modules) : modByKey.get(l.module);
       const oldVideos = old ? lessonVideos(old) : [];
+      const usedVideos = new Set<string>();
       const videos = l.videos.map((v: any) => {
-        const prev: any = oldVideos.find((o: any) => o.key === v.key) || {};
+        const keyed = oldVideos.find((o: any) => o.key === v.key);
+        const previous = keyed || (adopting && oldVideos.length === 1 && l.videos.length === 1 ? oldVideos[0] : null);
+        const prev = previous || {};
+        if (previous) usedVideos.add(previous.key);
         // Przydzielone pliki i adresy można wymienić w edytorze nagrań.
         let out: any;
         if (prev.uri || prev.url) {
-          out = { ...prev, title: v.title || prev.title };
+          out = { ...prev, key: v.key, title: v.title || prev.title, file: v.file || prev.file || "",
+            ...(prev.key !== v.key ? { legacy_key: prev.key } : {}) };
         } else if (v.url) {
           out = { key: v.key, title: v.title, file: v.file || "", uri: "", url: v.url, name: decodeURIComponent(v.url.split("?")[0].split("/").pop() || ""),
             duration_s: prev.url === v.url ? Number(prev.duration_s) || 0 : 0 };
@@ -386,18 +418,18 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string, st
         return out;
       });
       for (const o of oldVideos as any[]) {
-        if (!l.videos.some((v: any) => v.key === o.key)) videos.push(o);
+        if (!usedVideos.has(o.key)) videos.push(o);
       }
       const data = {
         ...(old || {}),
         product_id: pid, key: l.key, title: l.title, description: l.description, slides: l.slides,
         module_id: mod?.id || "", module: mod?.title || "", module_key: mod?.key || "",
-        order: old?.order ?? (endOrder + globalOrder(Number(mod?.order) || 0, l._pos)), cards: l.cards, videos,
-        media_kind: old?.media_kind || "wideo", published: old?.published ?? true, archived: !!old?.archived,
+        order: (keepModule ? old.order : null) ?? (endOrder + globalOrder(Number(mod?.order) || 0, l._pos)), cards: l.cards, videos,
+        media_kind: old?.media_kind || "wideo", published: old?.published ?? !published, archived: !!old?.archived,
         ...legacyFields(videos),
       };
       delete (data as any).id;
-      const sig = (x: any) => JSON.stringify([x.title, x.description, x.slides, x.module, x.module_key, x.order, x.cards, (x.videos || []).map((v: any) => [v.key, v.title, v.file, v.uri, v.url])]);
+      const sig = (x: any) => JSON.stringify([x.key, x.title, x.description, x.slides, x.module, x.module_key, x.order, x.cards, (x.videos || []).map((v: any) => [v.key, v.title, v.file, v.uri, v.url])]);
       if (!old) diff.added.push(l.key);
       else if (sig(old) !== sig(data)) diff.changed.push(l.key);
       else diff.unchanged++;
@@ -434,7 +466,7 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string, st
     imported_at: new Date().toISOString(),
     hash: "",
   };
-  return { rows, modules, moduleRows, diff, missingVideos, nextSpec, invalidModules };
+  return { rows, modules, moduleRows, diff, missingVideos, nextSpec, invalidModules, ambiguousLessons };
 }
 
 // Podsumowanie do podglądu (liczby z danych, bez zgadywania).
