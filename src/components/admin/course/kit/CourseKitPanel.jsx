@@ -37,7 +37,11 @@ export default function CourseKitPanel({ productId }) {
     setSavingProgram(true);
     setProgramError("");
     try {
-      await kit("admin_program_save", { product_id: productId, program_revision: state.program_revision });
+      // Ręczny zapis lekcji może zakończyć się tuż przed odświeżeniem panelu.
+      const current = await kit("admin_state", { product_id: productId });
+      if (!current.spec || current.needs_reconcile) {
+        await kit("admin_program_save", { product_id: productId, program_revision: current.program_revision });
+      }
       await load();
     } catch (e) {
       setProgramError(errText(e, "Nie udało się zapisać programu."));

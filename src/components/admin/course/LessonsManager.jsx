@@ -94,7 +94,7 @@ export default function LessonsManager({ productId, revision = 0, onChange, shar
       const { mods, ls } = await fetchAll();
       if (sharedProgram) {
         setModules(mods); setLessons(ls);
-        void onChange?.();
+        await onChange?.();
         return;
       }
       const flat = flatLessons(mods, ls);
