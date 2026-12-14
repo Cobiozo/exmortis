@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Loader2, Check, Maximize, Minimize, ArrowRight } from "lucide-react";
+import { Loader2, Check, Maximize, Minimize } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import Watermark from "./Watermark";
 import LessonLinks from "./LessonLinks";
+import LessonNav from "./LessonNav";
 import { watermarkOk } from "./watermarkGuard";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 
@@ -15,7 +16,7 @@ const savedRate = () => { try { const r = Number(localStorage.getItem("exm_kurs_
 
 // Odtwarzacz lekcji: link 60 min (odświeżany), znak wodny z kontrolą integralności, jedno odtwarzanie naraz.
 // api: "course" (dawne kursy) albo "courseKit" (kursy z pakietu: kilka nagrań w lekcji, podgląd administratora).
-export default function LessonPlayer({ accessId, lesson, onDone, onNext, nextTitle, api = "course", videoKey = "", previewProductId = "", resumeFrom, autoComplete = true, paused = false }) {
+export default function LessonPlayer({ accessId, lesson, onDone, onPrev, prevTitle, onNext, nextTitle, api = "course", videoKey = "", previewProductId = "", resumeFrom, autoComplete = true, paused = false }) {
   const { user } = useAuth();
   const pod = usePodcastPlayer();
   const [rate, setRate] = useState(savedRate);
@@ -161,11 +162,7 @@ export default function LessonPlayer({ accessId, lesson, onDone, onNext, nextTit
           <button onClick={() => { setDone(true); onDone(lesson.id); send({ completed: true }); }} className="btn-ghost !px-4 !py-2 text-[10px] shrink-0">Oznacz jako ukończoną</button>
         )}
       </div>
-      {onNext && (
-        <button onClick={onNext} className={`mt-5 ${done ? "btn-relic" : "btn-ghost"} !px-5 !py-3 text-[10px] max-w-full`}>
-          <span className="truncate">Dalej: {String(nextTitle || "")}</span> <ArrowRight className="h-4 w-4 shrink-0" />
-        </button>
-      )}
+      <LessonNav onPrev={onPrev} prevTitle={prevTitle} onNext={onNext} nextTitle={nextTitle} />
       {lesson.description && <p className="mt-4 text-foreground/65 leading-relaxed whitespace-pre-line">{lesson.description}</p>}
       <LessonLinks accessId={accessId} lesson={lesson} />
     </div>

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Loader2, BookOpen, Download, Headphones, Film } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import LessonList from "@/components/account/course/LessonList";
+import MobileToc from "@/components/account/course/MobileToc";
 import LessonPlayer from "@/components/account/course/LessonPlayer";
 import AudioLessonPlayer from "@/components/account/course/AudioLessonPlayer";
 import LicenseConsent from "@/components/account/course/LicenseConsent";
@@ -132,10 +133,11 @@ function CoursePlayerSession({ user, accessId, productId }) {
   };
   const nextIdx = shown.findIndex((l) => l.id === current);
   const nextShown = nextIdx >= 0 ? shown[nextIdx + 1] : next;
+  const prevShown = nextIdx > 0 ? shown[nextIdx - 1] : null;
 
   return (
     <div className="pt-28 pb-24 px-5 md:px-10 mx-auto max-w-[1300px]">
-      <Link to="/konto" className="inline-flex items-center gap-2 technical text-[10px] text-foreground/55 hover:gold-text"><ArrowLeft className="h-4 w-4" /> MOJE PRODUKTY</Link>
+      <Link to="/konto" className="inline-flex min-h-11 items-center gap-2 technical text-[10px] text-foreground/55 hover:gold-text"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> MOJE PRODUKTY</Link>
       <h1 className="shop-heading text-3xl md:text-4xl text-[#F5EFE1] mt-6">{data.name}</h1>
       <div className="mt-4 max-w-md">
         <div className="flex justify-between technical text-[10px] text-foreground/55"><span>UKOŃCZONE {done} / {data.lessons.length}</span><span>{pct}%</span></div>
@@ -162,12 +164,19 @@ function CoursePlayerSession({ user, accessId, productId }) {
       {data.lessons.length === 0 ? (
         <p className="mt-10 text-foreground/55">Lekcje są w przygotowaniu. Poinformuję Cię e-mailem, gdy będą dostępne.</p>
       ) : (
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-10">
-          {lesson && (!consented ? <LicenseConsent onAccept={acceptLicense} /> : lesson.kind === "audio"
-            ? <AudioLessonPlayer key={lesson.id} accessId={accessId} courseName={data.name} lesson={lesson} onDone={markDone} onNext={nextShown ? () => pick(nextShown.id) : null} nextTitle={nextShown?.title} />
-            : <LessonPlayer key={lesson.id} accessId={accessId} lesson={lesson} onDone={markDone} onNext={nextShown ? () => pick(nextShown.id) : null} nextTitle={nextShown?.title} />)}
-          <LessonList lessons={shown} current={current} onPick={pick} />
-        </div>
+        <>
+          <MobileToc lessons={shown} current={current} onPick={pick} />
+          <div className="mt-4 grid grid-cols-1 gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
+            {lesson && (!consented ? <LicenseConsent onAccept={acceptLicense} /> : lesson.kind === "audio"
+              ? <AudioLessonPlayer key={lesson.id} accessId={accessId} courseName={data.name} lesson={lesson} onDone={markDone}
+                onPrev={prevShown ? () => pick(prevShown.id) : null} prevTitle={prevShown?.title}
+                onNext={nextShown ? () => pick(nextShown.id) : null} nextTitle={nextShown?.title} />
+              : <LessonPlayer key={lesson.id} accessId={accessId} lesson={lesson} onDone={markDone}
+                onPrev={prevShown ? () => pick(prevShown.id) : null} prevTitle={prevShown?.title}
+                onNext={nextShown ? () => pick(nextShown.id) : null} nextTitle={nextShown?.title} />)}
+            <div className="hidden self-start lg:block"><LessonList lessons={shown} current={current} onPick={pick} /></div>
+          </div>
+        </>
       )}
     </div>
   );

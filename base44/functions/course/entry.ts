@@ -41,6 +41,7 @@ export default async function (req) {
           duration_min: l.duration_min || null, has_video: !!(l.video_uri || l.video_url),
           cover: l.media_kind === "audio" ? (l.cover || "") : "",
           buttons: publicButtons(l.buttons),
+          kind: l.media_kind === "audio" ? "audio" : "wideo", // nagranie audio ma osobny, kompaktowy odtwarzacz
           position_s: byL.get(l.id)?.position_s || 0, completed: !!byL.get(l.id)?.completed,
         })),
       });

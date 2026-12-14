@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, ArrowRight, Headphones } from "lucide-react";
+import { Check, Headphones } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import AudioControls from "./AudioControls";
 import LessonLinks from "./LessonLinks";
+import LessonNav from "./LessonNav";
 
 const SESSION = crypto.randomUUID();
 
 // Nagranie audio w koncie: tylko odtwarzanie (bez pobierania), gra też przy zablokowanym ekranie
 // (sterowanie z ekranu blokady przez Media Session), pamięta miejsce, jedno odtwarzanie naraz.
-export default function AudioLessonPlayer({ accessId, courseName, lesson, onDone, onNext, nextTitle }) {
+export default function AudioLessonPlayer({ accessId, courseName, lesson, onDone, onPrev, prevTitle, onNext, nextTitle }) {
   const ref = useRef(null);
   const lastSave = useRef(0);
   const resumeAt = useRef(null);
@@ -107,11 +108,7 @@ export default function AudioLessonPlayer({ accessId, courseName, lesson, onDone
           <button onClick={() => { setDone(true); onDone(lesson.id); send({ completed: true }); }} className="btn-ghost shrink-0 !px-4 !py-2 text-[10px]">Oznacz jako wysłuchane</button>
         )}
       </div>
-      {onNext && (
-        <button onClick={onNext} className={`mt-5 ${done ? "btn-relic" : "btn-ghost"} max-w-full !px-5 !py-3 text-[10px]`}>
-          <span className="truncate">Dalej: {String(nextTitle || "")}</span> <ArrowRight className="h-4 w-4 shrink-0" />
-        </button>
-      )}
+      <LessonNav onPrev={onPrev} prevTitle={prevTitle} onNext={onNext} nextTitle={nextTitle} />
       {lesson.description && <p className="mt-4 whitespace-pre-line leading-relaxed text-foreground/65">{lesson.description}</p>}
       <LessonLinks accessId={accessId} lesson={lesson} />
     </div>
