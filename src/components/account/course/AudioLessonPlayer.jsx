@@ -9,7 +9,7 @@ const SESSION = crypto.randomUUID();
 
 // Nagranie audio w koncie: tylko odtwarzanie (bez pobierania), gra też przy zablokowanym ekranie
 // (sterowanie z ekranu blokady przez Media Session), pamięta miejsce, jedno odtwarzanie naraz.
-export default function AudioLessonPlayer({ accessId, courseName, lesson, onDone, onPrev, prevTitle, onNext, nextTitle }) {
+export default function AudioLessonPlayer({ accessId, courseName, lesson, onDone, onPrev, prevTitle, onNext, nextTitle, paused }) {
   const ref = useRef(null);
   const lastSave = useRef(0);
   const resumeAt = useRef(null);
@@ -40,6 +40,7 @@ export default function AudioLessonPlayer({ accessId, courseName, lesson, onDone
     return () => clearTimeout(t);
   }, [src]);
   useEffect(() => { if (ref.current) ref.current.playbackRate = speed; }, [speed, src]);
+  useEffect(() => { if (paused) ref.current?.pause(); }, [paused]);
 
   const toggle = () => { const a = ref.current; if (!a) return; a.paused ? a.play().catch(() => {}) : a.pause(); };
   const seek = (s) => { if (ref.current) ref.current.currentTime = Math.max(0, Math.min(s, ref.current.duration || s)); };

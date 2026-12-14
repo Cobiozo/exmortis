@@ -11,7 +11,7 @@ export default function KitMaterials({ productId, state, onDone }) {
   const [msg, setMsg] = useState(null);
   const [nw, setNw] = useState({ key: "", title: "" });
 
-  if (!state.spec) return <p className="text-sm text-foreground/60">Najpierw zaimportuj pakiet kursu.</p>;
+  if (!state.spec) return <p className="text-sm text-foreground/60">Zapisz program kursu, aby dodać materiały.</p>;
 
   const upload = async (m, e) => {
     const f = e.target.files?.[0];
@@ -44,7 +44,7 @@ export default function KitMaterials({ productId, state, onDone }) {
   return (
     <div className="space-y-5">
       <ul className="border hairline divide-y divide-[#3D3D3F]/60">
-        {mats.length === 0 && <li className="px-3 py-3 text-sm text-foreground/55">Pakiet nie zawiera materiałów.</li>}
+        {mats.length === 0 && <li className="px-3 py-3 text-sm text-foreground/55">Kurs nie ma jeszcze materiałów.</li>}
         {mats.map((m) => (
           <li key={m.key} className="px-3 py-3 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[200px]">
@@ -67,7 +67,7 @@ export default function KitMaterials({ productId, state, onDone }) {
         <label className="text-[12px] text-foreground/60 flex-1 min-w-[180px]">Tytuł<input value={nw.title} onChange={(e) => setNw({ ...nw, title: e.target.value })} className="block mt-1 w-full bg-[#0A0A0B] border hairline px-2 py-2 text-[13px]" /></label>
         <button type="button" onClick={add} disabled={!nw.key.trim() || !nw.title.trim() || !!busy} className="btn-ghost !px-3 !py-2 text-[12px]"><Plus className="h-4 w-4" /> Dodaj materiał</button>
       </div>
-      <p className="text-[12px] text-foreground/50">Uczestnik widzi tylko materiały z wgranym plikiem: nazwę, wersję i rozmiar. Treści PDF platforma nie zmienia.</p>
+      <p className="text-[12px] text-foreground/50">Uczestnik widzi tylko materiały z wgranym plikiem: nazwę, wersję i rozmiar. Każdy PDF jest pobierany jako osobista kopia ze znakiem wodnym.</p>
       {msg?.ok && <p className="text-sm gold-text" role="status">{msg.ok}</p>}
       {msg?.warn && <p className="text-sm text-[#E8C547]" role="status">{msg.warn}</p>}
       {msg?.err && <p className="text-sm text-[#E8C547]" role="alert">{msg.err}</p>}

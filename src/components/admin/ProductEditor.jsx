@@ -103,7 +103,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
     format: product?.format || "",
     duration: product?.duration || "",
     spots: product?.spots || "",
-    active: product ? product.active !== false : true,
+    active: product ? product.active !== false : preset?.product_type !== "kurs",
     archiwum: product?.archiwum === true,
     seria: product?.seria || "",
     powiadom_nowosc: false,
@@ -114,7 +114,9 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
   const [error, setError] = useState("");
   const [catalog, setCatalog] = useState([]); // produkty z wyboru składników (okładka pakietu przy zapisie)
 
-  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key, value) => setForm((f) => ({ ...f, [key]: value,
+    ...(!pid && key === "product_type" && value === "kurs" && f.product_type !== "kurs" ? STATE_FIELDS.ukryty(f) : {}),
+  }));
   const toggleTag = (tag) =>
     setForm((f) => ({
       ...f,
@@ -538,7 +540,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
       <ProductAccessFields form={form} set={set} />
       {form.product_type === "pakiet" && <BundleItemsPicker form={form} set={set} onProducts={setCatalog} />}
       {["wideo", "kurs", "zestaw"].includes(form.product_type) && (
-        pid ? <>{form.product_type === "kurs" && <CourseKitPanel productId={pid} />}<LessonsManager productId={pid} /></> : (
+        pid ? (form.product_type === "kurs" ? <CourseKitPanel key={pid} productId={pid} /> : <LessonsManager key={pid} productId={pid} />) : (
           <div className="mb-10 space-y-3">
             <p className="technical text-[10px] gold-text">LEKCJE / WIDEO</p>
             <p className="text-sm text-foreground/50">Lekcje dodasz po pierwszym zapisie produktu. Ustaw stan „Ukryty”, jeśli kurs nie ma się jeszcze pojawić w Skarbcu.</p>

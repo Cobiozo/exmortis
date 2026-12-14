@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Loader2, ChevronDown, CheckCircle2, Circle, PlayCircle, Clock, NotebookPen, FileText, Download, ExternalLink } from "lucide-react";
 import LessonPlayer from "@/components/account/course/LessonPlayer";
+import AudioLessonPlayer from "@/components/account/course/AudioLessonPlayer";
 import LicenseConsent from "@/components/account/course/LicenseConsent";
 import Workbook from "./Workbook";
 import { kit, errText, fmtDuration, fmtSize } from "@/lib/kurs";
@@ -185,7 +186,10 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
                   ))}
                 </div>
               )}
-              {lesson && (!consented ? <LicenseConsent onAccept={onAccept} /> : (
+              {lesson && (!consented ? <LicenseConsent onAccept={onAccept} /> : lesson.kind === "audio" && !previewProductId ? (
+                <AudioLessonPlayer key={lesson.id} accessId={accessId} courseName={data.name}
+                  lesson={lesson} paused={tab !== "lekcje"} onDone={markDone} />
+              ) : (
                 <LessonPlayer key={`${lesson.id}:${videoKey}`} api="courseKit" accessId={accessId} previewProductId={previewProductId}
                   lesson={{ ...lesson, has_video: !!lesson.videos.find((v) => v.key === videoKey)?.has }} videoKey={videoKey}
                   resumeFrom={lesson.video_key === videoKey || (!lesson.video_key && vIdx === 0) ? lesson.position_s : 0}

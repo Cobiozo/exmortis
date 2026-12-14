@@ -8,8 +8,8 @@ import { signServerVideo } from "../_shared/videoSign.ts";
 import { publicButtons } from "../_shared/lessonButtons.ts";
 import { courseFileResponse } from "../_shared/courseFile.ts";
 import {
-  normalizePackage, planImport, applyAtomic, summarize, readSpec, readLessons, writeSpec, updateLessonData,
-  exportPackage, lessonVideos, legacyFields, sha, STATUSES, linkCards,
+  normalizePackage, planImport, applyAtomic, summarize, readSpec, updateLessonData,
+  exportPackage, lessonVideos, legacyFields, STATUSES, linkCards, readProgram, projectProgram, newCourseSpec,
 } from "../_shared/courseKit.ts";
 
 // Kursy online (10.12.2026): import pakietu JSON, nagrania zbiorczo, materiały, zeszyt uczestnika.
@@ -32,7 +32,7 @@ function readiness(spec: any, lessons: any[], product: any) {
   const unlinked = cards.filter((c: any) => (c.kind === "card" || c.kind === "practice") && !linked.has(c.key)).length;
   const mats = spec?.materials || [];
   return [
-    { key: "program", label: "Program kursu (moduły i lekcje)", ok: live.length > 0 && (spec?.modules || []).length > 0, tab: "import" },
+    { key: "program", label: "Program kursu (moduły i lekcje)", ok: live.length > 0 && (spec?.modules || []).length > 0, tab: "program" },
     { key: "nagrania", label: missingVid ? `Nagrania — brakuje ${missingVid}` : "Nagrania", ok: vids.length > 0 && missingVid === 0, tab: "nagrania" },
     { key: "materialy", label: "Materiały PDF", ok: mats.length > 0 && mats.every((m: any) => m.file_uri), tab: "materialy" },
     { key: "zeszyt", label: unlinked ? `Karty pracy — ${unlinked} bez lekcji` : "Powiązania kart pracy z lekcjami", ok: !spec?.workbook || unlinked === 0, tab: "import" },
@@ -70,9 +70,10 @@ const handler = async function (req) {
       // Tylko produkt widoczny w Skarbcu (aktywny, nieukryty) — ukryty produkt nie ujawnia nawet podsumowania programu.
       const [vis] = await runSql(base44, `SELECT 1 AS ok FROM public.products WHERE id::text = ${escStr(pid)} AND active = TRUE AND COALESCE(status, 'dostępny') <> 'ukryty' LIMIT 1`, true).catch(() => []);
       if (!vis) return Response.json({ meta: null });
-      const spec = await readSpec(base44, pid);
-      if (!spec || spec.status !== "opublikowany") return Response.json({ meta: null });
-      const lessons = (await readLessons(base44, pid)).filter((l) => l.key && !l.archived && l.published !== false);
+      const program = await readProgram(base44, pid);
+      if (program.spec?.status !== "opublikowany") return Response.json({ meta: null });
+      const { spec, lessons: allLessons } = projectProgram(pid, program);
+      const lessons = allLessons.filter((l) => !l.archived && l.published === true);
       const total = lessons.reduce((s, l) => s + (Number(l.duration_s) || (Number(l.duration_min) || 0) * 60), 0);
       return Response.json({ meta: {
         modules: (spec.modules || []).length, lessons: lessons.length, total_min: Math.round(total / 60),
@@ -95,10 +96,13 @@ const handler = async function (req) {
       if (!product || !COURSE_TYPES.includes(product.product_type)) return bad("To nie jest produkt kursowy.", 404);
 
       if (body.action === "admin_state") {
-        const spec = await readSpec(base44, pid);
-        const lessons = (await readLessons(base44, pid)).sort((a, b) => (a.order || 0) - (b.order || 0));
+        const program = await readProgram(base44, pid);
+        const { spec, modules, lessons, rows } = projectProgram(pid, program);
         return Response.json({
-          product, spec,
+          product, spec, modules, program_revision: program.revision, needs_reconcile: rows.length > 0 || program.lessons.some((l) => {
+            const linked = lessons.find((p) => p.id === l.id);
+            return linked?.module_id && linked.module_id !== l.module_id;
+          }),
           lessons: lessons.map((l) => ({
             id: l.id, key: l.key || "", title: l.title, module: l.module || "", module_key: l.module_key || "", order: l.order || 0,
             published: l.published !== false, archived: !!l.archived, cards: l.cards || [],
@@ -109,39 +113,58 @@ const handler = async function (req) {
         });
       }
 
+      if (body.action === "admin_program_save") {
+        const program = await readProgram(base44, pid);
+        if (program.revision !== body.program_revision) return bad("Program zmienił się. Odśwież go i spróbuj ponownie.", 409);
+        const projected = projectProgram(pid, program);
+        const changed = projected.lessons.filter((l) => {
+          const old = program.lessons.find((p) => p.id === l.id);
+          return !l.archived && (l.module_id || "") !== (old.module_id || "");
+        }).map(({ id, ...data }) => ({ id, is_new: false, data }));
+        const spec = program.spec || {
+          ...newCourseSpec(pid, product.name),
+          status: program.lessons.some((l) => l.published === true && !l.archived) ? "opublikowany" : "szkic",
+        };
+        const { modules: _legacyModules, ...metadata } = spec;
+        const result = await applyAtomic(base44, pid, changed, projected.rows,
+          { ...metadata, hash: crypto.randomUUID() }, program.revision, program.spec?.hash || "", []);
+        return result ? Response.json({ ok: true }) : bad("Program zmienił się. Odśwież go i spróbuj ponownie.", 409);
+      }
+
       if (body.action === "admin_import_preview" || body.action === "admin_import_apply") {
         const n = normalizePackage(body.package);
         if (n.errors.length) return Response.json({ ok: false, errors: n.errors, warnings: n.warnings });
-        const spec = await readSpec(base44, pid);
-        if (spec?.course?.key && n.pkg.course.key !== spec.course.key && !body.replace_key) {
+        const program = await readProgram(base44, pid);
+        const { spec, lessons: existing } = program;
+        if (spec?.imported_at && spec?.course?.key && n.pkg.course.key !== spec.course.key && !body.replace_key) {
           return Response.json({ ok: false, errors: [{ path: "course.key", msg: `Ten produkt ma kurs „${spec.course.key}”, a pakiet „${n.pkg.course.key}”. Sprawdź, czy to właściwy plik.` }], warnings: n.warnings });
         }
-        const existing = await readLessons(base44, pid);
-        const plan = planImport(n.pkg, spec, existing, pid);
-        const after = [...existing.filter((l) => l.key && !l.archived && !plan.rows.some((r) => r.data.key === l.key)), ...plan.rows.map((r) => r.data)]
-          .filter((l) => !(body.archive_missing && plan.diff.archive.includes(l.key)));
-        const summary = summarize(plan.nextSpec, after);
+        const baseline = spec || (existing.some((l) => l.published === true && !l.archived) ? { status: "opublikowany" } : null);
+        const plan = planImport(n.pkg, baseline, existing, pid, program.modules);
+        if (plan.invalidModules.length) return Response.json({ ok: false, errors: [{ path: "lessons", msg: `Nie można przypisać modułów: ${plan.invalidModules.join(", ")}. Sprawdź klucze w pliku i powtarzające się nazwy w edytorze.` }], warnings: n.warnings });
+        const after = [...existing.filter((l) => !l.archived && !plan.rows.some((r) => r.id === l.id)), ...plan.rows.map((r) => r.data)]
+          .filter((l) => !l.archived && !(body.archive_missing && plan.diff.archive.includes(l.key)));
+        const summary = summarize({ ...plan.nextSpec, modules: plan.modules }, after);
         if (body.action === "admin_import_preview") {
-          return Response.json({ ok: true, warnings: n.warnings, base_hash: spec?.hash || "", diff: plan.diff, missing_videos: plan.missingVideos,
+          return Response.json({ ok: true, warnings: n.warnings, base_hash: program.revision, diff: plan.diff, missing_videos: plan.missingVideos,
             summary, legacy_lessons: existing.filter((l) => !l.key).length, workbook: !!n.pkg.workbook, lessons_in_package: !!n.pkg.lessons });
         }
-        plan.nextSpec.hash = await sha(JSON.stringify(n.pkg) + Date.now());
-        const res = await applyAtomic(base44, pid, plan.rows, plan.nextSpec, String(body.base_hash || ""), body.archive_missing ? plan.diff.archive : [])
-          .catch((e) => { if (e.conflict) return { conflict: e.message }; throw e; });
-        if (res?.conflict) return bad(res.conflict, 409);
-        return Response.json({ ok: true, result: res, summary, missing_videos: plan.missingVideos });
+        if (body.base_hash !== program.revision) return bad("Program zmienił się od podglądu. Sprawdź pakiet ponownie.", 409);
+        plan.nextSpec.hash = crypto.randomUUID();
+        const res = await applyAtomic(base44, pid, plan.rows, plan.moduleRows, plan.nextSpec, program.revision, spec?.hash || "", body.archive_missing ? plan.diff.archive : []);
+        if (!res) return bad("Program zmienił się od podglądu. Sprawdź pakiet ponownie.", 409);
+        return Response.json({ ok: true, result: { ...res, updated: plan.diff.changed.length }, summary, missing_videos: plan.missingVideos });
       }
 
       if (body.action === "admin_export") {
-        const spec = await readSpec(base44, pid);
-        if (!spec) return bad("Ten produkt nie ma jeszcze pakietu kursu.", 404);
-        return Response.json({ package: exportPackage(spec, await readLessons(base44, pid)) });
+        const { spec, modules, lessons } = projectProgram(pid, await readProgram(base44, pid));
+        return Response.json({ package: exportPackage(spec || { ...newCourseSpec(pid, product.name), modules }, lessons) });
       }
 
       if (body.action === "admin_videos_assign") {
         const items = Array.isArray(body.items) ? body.items.slice(0, 200) : [];
-        const lessons = await readLessons(base44, pid);
-        const byKey = new Map(lessons.filter((l) => l.key).map((l) => [l.key, l]));
+        const { lessons } = projectProgram(pid, await readProgram(base44, pid));
+        const byKey = new Map(lessons.filter((l) => !l.archived).map((l) => [l.key, l]));
         const touched = new Map<string, any>();
         const problems: string[] = [];
         for (const it of items) {
@@ -168,7 +191,8 @@ const handler = async function (req) {
       }
 
       if (body.action === "admin_lesson_videos_order") {
-        const l = (await readLessons(base44, pid)).find((x) => x.key === String(body.lesson_key || ""));
+        const { lessons } = projectProgram(pid, await readProgram(base44, pid));
+        const l = lessons.find((x) => !x.archived && x.key === String(body.lesson_key || ""));
         if (!l) return bad("Brak lekcji", 404);
         const order = Array.isArray(body.order) ? body.order.map(String) : [];
         const cur = lessonVideos(l);
@@ -178,8 +202,9 @@ const handler = async function (req) {
       }
 
       if (body.action === "admin_material_set") {
-        const spec = await readSpec(base44, pid);
-        if (!spec) return bad("Najpierw zaimportuj pakiet kursu.", 404);
+        const program = await readProgram(base44, pid);
+        const spec = program.spec;
+        if (!spec) return bad("Najpierw zapisz program kursu.", 404);
         const key = String(body.key || "");
         const mats = [...(spec.materials || [])];
         let i = mats.findIndex((m: any) => m.key === key);
@@ -192,20 +217,33 @@ const handler = async function (req) {
         if (uri && /:\/\//.test(uri)) return bad("Nieprawidłowy plik.");
         mats[i] = { ...mats[i], file_uri: body.remove ? "" : uri || mats[i].file_uri, file_name: body.remove ? "" : String(body.file_name || mats[i].file_name || "").slice(0, 160),
           size: body.remove ? 0 : Math.max(0, Number(body.size) || mats[i].size || 0), ...(body.version != null ? { version: String(body.version).slice(0, 40) } : {}) };
-        await writeSpec(base44, pid, { ...spec, materials: mats, hash: await sha(JSON.stringify(mats) + Date.now()) });
+        const result = await applyAtomic(base44, pid, [], [], { ...spec, materials: mats, hash: crypto.randomUUID() }, program.revision, spec.hash || "", []);
+        if (!result) return bad("Program zmienił się. Odśwież go i spróbuj ponownie.", 409);
         return Response.json({ ok: true, materials: mats });
       }
 
       if (body.action === "admin_status_set") {
         const status = String(body.status || "");
         if (!STATUSES.includes(status)) return bad("Nieznany status.");
-        const spec = await readSpec(base44, pid);
-        if (!spec) return bad("Najpierw zaimportuj pakiet kursu.", 404);
-        const published = status === "opublikowany";
-        await runSql(base44, `
-WITH sp AS (UPDATE public.app_settings SET value = value || ${escStr(JSON.stringify({ status }))}::jsonb, updated_date = now() WHERE key = ${escStr(`kurs_spec:${pid}`)} RETURNING key)
-UPDATE public.exm_courselesson SET data = data || ${escStr(JSON.stringify({ published }))}::jsonb, updated_date = now()
-WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' AND COALESCE((data->>'archived')::boolean, false) = false AND EXISTS (SELECT 1 FROM sp)`);
+        const program = await readProgram(base44, pid);
+        const spec = program.spec;
+        if (!spec) return bad("Najpierw zapisz program kursu.", 404);
+        const firstLegacyPublication = status === "opublikowany" && !spec.visibility_v2 && spec.status !== "opublikowany" && !!spec.imported_at;
+        const toPublish = firstLegacyPublication
+          ? program.lessons.filter((l) => l.key && !l.key.startsWith("manual-lesson-") && !l.archived && l.published !== true)
+          : [];
+        if (status === "opublikowany" && !toPublish.length && !program.lessons.some((l) => l.published === true && !l.archived)) {
+          return bad("Oznacz co najmniej jedną lekcję jako widoczną dla uczestników.");
+        }
+        const { rows, modules } = projectProgram(pid, program);
+        const { modules: _legacyModules, ...metadata } = spec;
+        const publishIds = new Set(toPublish.map((l) => l.id));
+        const lessonRows = program.lessons.filter((l) => publishIds.has(l.id)).map(({ id, ...data }) => ({
+          id, is_new: false, data: { ...data, published: true },
+        }));
+        const result = await applyAtomic(base44, pid, lessonRows, rows,
+          { ...metadata, modules: modules.map(({ key, title, description, order }) => ({ key, title, description, order })), status, hash: crypto.randomUUID(), visibility_v2: true }, program.revision, spec.hash || "", []);
+        if (!result) return bad("Program zmienił się. Odśwież go i spróbuj ponownie.", 409);
         return Response.json({ ok: true, status });
       }
       return bad("Nieznana akcja");
@@ -221,7 +259,7 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
       const p = await productOf(base44, String(body.preview_product_id));
       if (!p || !COURSE_TYPES.includes(p.product_type)) return bad("To nie jest produkt kursowy.", 404);
       pid = p.id;
-      access = { id: `podglad-${p.id}`, product_name: p.name, product_type: p.product_type, valid_until: null };
+      access = { id: `podglad-${p.id}`, user_email: email, product_id: p.id, product_name: p.name, product_type: p.product_type, valid_until: null };
     } else {
       const a = await sr.Access.get(String(body.access_id || "")).catch(() => null);
       if (!a || a.user_email !== email || !isActive(a) || !COURSE_TYPES.includes(a.product_type)) return bad("Brak dostępu", 403);
@@ -229,14 +267,17 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
       access = a;
     }
     // Szkic, kurs gotowy do odbioru i archiwum są niewidoczne dla uczestników (także z dostępem) — tylko podgląd administratora.
-    const rawSpec = await readSpec(base44, pid);
+    const program = body.action === "outline" || body.action === "workbook"
+      ? projectProgram(pid, await readProgram(base44, pid))
+      : null;
+    const rawSpec = program ? program.spec : await readSpec(base44, pid);
     const spec = preview || rawSpec?.status === "opublikowany" ? rawSpec : null;
-    if (!spec && body.action !== "outline") return bad("Kurs nie jest dostępny.", 403);
+    if ((!spec || (!preview && spec.status !== "opublikowany")) && body.action !== "outline") return bad("Kurs nie jest dostępny.", 403);
     const visible = (l: any) => !l.archived && (preview || l.published === true);
 
     if (body.action === "outline") {
       if (!spec) return Response.json({ spec: null });
-      const linked = linkCards(spec, (await readLessons(base44, pid)).filter(visible).sort((a, b) => (a.order || 0) - (b.order || 0)));
+      const linked = linkCards(spec, program!.lessons.filter(visible));
       const lessons = linked.lessons;
       const prog = (preview ? [] : await sr.LessonProgress.filter({ user_email: email, product_id: pid }, "-updated_date", 300)) as any[];
       const byL = new Map(prog.map((p: any) => [p.lesson_id, p]));
@@ -254,7 +295,7 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
 
     if (body.action === "workbook") {
       if (!spec?.workbook) return bad("Ten kurs nie ma zeszytu.", 404);
-      const linked = linkCards(spec, (await readLessons(base44, pid)).filter(visible).sort((a, b) => (a.order || 0) - (b.order || 0)));
+      const linked = linkCards(spec, program!.lessons.filter(visible));
       const lessons = linked.lessons;
       // Uwagi redakcyjne (review) są wewnętrzne — uczestnik ich nie dostaje; widzi je tylko podgląd administratora.
       const wb = preview ? linked.workbook : { ...linked.workbook, cards: linked.workbook.cards.map(({ review: _r, ...c }: any) => c) };
@@ -268,7 +309,7 @@ WHERE data->>'product_id' = ${escStr(pid)} AND COALESCE(data->>'key','') <> '' A
       // PDF: osobista kopia ze znakiem wodnym (jak e-booki); inne formaty: pobranie sprawdzane na serwerze, bez znaku.
       return await courseFileResponse(base44, {
         access, lesson: { id: `mat:${m.key}`, title: m.title || "Materiał", product_id: pid },
-        index: 0, uri: m.file_uri, name: m.file_name || `${m.title}.pdf`,
+        index: 0, uri: m.file_uri, name: m.file_name || m.title, expectedPdf: m.kind === "pdf",
         ip: clientIp(req), email,
       });
     }

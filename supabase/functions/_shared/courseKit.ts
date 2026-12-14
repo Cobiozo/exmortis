@@ -127,7 +127,6 @@ export function normalizePackage(raw: unknown) {
   // Pusta lista modułów lub lekcji nie oznacza „usuń wszystko” — to najczęściej pomyłka. Aby nie zmieniać sekcji, pomiń ją.
   if (has("modules") && !arr(pkg.modules).length) err("modules", "Pusta lista modułów. Jeśli nie chcesz zmieniać modułów, pomiń sekcję „modules”.");
   if (has("lessons") && !arr(pkg.lessons).length) err("lessons", "Pusta lista lekcji. Jeśli nie chcesz zmieniać lekcji, pomiń sekcję „lessons”.");
-  if (modules && !lessons) warn("modules", "Moduły bez lekcji: zmieni się tylko opis modułów w kursie. Nowe tytuły modułów trafią do lekcji przy imporcie z sekcją „lessons”.");
 
   const materials = has("materials") ? arr(pkg.materials).slice(0, MAX.materials).map((m: any, i: number) => {
     const file = str(m?.file).trim();
@@ -230,7 +229,7 @@ export function linkCards(spec: any, lessons: any[]) {
   // Kolejność kart przy lekcji = kolejność w zeszycie.
   const order = new Map<string, number>(wcards.map((c: any, i: number) => [c.key, i]));
   const sortCards = (s?: Set<string>) => [...(s || [])].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
-  const lessonOrder = new Map<string, number>(lessons.map((l, i) => [l.key, Number(l.order ?? i)]));
+  const lessonOrder = new Map<string, number>(lessons.map((l, i) => [l.key, i]));
   return {
     lessons: lessons.map((l) => ({ ...l, cards: l.key ? sortCards(byLesson.get(l.key)) : (l.cards || []) })),
     workbook: spec?.workbook ? { ...spec.workbook, cards: wcards.map((c: any) => ({ ...c, lessons: [...(byCard.get(c.key) || [])].sort((a, b) => (lessonOrder.get(a) ?? 0) - (lessonOrder.get(b) ?? 0)) })) } : null,
@@ -243,9 +242,88 @@ export async function readSpec(base44, pid: string) {
   return row?.value || null;
 }
 
-export async function readLessons(base44, pid: string) {
-  const rows = await runSql(base44, `SELECT id, data FROM public.exm_courselesson WHERE data->>'product_id' = ${escStr(pid)}`, true).catch(() => []);
-  return rows.map((r: any) => ({ id: r.id, ...(r.data || {}) }));
+const byOrder = (a: any, b: any) => (Number(a.order) || 0) - (Number(b.order) || 0) || a.id.localeCompare(b.id);
+const titleKey = (title: unknown) => str(title).trim().toLowerCase();
+const lessonKey = (l: any) => l.key || `manual-lesson-${l.id}`;
+
+function programSnapshot(pid: string) {
+  const product = escStr(pid);
+  return `SELECT
+    COALESCE((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.id) FROM public.exm_coursemodule m WHERE m.data->>'product_id' = ${product}), '[]'::jsonb) AS modules,
+    COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.id) FROM public.exm_courselesson l WHERE l.data->>'product_id' = ${product}), '[]'::jsonb) AS lessons,
+    (SELECT value FROM public.app_settings WHERE key = ${escStr(SPEC_KEY(pid))}) AS spec`;
+}
+
+export async function readProgram(base44: any, pid: string) {
+  const [snapshot] = await runSql(base44, `SELECT snap.*, md5(to_jsonb(snap)::text) AS revision FROM (${programSnapshot(pid)}) snap`, true);
+  const flatten = (rows: any[]) => rows.map((r) => ({ ...r.data, id: r.id })).sort(byOrder);
+  return { spec: snapshot.spec, modules: flatten(snapshot.modules), lessons: flatten(snapshot.lessons), revision: snapshot.revision };
+}
+
+// Wspólny program kursu z obsługą danych sprzed wprowadzenia module_id.
+export function resolveModules(pid: string, records: any[], legacy: any[], lessons: any[], incoming: any[] = []) {
+  const modules = records.map((m) => ({ ...m, key: m.key || `manual-module-${m.id}` }));
+  const rows = new Map<string, any>();
+  const bind = (m: any, imported: boolean) => {
+    const matches = modules.filter((r) => titleKey(r.title) === titleKey(m.title));
+    let target = modules.find((r) => r.key === m.key);
+    const linked = modules.filter((r) => r.key.startsWith("manual-module-") &&
+      lessons.some((l) => l.module_key === m.key && l.module_id === r.id));
+    if (!target && linked.length === 1) target = linked[0];
+    if (!target && matches.length === 1 && matches[0].key.startsWith("manual-module-")) target = matches[0];
+    if (!target && matches.length > 1) return;
+    if (!target) {
+      target = { id: `m-${pid}-${m.key}`, product_id: pid, key: m.key, title: m.title, order: m.order, description: m.description || "" };
+      modules.push(target);
+      rows.set(target.id, target);
+      return;
+    }
+    const patch = {
+      ...target, key: m.key,
+      ...(imported ? { title: m.title, description: m.description || "" } : {}),
+    };
+    Object.assign(target, patch);
+    if (JSON.stringify(records.find((r) => r.id === target.id)) !== JSON.stringify(target)) rows.set(target.id, target);
+  };
+
+  for (const m of legacy) bind(m, false);
+  for (const m of incoming) bind(m, true);
+  for (const l of lessons) {
+    if (l.archived || !l.module || findModule(l, modules) || modules.some((m) => titleKey(m.title) === titleKey(l.module))) continue;
+    bind({ key: `legacy-module-${l.id}`, title: l.module, order: l.order }, false);
+  }
+  modules.sort(byOrder);
+  return { modules, rows: [...rows.values()] };
+}
+
+export function findModule(lesson: any, modules: any[]) {
+  if (lesson.module_id) {
+    const linked = modules.find((m) => m.id === lesson.module_id);
+    if (linked) return linked;
+  }
+  if (lesson.module_key) {
+    const keyed = modules.find((m) => m.key === lesson.module_key);
+    if (keyed) return keyed;
+  }
+  const matches = modules.filter((m) => lesson.module && titleKey(m.title) === titleKey(lesson.module));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+function attachModule(lesson: any, mod: any) {
+  return { ...lesson, module_id: mod?.id || "", module_key: mod?.key || "", module: mod?.title || "" };
+}
+
+export function projectProgram(pid: string, program: Awaited<ReturnType<typeof readProgram>>) {
+  const { spec, lessons } = program;
+  const { modules, rows } = resolveModules(pid, program.modules, spec?.modules || [], lessons);
+  const order = new Map(modules.map((m, i) => [m.id, i]));
+  const projected = lessons.map((l) => ({ ...attachModule(l, findModule(l, modules)), key: lessonKey(l) }))
+    .sort((a, b) => (order.get(a.module_id) ?? modules.length) - (order.get(b.module_id) ?? modules.length) || byOrder(a, b));
+  return { modules, lessons: projected, rows, spec: spec && { ...spec, modules } };
+}
+
+export function newCourseSpec(pid: string, title: string) {
+  return { schemaVersion: SCHEMA_VERSION, status: "szkic", course: { key: `course-${pid}`, title }, materials: [], workbook: null };
 }
 
 // Kolejność globalna: moduł, potem lekcja w module — stary odtwarzacz sortuje po `order`.
@@ -270,56 +348,52 @@ export function legacyFields(videos: any[]) {
 }
 
 // ---------- plan importu (podgląd i zapis liczą to samo) ----------
-export function planImport(pkg: any, spec: any, existing: any[], pid: string) {
-  const byKey = new Map(existing.filter((l) => l.key).map((l) => [l.key, l]));
+export function planImport(pkg: any, spec: any, existing: any[], pid: string, storedModules: any[]) {
+  const byKey = new Map(existing.map((l) => [lessonKey(l), l]));
   const status = spec?.status && STATUSES.includes(spec.status) ? spec.status : "szkic";
   const published = status === "opublikowany";
-  const modules = pkg.modules || spec?.modules || [];
+  const { modules, rows: moduleRows } = resolveModules(pid, storedModules, spec?.modules || [], existing, pkg.modules || []);
   const modByKey = new Map(modules.map((m: any) => [m.key, m]));
+  const invalidModules = [...new Set((pkg.lessons || []).filter((l: any) => !modByKey.has(l.module)).map((l: any) => l.module))];
   const rows: any[] = [];
   const diff = { added: [] as string[], changed: [] as string[], unchanged: 0, archive: [] as string[],
     // Co import usunie lub odepnie — podgląd pokazuje to wprost (szczególnie ważne w opublikowanym kursie).
-    published, firstImport: !spec, cardsRemoved: [] as string[], materialsRemoved: [] as string[],
-    materialsDetached: [] as string[], videosDetached: [] as string[] };
+    published, firstImport: !spec, cardsRemoved: [] as string[] };
   const missingVideos: string[] = [];
+  const endOrder = existing.reduce((max, l) => Math.max(max, Number(l.order) || 0), 0);
   if (pkg.lessons) {
     // Kolejność w module wg „order”, potem kolejność w pliku.
     const perModule = new Map<string, any[]>();
     pkg.lessons.forEach((l: any) => perModule.set(l.module, [...(perModule.get(l.module) || []), l]));
     for (const list of perModule.values()) list.sort((a, b) => a.order - b.order).forEach((l, i) => { l._pos = i + 1; });
     for (const l of pkg.lessons) {
-      const mod: any = modByKey.get(l.module) || { title: "", order: 999 };
       const old = byKey.get(l.key);
+      const mod = old ? findModule(old, modules) : modByKey.get(l.module);
       const oldVideos = old ? lessonVideos(old) : [];
       const videos = l.videos.map((v: any) => {
         const prev: any = oldVideos.find((o: any) => o.key === v.key) || {};
-        // Adres z pakietu (url) ma pierwszeństwo. Bez adresu zostaje nagranie przypisane wcześniej
-        // (wgrany plik albo adres), o ile pakiet nie wskazuje innego pliku.
+        // Przydzielone pliki i adresy można wymienić w edytorze nagrań.
         let out: any;
-        if (v.url) {
+        if (prev.uri || prev.url) {
+          out = { ...prev, title: v.title || prev.title };
+        } else if (v.url) {
           out = { key: v.key, title: v.title, file: v.file || "", uri: "", url: v.url, name: decodeURIComponent(v.url.split("?")[0].split("/").pop() || ""),
             duration_s: prev.url === v.url ? Number(prev.duration_s) || 0 : 0 };
         } else {
-          const keep = (prev.uri || prev.url) && (!v.file || prev.file === v.file || prev.name === v.file);
-          out = keep
-            ? { key: v.key, title: v.title, file: v.file || prev.file || "", uri: prev.uri || "", url: prev.url || "", name: prev.name || "", duration_s: Number(prev.duration_s) || 0 }
-            : { key: v.key, title: v.title, file: v.file || "", uri: "", url: "", name: "", duration_s: 0 };
+          out = { key: v.key, title: v.title, file: v.file || "", uri: "", url: "", name: "", duration_s: 0 };
         }
         if (!out.uri && !out.url) missingVideos.push(`${l.key} / ${v.key}${v.file ? ` (${v.file})` : ""}`);
-        if ((prev.uri || prev.url) && !(out.uri === (prev.uri || "") && out.url === (prev.url || ""))) {
-          diff.videosDetached.push(`${l.key} / ${v.key}: ${prev.name || prev.url || prev.uri}${out.uri || out.url ? " → zastąpione" : " → odpięte (pakiet wskazuje inny plik)"}`);
-        }
         return out;
       });
       for (const o of oldVideos as any[]) {
-        if ((o.uri || o.url) && !l.videos.some((v: any) => v.key === o.key)) diff.videosDetached.push(`${l.key} / ${o.key}: ${o.name || o.url || o.uri} → odpięte (nagrania nie ma w pakiecie)`);
+        if (!l.videos.some((v: any) => v.key === o.key)) videos.push(o);
       }
       const data = {
         ...(old || {}),
         product_id: pid, key: l.key, title: l.title, description: l.description, slides: l.slides,
-        module: mod.title || "", module_key: l.module, module_order: mod.order,
-        order: globalOrder(mod.order, l._pos), cards: l.cards, videos,
-        media_kind: "wideo", published, archived: false,
+        module_id: mod?.id || "", module: mod?.title || "", module_key: mod?.key || "",
+        order: old?.order ?? (endOrder + globalOrder(Number(mod?.order) || 0, l._pos)), cards: l.cards, videos,
+        media_kind: old?.media_kind || "wideo", published: old?.published ?? true, archived: !!old?.archived,
         ...legacyFields(videos),
       };
       delete (data as any).id;
@@ -330,19 +404,22 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string) {
       rows.push({ id: old?.id || null, is_new: !old, data });
     }
     const incoming = new Set(pkg.lessons.map((l: any) => l.key));
-    for (const l of existing) if (l.key && !incoming.has(l.key) && !l.archived) diff.archive.push(l.key);
+    for (const l of existing) if (l.key && !l.key.startsWith("manual-lesson-") && !incoming.has(l.key) && !l.archived) diff.archive.push(l.key);
   }
-  // Specyfikacja: sekcje nieobecne w pakiecie zostają bez zmian; pliki materiałów zachowane po key.
-  const oldMat = new Map((spec?.materials || []).map((m: any) => [m.key, m]));
-  const materials = pkg.materials
-    ? pkg.materials.map((m: any) => { const o: any = oldMat.get(m.key) || {}; const same = !m.file || !o.file_name || o.file_name === m.file;
-      if (!same && o.file_uri) diff.materialsDetached.push(`${m.key}: ${o.file_name} → odpięty (pakiet oczekuje pliku ${m.file})`);
-      return { ...m, file_uri: same ? o.file_uri || "" : "", file_name: same ? o.file_name || "" : "", size: same ? o.size || 0 : 0 }; })
-    : spec?.materials || [];
-  if (pkg.materials) {
-    const inc = new Set(pkg.materials.map((m: any) => m.key));
-    for (const o of (spec?.materials || []) as any[]) if (!inc.has(o.key)) diff.materialsRemoved.push(`${o.key}${o.file_name ? ` (wgrany plik ${o.file_name} zostanie odpięty)` : ""}`);
+  const importedIds = new Set(rows.map((r) => r.id));
+  for (const old of existing) {
+    if (old.archived || importedIds.has(old.id) || diff.archive.includes(old.key)) continue;
+    const mod = findModule(old, modules);
+    if (!mod || old.module_id === mod.id) continue;
+    const { id, ...data } = attachModule(old, mod);
+    rows.push({ id, is_new: false, data });
   }
+  const materialsByKey = new Map<string, any>((spec?.materials || []).map((m: any) => [m.key, m]));
+  for (const m of pkg.materials || []) {
+    const old = materialsByKey.get(m.key);
+    materialsByKey.set(m.key, { ...old, ...m, file: old?.file_uri ? old.file : m.file });
+  }
+  const materials = [...materialsByKey.values()];
   if (pkg.workbook && spec?.workbook) {
     const inc = new Set(pkg.workbook.cards.map((c: any) => c.key));
     for (const c of spec.workbook.cards || []) if (!inc.has(c.key)) diff.cardsRemoved.push(`${c.label || c.key} — ${c.title || c.key}`);
@@ -350,14 +427,14 @@ export function planImport(pkg: any, spec: any, existing: any[], pid: string) {
   const nextSpec = {
     schemaVersion: SCHEMA_VERSION,
     status,
+    ...(spec?.visibility_v2 ? { visibility_v2: true } : {}),
     course: pkg.course,
-    modules,
     materials,
     workbook: pkg.workbook || spec?.workbook || null,
     imported_at: new Date().toISOString(),
     hash: "",
   };
-  return { rows, diff, missingVideos, nextSpec };
+  return { rows, modules, moduleRows, diff, missingVideos, nextSpec, invalidModules };
 }
 
 // Podsumowanie do podglądu (liczby z danych, bez zgadywania).
@@ -370,7 +447,7 @@ export function summarize(spec: any, lessonsAfter: any[]) {
   for (const c of cards) for (const lk of c.lessons || []) lessonCards.set(c.key, new Set([...(lessonCards.get(c.key) || []), lk]));
   const links = [...lessonCards.values()].reduce((s, v) => s + v.size, 0);
   const unassigned = cards.filter((c: any) => c.kind === "card" || c.kind === "practice").filter((c: any) => !lessonCards.has(c.key)).map((c: any) => c.key);
-  const videos = lessonsAfter.reduce((s, l) => s + (l.videos || []).length, 0);
+  const videos = lessonsAfter.reduce((s, l) => s + lessonVideos(l).length, 0);
   const missingMaterials = (spec?.materials || []).filter((m: any) => !m.file_uri).map((m: any) => `${m.key}${m.file ? ` (${m.file})` : ""}`);
   const review = cards.flatMap((c: any) => (c.review || []).map((r: string) => `${c.label || c.key}: ${r}`));
   return {
@@ -379,32 +456,55 @@ export function summarize(spec: any, lessonsAfter: any[]) {
   };
 }
 
-// ---------- zapis atomowy: lekcje + specyfikacja w jednym zapytaniu ----------
-// Strażnik: zapis tylko wtedy, gdy specyfikacja nie zmieniła się od podglądu (base_hash). Inaczej błąd
-// dzielenia przez zero przerywa całe zapytanie — nic nie zostaje zapisane w połowie.
-export async function applyAtomic(base44, pid: string, rows: any[], spec: any, baseHash: string, archiveKeys: string[]) {
-  const sql = buildApplySql(pid, rows, spec, baseHash, archiveKeys);
+// Jeden zapis dla modułów, lekcji i specyfikacji. Wersja obejmuje również edycje ręczne.
+export async function applyAtomic(base44: any, pid: string, rows: any[], modules: any[], spec: any, revision: string, specHash: string, archiveKeys: string[]) {
   try {
-    const [r] = await runSql(base44, sql);
-    return r;
-  } catch (e) {
-    if (/division by zero/i.test(String((e as Error).message))) throw Object.assign(new Error("Kurs zmienił się od podglądu. Odśwież podgląd i zatwierdź ponownie."), { conflict: true });
-    throw e;
+    await runSql(base44, buildApplySql(pid, rows, modules, spec, revision, specHash, archiveKeys));
+  } catch (error) {
+    if (String(error).includes("EXM_COURSE_REVISION")) return null;
+    throw error;
   }
+  return { spec: 1, modules: modules.length, inserted: rows.filter((row) => row.is_new).length, archived: archiveKeys.length };
 }
 
-export function buildApplySql(pid: string, rows: any[], spec: any, baseHash: string, archiveKeys: string[]) {
+export function buildApplySql(pid: string, rows: any[], modules: any[], spec: any, revision: string, specHash: string, archiveKeys: string[]) {
+  const product = escStr(pid);
   const k = escStr(SPEC_KEY(pid));
-  return `
-WITH guard AS MATERIALIZED (
-  SELECT 1 / (CASE WHEN COALESCE((SELECT value->>'hash' FROM public.app_settings WHERE key = ${k}), '') = ${escStr(baseHash || "")} THEN 1 ELSE 0 END) AS ok
+  const moduleRows = modules.map(({ id, ...data }) => ({ id, data }));
+  const statement = `
+DECLARE writes record;
+BEGIN
+WITH snapshot AS MATERIALIZED (${programSnapshot(pid)}),
+sp AS (
+  INSERT INTO public.app_settings (key, value, updated_date)
+  SELECT ${k}, ${escStr(JSON.stringify(spec))}::jsonb, now() FROM snapshot
+  WHERE md5(to_jsonb(snapshot)::text) = ${escStr(revision)}
+  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now()
+  WHERE COALESCE(app_settings.value->>'hash', '') = ${escStr(specHash)}
+  RETURNING key
+),
+mod AS (
+  INSERT INTO public.exm_coursemodule (id, data, created_date, updated_date)
+  SELECT m.id, m.data, now(), now()
+  FROM jsonb_to_recordset(${escStr(JSON.stringify(moduleRows))}::jsonb) AS m(id text, data jsonb)
+  CROSS JOIN sp
+  ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_date = now()
+  WHERE exm_coursemodule.data->>'product_id' = ${product} AND exm_coursemodule.data = (
+    SELECT previous->'data' FROM snapshot, jsonb_array_elements(snapshot.modules) AS previous WHERE previous->>'id' = exm_coursemodule.id
+  )
+  RETURNING id
 ),
 input AS (
-  SELECT x.id, x.is_new, x.data FROM jsonb_to_recordset(${escStr(JSON.stringify(rows))}::jsonb) AS x(id text, is_new boolean, data jsonb), guard WHERE guard.ok = 1
+  SELECT x.id, x.is_new, x.data, previous.item->'data' AS old_data
+  FROM jsonb_to_recordset(${escStr(JSON.stringify(rows))}::jsonb) AS x(id text, is_new boolean, data jsonb)
+  CROSS JOIN sp CROSS JOIN snapshot
+  LEFT JOIN LATERAL (
+    SELECT item FROM jsonb_array_elements(snapshot.lessons) AS item WHERE item->>'id' = x.id
+  ) previous ON true
 ),
 upd AS (
   UPDATE public.exm_courselesson t SET data = i.data, updated_date = now()
-  FROM input i WHERE NOT i.is_new AND t.id = i.id AND t.data->>'product_id' = ${escStr(pid)} RETURNING t.id
+  FROM input i WHERE NOT i.is_new AND t.id = i.id AND t.data->>'product_id' = ${product} AND t.data = i.old_data AND i.data IS DISTINCT FROM i.old_data RETURNING t.id
 ),
 ins AS (
   INSERT INTO public.exm_courselesson (id, data, created_date, updated_date)
@@ -412,20 +512,22 @@ ins AS (
 ),
 arch AS (
   UPDATE public.exm_courselesson t SET data = t.data || '{"archived": true, "published": false}'::jsonb, updated_date = now()
-  FROM guard WHERE guard.ok = 1 AND t.data->>'product_id' = ${escStr(pid)} AND t.data->>'key' = ANY(${escStr(`{${archiveKeys.map((x) => `"${x}"`).join(",")}}`)}::text[]) RETURNING t.id
-),
-sp AS (
-  INSERT INTO public.app_settings (key, value, updated_date)
-  SELECT ${k}, ${escStr(JSON.stringify(spec))}::jsonb, now() FROM guard WHERE guard.ok = 1
-  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now() RETURNING key
+  FROM sp, snapshot, jsonb_array_elements(snapshot.lessons) AS previous
+  WHERE t.id = previous->>'id' AND t.data = previous->'data' AND t.data->>'product_id' = ${product} AND t.data->>'key' IN (
+    SELECT jsonb_array_elements_text(${escStr(JSON.stringify(archiveKeys))}::jsonb)
+  )
+  AND NOT EXISTS (SELECT 1 FROM input i WHERE i.id = t.id)
+  RETURNING t.id
 )
 SELECT (SELECT count(*) FROM upd)::int AS updated, (SELECT count(*) FROM ins)::int AS inserted,
-       (SELECT count(*) FROM arch)::int AS archived, (SELECT count(*) FROM sp)::int AS spec`;
-}
-
-export async function writeSpec(base44, pid: string, spec: any) {
-  await runSql(base44, `INSERT INTO public.app_settings (key, value, updated_date) VALUES (${escStr(SPEC_KEY(pid))}, ${escStr(JSON.stringify(spec))}::jsonb, now())
-    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_date = now()`);
+       (SELECT count(*) FROM mod)::int AS modules, (SELECT count(*) FROM arch)::int AS archived, (SELECT count(*) FROM sp)::int AS spec,
+       (SELECT count(*) FROM input WHERE NOT is_new AND data IS DISTINCT FROM old_data)::int AS planned_updates
+INTO writes;
+IF writes.spec <> 1 OR writes.modules <> ${modules.length} OR writes.updated <> writes.planned_updates OR writes.archived <> ${archiveKeys.length} THEN
+  RAISE EXCEPTION 'EXM_COURSE_REVISION';
+END IF;
+END;`;
+  return `DO ${escStr(statement)}`;
 }
 
 export async function updateLessonData(base44, id: string, pid: string, patch: Record<string, unknown>) {
@@ -435,18 +537,21 @@ export async function updateLessonData(base44, id: string, pid: string, patch: R
 
 // ---------- eksport do formatu pakietu (bez danych uczestników i bez adresów plików prywatnych) ----------
 export function exportPackage(spec: any, lessons: any[]) {
-  const mods = spec?.modules || [];
-  const withKey = lessons.filter((l) => l.key && !l.archived).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const mods = (spec?.modules || []).map(({ key, title, description, order }) => ({ key, title, description, order }));
+  const withKey = lessons.filter((l) => l.key && !l.archived);
+  const withoutModule = withKey.some((l) => !l.module_key);
+  const freeKey = `ungrouped-${spec.course.key.slice(0, 42)}`;
+  if (withoutModule) mods.push({ key: freeKey, title: "Pozostałe lekcje", order: mods.length + 1 });
   return {
     schemaVersion: SCHEMA_VERSION,
     course: { ...(spec?.course || {}), status: "draft" },
-    modules: mods.map((m: any) => ({ key: m.key, title: m.title, description: m.description || undefined, order: m.order })),
-    lessons: withKey.map((l) => ({
-      key: l.key, module: l.module_key, order: (l.order || 0) % 1000, title: l.title,
+    ...(mods.length ? { modules: mods.map((m: any) => ({ key: m.key, title: m.title, description: m.description || undefined, order: m.order })) } : {}),
+    ...(withKey.length ? { lessons: withKey.map((l, index) => ({
+      key: l.key, module: l.module_key || freeKey, order: index + 1, title: l.title,
       ...(l.description ? { description: l.description } : {}), ...(l.slides ? { slides: l.slides } : {}),
       videos: (l.videos || []).map((v: any) => ({ key: v.key, ...(v.title ? { title: v.title } : {}), ...(v.url ? { url: v.url } : { file: v.file || v.name || "" }) })),
       cards: l.cards || [],
-    })),
+    })) } : {}),
     materials: (spec?.materials || []).map((m: any) => ({ key: m.key, title: m.title, ...(m.description ? { description: m.description } : {}), version: m.version || undefined, file: m.file || m.file_name || "", kind: m.kind })),
     ...(spec?.workbook ? { workbook: spec.workbook } : {}),
   };

@@ -21,14 +21,14 @@ export function videoSource(url) {
   return { ok: false, label: "Obsługiwane: plik .mp4/.webm z Twojego serwera, YouTube, Vimeo, Bunny Stream." };
 }
 
-export default function LessonRow({ lesson, onChange, domains, onAddDomain, modules = [] }) {
+export default function LessonRow({ lesson, onChange, domains, onAddDomain, modules = [], preserveProgress = false }) {
   const [f, setF] = useState(lesson);
   const [busy, setBusy] = useState("");
   const [confirmDel, setConfirmDel] = useState(false);
   const [msg, setMsg] = useState("");
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   // Lekcja z pakietu kursu (courseKit): nagrania żyją w polu videos[] i zarządza nimi panel „Kurs online".
-  const kitLesson = !!lesson.key && Array.isArray(lesson.videos);
+  const kitLesson = Array.isArray(lesson.videos) && lesson.videos.length > 0;
   const [test, setTest] = useState(null); // null | "load" | "ok" | "err"
   const [testInfo, setTestInfo] = useState("");
   const [testUrl, setTestUrl] = useState("");
@@ -43,16 +43,22 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain, modu
     const src = audio ? null : videoSource(f.video_url);
     if (src && !src.ok && !extra.video_uri) { setMsg(src.label); return; }
     setBusy("save");
-    await base44.entities.CourseLesson.update(lesson.id, {
-      module: (modules.find((m) => m.id === f.module_id) || {}).title || "", module_id: f.module_id || "",
-      title: f.title, order: Number(f.order) || 0, description: f.description || "",
-      duration_min: f.duration_min ? Number(f.duration_min) : null, published: !!f.published,
-      media_kind: audio ? "audio" : "wideo",
-      video_url: audio ? "" : String(f.video_url || "").trim(),
-      buttons: (f.buttons || []).filter((b) => (b.kind === "plik" ? b.file_uri : String(b.url || "").trim())),
-      ...extra,
-    });
-    setBusy(""); setMsg("Zapisano"); onChange();
+    const module = modules.find((m) => m.id === f.module_id);
+    try {
+      await base44.entities.CourseLesson.update(lesson.id, {
+        module: module?.title || "", module_id: module?.id || "",
+        ...(preserveProgress ? { module_key: module ? (module.key || `manual-module-${module.id}`) : "" } : {}),
+        title: f.title, order: Number(f.order) || 0, description: f.description || "",
+        duration_min: f.duration_min ? Number(f.duration_min) : null, published: !!f.published,
+        media_kind: audio ? "audio" : "wideo",
+        video_url: audio ? "" : String(f.video_url || "").trim(),
+        buttons: (f.buttons || []).filter((b) => (b.kind === "plik" ? b.file_uri : String(b.url || "").trim())),
+        ...extra,
+      });
+      setMsg("Zapisano"); await onChange();
+    } catch (error) {
+      setMsg(error?.response?.data?.error || "Nie udało się zapisać lekcji. Spróbuj ponownie.");
+    } finally { setBusy(""); }
   };
 
   const upload = async (e) => {
@@ -148,7 +154,15 @@ export default function LessonRow({ lesson, onChange, domains, onAddDomain, modu
           {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} ZAPISZ
         </button>
         {confirmDel ? (
-          <button type="button" onClick={async () => { await base44.entities.CourseLesson.delete(lesson.id); onChange(); }} className="btn-blood !px-3 !py-2 text-[10px]">Na pewno usuń</button>
+          <button type="button" onClick={async () => {
+            setBusy("delete");
+            try {
+              if (preserveProgress) await base44.entities.CourseLesson.update(lesson.id, { archived: true, published: false });
+              else await base44.entities.CourseLesson.delete(lesson.id);
+              await onChange();
+            } catch { setMsg("Nie udało się usunąć lekcji. Spróbuj ponownie."); }
+            finally { setBusy(""); }
+          }} className="btn-blood !px-3 !py-2 text-[10px]">Na pewno usuń</button>
         ) : (
           <button type="button" onClick={() => setConfirmDel(true)} className="btn-ghost !px-3 !py-2"><Trash2 className="h-4 w-4" /></button>
         )}

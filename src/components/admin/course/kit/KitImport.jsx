@@ -59,12 +59,16 @@ export default function KitImport({ productId, state, onDone }) {
     setBusy("apply"); setMsg(null);
     try {
       const r = await kit("admin_import_apply", { product_id: productId, package: text, base_hash: prev.base_hash, archive_missing: archive });
+      if (!r.ok) {
+        setPrev(r);
+        return;
+      }
       // Serwer nie zawsze zwraca liczniki (zapis atomowy wykonuje się jako jedno polecenie) — wtedy liczby z podglądu,
       // który był podstawą zapisu (strażnik gwarantuje, że kurs od tego czasu się nie zmienił).
       const res = r.result || { inserted: prev.diff.added.length, updated: prev.diff.changed.length + prev.diff.unchanged, archived: archive ? prev.diff.archive.length : 0 };
       setMsg({ ok: `Zapisano: nowe lekcje ${res.inserted}, zaktualizowane ${res.updated}${res.archived ? `, zarchiwizowane ${res.archived}` : ""}. ${prev.diff.firstImport ? "Kurs ma status „Szkic”." : "Status kursu bez zmian."}` });
       setPrev(null); setText("");
-      onDone();
+      await onDone();
     } catch (e) { setMsg({ err: errText(e) }); } finally { setBusy(""); }
   };
 
@@ -88,7 +92,7 @@ export default function KitImport({ productId, state, onDone }) {
 
       <div className="space-y-2">
         <p className="technical text-[10px] text-foreground/55">IMPORT PAKIETU JSON</p>
-        <p className="text-[13px] text-foreground/60">Wklej pakiet albo wybierz plik. Ponowny import tego samego pakietu niczego nie duplikuje — aktualizuje lekcje i karty po ich identyfikatorach. Sekcje, których nie ma w pliku (np. tylko zeszyt), zostają bez zmian.</p>
+        <p className="text-[13px] text-foreground/60">Wklej pakiet albo wybierz plik. Podgląd pokaże, które moduły i lekcje zostaną dodane lub zaktualizowane. Ponowny import zachowuje przydzielone pliki i kolejność istniejących lekcji.</p>
         <textarea value={text} onChange={(e) => { setText(e.target.value); setPrev(null); }} rows={8} spellCheck={false}
           aria-label="Pakiet kursu JSON" placeholder='{ "schemaVersion": "1.0", "course": { … } }'
           className="w-full bg-[#0A0A0B] border hairline px-3 py-2 font-mono text-[12px] focus:border-[#C9A24A] focus:outline-none" />
@@ -99,11 +103,11 @@ export default function KitImport({ productId, state, onDone }) {
           <button type="button" onClick={check} disabled={!text.trim() || !!busy} className="btn-relic !px-4 !py-2 text-[12px]">
             {busy === "check" ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Sprawdź pakiet
           </button>
-          {state.spec && (
+          {(state.spec || (state.program_revision && (state.modules?.length || state.lessons?.length))) ? (
             <button type="button" onClick={exportPkg} disabled={!!busy} className="btn-ghost !px-3 !py-2 text-[12px]">
               {busy === "export" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Eksportuj obecny kurs
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -123,13 +127,10 @@ export default function KitImport({ productId, state, onDone }) {
               {prev.legacy_lessons ? ` Lekcje dodane ręcznie (${prev.legacy_lessons}) zostają bez zmian.` : ""}</p>
           )}
           {!prev.lessons_in_package && <p className="text-[13px] text-foreground/70">Pakiet nie zawiera lekcji — lekcje zostają bez zmian.{prev.workbook ? " Zostanie zaktualizowany zeszyt uczestnika." : ""}</p>}
-          {prev.diff.published && (prev.diff.cardsRemoved?.length || prev.diff.materialsRemoved?.length || prev.diff.materialsDetached?.length || prev.diff.videosDetached?.length) ? (
-            <p className="text-[13px] text-[#E8C547] flex items-start gap-2" role="alert"><AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" /> Ten kurs jest opublikowany. Uczestnicy od razu zobaczą usunięcia i odpięcia wymienione niżej.</p>
+          {prev.diff.published && prev.diff.cardsRemoved?.length ? (
+            <p className="text-[13px] text-[#E8C547] flex items-start gap-2" role="alert"><AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" /> Ten kurs jest opublikowany. Zmiany w zeszycie pojawią się od razu po imporcie.</p>
           ) : null}
           <List title="Karty zeszytu do usunięcia" items={prev.diff.cardsRemoved} warn />
-          <List title="Materiały do usunięcia" items={prev.diff.materialsRemoved} warn />
-          <List title="Materiały do odpięcia (zmieniona nazwa pliku)" items={prev.diff.materialsDetached} warn />
-          <List title="Nagrania do odpięcia lub zastąpienia" items={prev.diff.videosDetached} warn />
           <List title="Zmienione lekcje" items={prev.diff.changed} />
           <List title="Lekcje spoza pakietu" items={prev.diff.archive} warn />
           {prev.diff.archive.length > 0 && (

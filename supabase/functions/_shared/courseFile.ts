@@ -23,25 +23,30 @@ async function sign(sr: any, uri: string, expires_in: number) {
   return signed_url;
 }
 
-// Rzeczywisty typ: szybka ścieżka po nazwie, potem Content-Type, na końcu pierwsze bajty pliku.
+// Sprawdzamy nagłówek także w plikach bez rozszerzenia. Czytamy tylko pięć bajtów,
+// również gdy serwer plików zignoruje żądany zakres.
 async function looksPdf(sr: any, uri: string, name: string) {
   if (pdfByName(uri, name)) return true;
-  let url = "";
+  const url = await sign(sr, uri, 60);
+  const response = await fetch(url, { headers: { Range: "bytes=0-4" }, signal: AbortSignal.timeout(15000) });
+  if (!response.ok || !response.body) throw new Error("Nie udało się sprawdzić typu pliku.");
+  const reader = response.body.getReader();
+  const header = new Uint8Array(5);
+  let length = 0;
   try {
-    url = await sign(sr, uri, 60);
-    const head = await fetch(url, { method: "HEAD" });
-    if (head.ok && /pdf/i.test(head.headers.get("content-type") || "")) return true;
-  } catch { /* brak HEAD — sprawdzamy bajty */ }
-  try {
-    url = url || await sign(sr, uri, 60);
-    const r = await fetch(url, { headers: { Range: "bytes=0-4" } });
-    if (!r.ok) return false;
-    return isPdfBytes(new Uint8Array(await r.arrayBuffer()));
-  } catch { return false; }
+    while (length < header.length) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, header.length - length);
+      header.set(chunk, length);
+      length += chunk.length;
+    }
+  } finally { await reader.cancel().catch(() => {}); }
+  return length === header.length && isPdfBytes(header);
 }
 
 export async function courseFileResponse(base44: any, o: {
-  access: any; lesson: any; index: number; uri: string; name?: string; ip: string; email: string;
+  access: any; lesson: any; index: number; uri: string; name?: string; expectedPdf?: boolean; ip: string; email: string;
 }) {
   const { access: a, lesson, index, uri, ip, email } = o;
   const sr = base44.asServiceRole;
@@ -58,7 +63,7 @@ export async function courseFileResponse(base44: any, o: {
     });
   };
 
-  if (!(await looksPdf(sr, uri, label))) {
+  if (!o.expectedPdf && !(await looksPdf(sr, uri, label))) {
     return plain("Ten format nie ma znaku wodnego — pobranie jest sprawdzane na serwerze, ale pliku nie da się oznaczyć.");
   }
 
@@ -66,7 +71,9 @@ export async function courseFileResponse(base44: any, o: {
   const srcKey = `${uri}#${WM_VERSION}`;
   let lic = (await sr.entities.License.filter({ access_id: a.id, order_id: marker }))[0];
   if (!lic || lic.source_uri !== srcKey || !lic.file_uri) {
-    const orig = new Uint8Array(await (await fetch(await sign(sr, uri, 120))).arrayBuffer());
+    const source = await fetch(await sign(sr, uri, 120), { signal: AbortSignal.timeout(20000) });
+    if (!source.ok) throw new Error("Nie udało się pobrać pliku źródłowego.");
+    const orig = new Uint8Array(await source.arrayBuffer());
     // Plik zapowiedziany jako PDF, a nim nie jest: nie oddajemy oryginału w zamian za kopię ze znakiem wodnym.
     if (!isPdfBytes(orig)) return Response.json({ error: "Ten plik jest uszkodzony albo nie jest PDF-em." }, { status: 422 });
     const licenseId = lic?.license_id || newLicenseId();

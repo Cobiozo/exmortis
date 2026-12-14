@@ -10,7 +10,7 @@ const inp = "w-full bg-[#0A0A0B] border hairline px-3 py-2 text-sm focus:border-
 
 // Kurs / wideo produktu: moduły tworzone raz, lekcje przypisane do modułu po ID,
 // kolejność w module (przeciąganie i przyciski góra/dół) zapisywana trwale w polu „order”.
-export default function LessonsManager({ productId }) {
+export default function LessonsManager({ productId, revision = 0, onChange, sharedProgram = false }) {
   const pid = String(productId);
   const [modules, setModules] = useState(null);
   const [lessons, setLessons] = useState(null);
@@ -23,17 +23,20 @@ export default function LessonsManager({ productId }) {
   const [domErr, setDomErr] = useState("");
 
   const fetchAll = useCallback(async () => {
-    const [ms, ls] = await Promise.all([
+    const [moduleResult, lessonResult] = await Promise.all([
       base44.entities.CourseModule.filter({ product_id: pid }, { sort: "order", limit: 100 }),
       base44.entities.CourseLesson.filter({ product_id: pid }, { sort: "order", limit: 300 }),
     ]);
-    return { mods: ms.items || [], ls: ls.items || [] };
-  }, [pid]);
+    const mods = Array.isArray(moduleResult) ? moduleResult : moduleResult.items || [];
+    const ls = (Array.isArray(lessonResult) ? lessonResult : lessonResult.items || []).filter((l) => !l.archived);
+    return { mods, ls: sharedProgram ? ls.map((l) => ({ ...l, module_id: moduleKey(l, mods) })) : ls };
+  }, [pid, sharedProgram]);
 
   // Migracja zgodna wstecz: dotychczasowe nazwy modułów stają się rekordami CourseModule,
   // lekcje dostają module_id (relacja po ID), a „order” jest numerowane bez duplikatów.
   const prepare = useCallback(async () => {
     let { mods, ls } = await fetchAll();
+    if (sharedProgram) return { mods, ls };
     const known = new Set(mods.map((m) => norm(m.title)));
     const missing = [];
     for (const l of ls) {
@@ -71,16 +74,15 @@ export default function LessonsManager({ productId }) {
       ls = ls.map((l) => (byId.has(l.id) ? { ...l, order: byId.get(l.id) } : l));
     }
     return { mods, ls };
-  }, [fetchAll, pid]);
+  }, [fetchAll, pid, sharedProgram]);
 
   useEffect(() => {
     let alive = true;
-    setModules(null); setLessons(null); setMsg("");
     prepare()
       .then(({ mods, ls }) => { if (alive) { setModules(mods); setLessons(ls); } })
       .catch(() => { if (alive) { setModules([]); setLessons([]); setMsg("Nie udało się wczytać modułów kursu."); } });
     return () => { alive = false; };
-  }, [prepare]);
+  }, [prepare, revision]);
 
   // Komunikat z serwera zamiast cichego niepowodzenia — panel nigdy nie udaje, że zapis się udał.
   const fail = (e) => setMsg(String(e?.response?.data?.error || e?.message || "Nie udało się zapisać zmian. Spróbuj ponownie."));
@@ -90,6 +92,11 @@ export default function LessonsManager({ productId }) {
   const refresh = async () => {
     try {
       const { mods, ls } = await fetchAll();
+      if (sharedProgram) {
+        setModules(mods); setLessons(ls);
+        void onChange?.();
+        return;
+      }
       const flat = flatLessons(mods, ls);
       const changed = flat
         .map((l, i) => ({ id: l.id, order: i + 1 }))
@@ -163,7 +170,8 @@ export default function LessonsManager({ productId }) {
       const m = modules.find((x) => x.id === moduleId);
       const maxOrder = lessons.reduce((s, l) => Math.max(s, Number(l.order) || 0), 0);
       const created = await base44.entities.CourseLesson.create({
-        product_id: pid, title: "Nowa lekcja", module_id: m ? m.id : "", module: m ? m.title : "",
+        product_id: pid, title: "Nowa lekcja", module_id: m?.id || "", module: m?.title || "",
+        ...(sharedProgram ? { module_key: m ? (m.key || `manual-module-${m.id}`) : "", key: `manual-lesson-${crypto.randomUUID()}` } : {}),
         order: maxOrder + 1, published: false,
       });
       // Nowa lekcja od razu na liście (bez czekania na odczyt kopii), potem odświeżenie z serwera.
@@ -177,7 +185,7 @@ export default function LessonsManager({ productId }) {
 
   const addModule = async () => {
     const title = newTitle.trim();
-    if (!title) return;
+    if (!title || busy) return;
     if (modules.some((m) => norm(m.title) === norm(title))) { setMsg("Moduł o tej nazwie już jest na liście."); return; }
     setBusy("mod"); setMsg("");
     try {
@@ -185,6 +193,34 @@ export default function LessonsManager({ productId }) {
       setNewTitle("");
       // Nowy moduł pojawia się natychmiast i zostaje po odświeżeniu — zapis jest już przyjęty przez serwer.
       if (created?.id) setModules((ms) => [...(ms || []), created]);
+      await refresh();
+    } catch (e) { fail(e); } finally { setBusy(""); }
+  };
+
+  const renameModule = async (id, value) => {
+    const title = value.trim();
+    if (!title || modules.some((m) => m.id !== id && norm(m.title) === norm(title))) {
+      setMsg("Wpisz nazwę, która nie jest jeszcze używana w tym kursie.");
+      return false;
+    }
+    setBusy("mod"); setMsg("");
+    try {
+      await base44.entities.CourseModule.update(id, { title });
+      await refresh();
+      return true;
+    } catch (e) { fail(e); return false; } finally { setBusy(""); }
+  };
+
+  const moveModule = async (id, distance) => {
+    const ordered = sortedModules(modules);
+    const from = ordered.findIndex((m) => m.id === id);
+    const to = from + distance;
+    if (busy || from < 0 || !ordered[to]) return;
+    [ordered[from], ordered[to]] = [ordered[to], ordered[from]];
+    setBusy("mod"); setMsg("");
+    try {
+      const updates = ordered.map((m, i) => ({ id: m.id, order: i + 1 })).filter((u, i) => u.order !== ordered[i].order);
+      if (updates.length) await base44.entities.CourseModule.bulkUpdate(updates);
       await refresh();
     } catch (e) { fail(e); } finally { setBusy(""); }
   };
@@ -202,20 +238,17 @@ export default function LessonsManager({ productId }) {
     <div className="mb-10 space-y-4">
       <p className="technical text-[10px] gold-text">MODUŁY I LEKCJE · WIDOCZNE {shown} / {lessons.length}</p>
       <p className="text-xs text-foreground/50 leading-relaxed">
-        Moduł tworzysz raz — w edycji lekcji wybierasz go z listy. Kolejność lekcji w module ustawiasz przeciąganiem
-        albo przyciskami góra/dół; klient widzi dokładnie tę kolejność, a postęp uczestników zostaje.
-        Kupujący dostaje dostęp od razu po płatności (Moje konto → Moje produkty → Otwórz kurs) i widzi tylko lekcje
-        oznaczone „Widoczna dla klientów”. Pliki PDF pod lekcjami są pobierane jako osobista kopia ze znakiem wodnym.
+        Moduł tworzysz raz — w edycji lekcji wybierasz go z listy. Zmień kolejność lekcji przeciąganiem lub strzałkami. Uczestnicy widzą lekcje oznaczone jako widoczne w opublikowanym kursie.
       </p>
 
       <div className="flex flex-wrap gap-2">
         <input className={`${inp} flex-1 min-w-[220px]`} value={newTitle} onChange={(e) => setNewTitle(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") addModule(); }} placeholder="Nazwa nowego modułu, np. Fundament" aria-label="Nazwa nowego modułu" />
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addModule(); } }} placeholder="Nazwa nowego modułu, np. Fundament" aria-label="Nazwa nowego modułu" />
         <button type="button" onClick={addModule} disabled={busy === "mod" || !newTitle.trim()} className="btn-ghost !px-4 !py-2 text-[10px]">
           {busy === "mod" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} DODAJ MODUŁ
         </button>
       </div>
-      {msg && <p className="text-xs gold-text">{msg}</p>}
+      {msg && <p className="text-xs gold-text" role="status">{msg}</p>}
       {domErr && <p className="text-xs text-[#E8C547]">{domErr}</p>}
 
       {mods.length === 0 && orphan.length === 0 && (
@@ -224,11 +257,15 @@ export default function LessonsManager({ productId }) {
 
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="space-y-3">
-          {mods.map((m) => (
+          {mods.map((m, i) => (
             <ModuleSection
               key={m.id}
               module={m}
               moduleId={m.id}
+              onRename={sharedProgram ? (title) => renameModule(m.id, title) : undefined}
+              onModuleUp={sharedProgram && i > 0 ? () => moveModule(m.id, -1) : undefined}
+              onModuleDown={sharedProgram && i < mods.length - 1 ? () => moveModule(m.id, 1) : undefined}
+              moduleBusy={busy === "mod"}
               lessons={flat.filter((l) => moduleKey(l, modules) === m.id)}
               closed={closed.has(m.id)}
               onToggle={() => toggle(m.id)}
@@ -241,6 +278,7 @@ export default function LessonsManager({ productId }) {
               domains={domains}
               onAddDomain={addDomain}
               onChange={refresh}
+              preserveProgress={sharedProgram}
             />
           ))}
           {(orphan.length > 0 || mods.length === 0) && (
@@ -259,6 +297,7 @@ export default function LessonsManager({ productId }) {
               domains={domains}
               onAddDomain={addDomain}
               onChange={refresh}
+              preserveProgress={sharedProgram}
             />
           )}
         </div>

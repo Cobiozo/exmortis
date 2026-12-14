@@ -6,25 +6,44 @@ import KitImport from "./KitImport";
 import KitVideos from "./KitVideos";
 import KitMaterials from "./KitMaterials";
 import KitReadiness from "./KitReadiness";
+import LessonsManager from "../LessonsManager";
 
-// Kurs online — jeden widok w edytorze produktu: import i eksport, nagrania, materiały, gotowość.
-// Ręczna lista lekcji (LessonsManager) zostaje pod spodem do pojedynczych poprawek.
-const TABS = [["import", "Program i import"], ["nagrania", "Nagrania"], ["materialy", "Materiały"], ["gotowosc", "Gotowość i publikacja"]];
+const TABS = [["program", "Moduły i lekcje"], ["import", "Import JSON"], ["nagrania", "Nagrania"], ["materialy", "Materiały"], ["gotowosc", "Gotowość i publikacja"]];
 
 export default function CourseKitPanel({ productId }) {
   const [state, setState] = useState(null);
   const [err, setErr] = useState("");
-  const [tab, setTab] = useState("import");
+  const [tab, setTab] = useState("program");
+  const [savingProgram, setSavingProgram] = useState(false);
+  const [programError, setProgramError] = useState("");
+  const [version, setVersion] = useState(0);
   const load = useCallback(() => {
     setErr("");
-    return kit("admin_state", { product_id: productId }).then(setState).catch((e) => setErr(errText(e, "Nie udało się wczytać kursu.")));
+    return kit("admin_state", { product_id: productId }).then((data) => {
+      setState(data);
+      setVersion((n) => n + 1);
+    }).catch((e) => setErr(errText(e, "Nie udało się wczytać kursu.")));
   }, [productId]);
   useEffect(() => { load(); }, [load]);
 
-  if (err) return <div className="mb-10 border hairline p-4 text-sm text-[#E8C547]">{err} <button type="button" onClick={load} className="underline ml-2">Spróbuj ponownie</button></div>;
+  if (err) return <>
+    <div className="mb-4 border hairline p-4 text-sm text-[#E8C547]" role="alert">{err} <button type="button" onClick={load} className="underline ml-2">Spróbuj ponownie</button></div>
+    <LessonsManager productId={productId} />
+  </>;
   if (!state) return <div className="mb-10 h-24 border hairline flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin gold-text" /></div>;
 
   const spec = state.spec;
+  const saveProgram = async () => {
+    setSavingProgram(true);
+    setProgramError("");
+    try {
+      await kit("admin_program_save", { product_id: productId, program_revision: state.program_revision });
+      await load();
+    } catch (e) {
+      setProgramError(errText(e, "Nie udało się zapisać programu."));
+      await load();
+    } finally { setSavingProgram(false); }
+  };
   const statusLabel = { szkic: "Szkic", gotowy: "Gotowy do odbioru", opublikowany: "Opublikowany", archiwum: "Archiwum" }[spec?.status] || "Brak pakietu";
   return (
     <section className="mb-10 border hairline" aria-labelledby="kurs-kit-h">
@@ -32,7 +51,7 @@ export default function CourseKitPanel({ productId }) {
         <div>
           <p id="kurs-kit-h" className="technical text-[10px] gold-text">KURS ONLINE {spec?.course?.key ? `· ${spec.course.key}` : ""}</p>
           <p className="text-sm text-foreground/70 mt-1">
-            {spec ? <>{spec.course?.title} · wersja treści {spec.course?.contentVersion || "—"} · <span className="text-foreground/90">{statusLabel}</span></> : "Pakiet JSON tworzy cały kurs (moduły, lekcje, zeszyt) jednym krokiem. Moduły i lekcje możesz też dodać ręcznie w sekcji „Moduły i lekcje” poniżej — bez importu."}
+            {spec ? <>{spec.course?.title}{spec.course?.contentVersion && ` · wersja ${spec.course.contentVersion}`} · <span className="text-foreground/90">{statusLabel}</span></> : "Dodaj moduły i lekcje albo wczytaj gotowy pakiet w zakładce Import JSON."}
           </p>
         </div>
         {spec && (
@@ -49,7 +68,19 @@ export default function CourseKitPanel({ productId }) {
           </button>
         ))}
       </div>
+      {state.program_revision && (!spec || state.needs_reconcile) && (
+        <div className="mx-4 mt-4 border hairline p-3 flex flex-wrap items-center gap-3">
+          <p className="flex-1 text-[13px] text-foreground/75">{state.needs_reconcile
+            ? "Zapisz powiązania istniejących modułów i lekcji, aby udostępnić ten sam program w edytorze i na koncie uczestnika."
+            : "Włącz materiały kursu, podgląd uczestnika i publikację treści."}</p>
+          <button type="button" disabled={savingProgram} onClick={saveProgram} className="btn-ghost !px-3 !py-2 text-[12px]">
+            {savingProgram ? "Zapisuję…" : "Zapisz program kursu"}
+          </button>
+          {programError && <p className="w-full text-[13px] text-[#E8C547]" role="alert">{programError}</p>}
+        </div>
+      )}
       <div className="p-4">
+        {tab === "program" && <LessonsManager productId={productId} revision={version} onChange={load} sharedProgram={!!state.program_revision} />}
         {tab === "import" && <KitImport productId={productId} state={state} onDone={load} />}
         {tab === "nagrania" && <KitVideos productId={productId} state={state} onDone={load} />}
         {tab === "materialy" && <KitMaterials productId={productId} state={state} onDone={load} />}
