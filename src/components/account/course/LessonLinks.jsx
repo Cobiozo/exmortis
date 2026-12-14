@@ -26,7 +26,6 @@ export default function LessonLinks({ accessId, previewProductId, lesson }) {
       const a = document.createElement("a");
       a.href = r.data.url;
       a.download = r.data.name || b.label;
-      a.target = "_blank";
       a.rel = "noopener";
       document.body.appendChild(a); a.click(); a.remove();
     } catch { setErr("Nie udało się pobrać pliku. Spróbuj ponownie."); }

@@ -5,8 +5,8 @@ import { checkVideoAbuse } from "../_shared/videoGuard.ts";
 import { normalizeServerVideo, normalizeVideo } from "../_shared/libraryMedia.ts";
 import { libSettings } from "../_shared/libraryAccess.ts";
 import { signServerVideo } from "../_shared/videoSign.ts";
-import { publicButtons, buttonFile } from "../_shared/lessonButtons.ts";
-import { courseFileResponse } from "../_shared/courseFile.ts";
+import { buttonFile } from "../_shared/lessonButtons.ts";
+import { canDownloadCourseFile, courseFileResponse, courseLessonButtons } from "../_shared/courseFile.ts";
 import {
   normalizePackage, planImport, applyAtomic, summarize, readSpec, updateLessonData,
   exportPackage, lessonVideos, legacyFields, STATUSES, linkCards, readProgram, projectProgram, newCourseSpec, resolveCourseMaterial, writeLessonOrder,
@@ -45,7 +45,7 @@ function readiness(spec: any, lessons: any[], product: any) {
   ];
 }
 
-const lessonOut = (l: any, prog?: any) => {
+const lessonOut = (l: any, prog: any, access: any, preview: boolean) => {
   const videos = lessonVideos(l);
   return {
     id: l.id, key: l.key || "", title: l.title, description: l.description || "", module: l.module || "", module_key: l.module_key || "",
@@ -53,7 +53,7 @@ const lessonOut = (l: any, prog?: any) => {
     videos: videos.map((v: any) => ({ key: v.key, title: v.title || "", duration_s: Number(v.duration_s) || 0, has: !!(v.uri || v.url) })),
     has_video: videos.some((v: any) => v.uri || v.url), duration_min: l.duration_min || null,
     kind: l.media_kind === "audio" ? "audio" : "wideo", cover: l.media_kind === "audio" ? (l.cover || "") : "",
-    buttons: publicButtons(l.buttons),
+    buttons: courseLessonButtons(access, l.buttons, preview),
     position_s: prog?.position_s || 0, completed: !!prog?.completed, video_key: videos.find((v: any) => prog?.video_key && (v.key === prog.video_key || v.legacy_key === prog.video_key))?.key || "",
   };
 };
@@ -316,7 +316,9 @@ const handler = async function (req) {
       const prog = (preview ? [] : await sr.LessonProgress.filter({ user_email: email, product_id: pid }, "-updated_date", 300)) as any[];
       const byL = new Map(prog.map((p: any) => [p.lesson_id, p]));
       const last = prog[0]?.lesson_id || null;
-      const downloads = (spec.materials || []).map((m: any) => resolveCourseMaterial(m, lessons)).filter((m: any) => m.file_uri);
+      const downloads = (spec.materials || [])
+        .map((m: any) => resolveCourseMaterial(m, lessons))
+        .filter((m: any) => m.file_uri && canDownloadCourseFile(access, m.file_name || m.file, preview));
       const pdfs = downloads.filter((m: any) => m.kind === "pdf");
       const marked = pdfs.filter((m: any) => /(?:^|[-_])zeszyt(?:[-_]pdf)?$/i.test(m.key));
       const workbookPdf = marked.length === 1 ? marked[0] : linked.workbook && pdfs.length === 1 ? pdfs[0] : null;
@@ -328,7 +330,7 @@ const handler = async function (req) {
           workbook_pdf: workbookPdf ? { key: workbookPdf.key, lesson_id: workbookPdf.linked?.lesson.id || null } : null,
           workbook: linked.workbook ? { key: linked.workbook.key, version: linked.workbook.version, title: linked.workbook.title || "", cards: linked.workbook.cards.map((c: any) => ({ key: c.key, label: c.label, title: c.title, kind: c.kind, lessons: c.lessons || [] })) } : null,
         },
-        lessons: lessons.map((l) => lessonOut(l, byL.get(l.id))),
+        lessons: lessons.map((l) => lessonOut(l, byL.get(l.id), access, preview)),
       });
     }
 
@@ -350,7 +352,7 @@ const handler = async function (req) {
       // PDF: osobista kopia ze znakiem wodnym (jak e-booki); inne formaty: pobranie sprawdzane na serwerze, bez znaku.
       return await courseFileResponse(base44, {
         access, lesson: m.linked?.lesson || { id: `mat:${m.key}`, title: m.title || "Materiał", product_id: pid },
-        index: m.linked?.index ?? 0, uri: m.file_uri, name: m.file_name || m.title, expectedPdf: m.kind === "pdf",
+        index: m.linked?.index ?? 0, uri: m.file_uri, name: m.file_name || m.file || m.title, expectedPdf: m.kind === "pdf", preview,
         ip: clientIp(req), email,
       });
     }
@@ -364,7 +366,7 @@ const handler = async function (req) {
       const uri = buttonFile(lesson.buttons, index);
       if (!uri) return bad("Nie ma takiego pliku", 404);
       const button = lesson.buttons[index];
-      return courseFileResponse(base44, { access, lesson, index, uri, name: button.file_name || button.label, ip: clientIp(req), email });
+      return courseFileResponse(base44, { access, lesson, index, uri, name: button.file_name || button.label, preview, ip: clientIp(req), email });
     }
 
     if (body.action === "play") {

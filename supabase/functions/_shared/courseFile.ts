@@ -6,6 +6,25 @@
 // Typ pliku sprawdzamy z zawartości, nie z nazwy: pliki wgrywane w panelu często nie mają rozszerzenia .pdf
 // ani w nazwie, ani w URI (np. „Karta pracy”), a mimo to są PDF-em.
 import { personalizePdf, newLicenseId, WM_VERSION } from "./pdfLicense.ts";
+import { publicButtons } from "./lessonButtons.ts";
+
+const M01 = "b423ba51-687e-4db3-9115-6afc6cbc0a13";
+
+export function hasCoursePurchase(access: any) {
+  const purchased = (entry: any) => entry?.source === "zakup" && !!entry.order_id;
+  return purchased(access) || (Array.isArray(access?.history) && access.history.some(purchased));
+}
+
+export function canDownloadCourseFile(access: any, fileName: unknown, preview = false) {
+  const workbook = /^exmortis_m01_zeszyt_uczestnika(?:_[^/]+)?[.]pdf$/i.test(String(fileName || "").trim());
+  return preview || access.product_id !== M01 || !workbook || hasCoursePurchase(access);
+}
+
+export function courseLessonButtons(access: any, buttons: unknown, preview = false) {
+  return publicButtons(buttons).filter((button) => !button || button.kind !== "plik"
+    || canDownloadCourseFile(access, (buttons as any[])[button.index]?.file_name, preview));
+}
+
 
 const pdfByName = (uri: string, name: string) =>
   /\.pdf(\?|$)/i.test(String(name || "")) || /\.pdf(\?|$)/i.test(String(uri || ""));
@@ -46,11 +65,15 @@ async function looksPdf(sr: any, uri: string, name: string) {
 }
 
 export async function courseFileResponse(base44: any, o: {
-  access: any; lesson: any; index: number; uri: string; name?: string; expectedPdf?: boolean; ip: string; email: string;
+  access: any; lesson: any; index: number; uri: string; name?: string; expectedPdf?: boolean; preview?: boolean; ip: string; email: string;
 }) {
   const { access: a, lesson, index, uri, ip, email } = o;
   const sr = base44.asServiceRole;
   const label = String(o.name || lesson.title || "plik");
+  if (!canDownloadCourseFile(a, label, o.preview)) {
+    return Response.json({ error: "Ten PDF jest dostępny dla klientów, którzy kupili kurs." }, { status: 403 });
+  }
+
 
   // Pobranie bez znaku wodnego (inny format albo plik, który PDF-em nie jest) — zawsze podpisany, krótki link.
   const plain = async (note?: string) => {
