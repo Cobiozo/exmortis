@@ -6,7 +6,7 @@ import { normalizeServerVideo, normalizeVideo } from "../_shared/libraryMedia.ts
 import { libSettings } from "../_shared/libraryAccess.ts";
 import { signServerVideo } from "../_shared/videoSign.ts";
 import { buttonFile } from "../_shared/lessonButtons.ts";
-import { canDownloadCourseFile, courseFileResponse, courseLessonButtons } from "../_shared/courseFile.ts";
+import { canDownloadCourseFile, courseFileResponse, courseLessonButtons, isM01Workbook } from "../_shared/courseFile.ts";
 import {
   normalizePackage, planImport, applyAtomic, summarize, readSpec, updateLessonData,
   exportPackage, lessonVideos, legacyFields, STATUSES, linkCards, readProgram, projectProgram, newCourseSpec, resolveCourseMaterial, writeLessonOrder,
@@ -301,7 +301,7 @@ const handler = async function (req) {
       access = a;
     }
     // Szkic, kurs gotowy do odbioru i archiwum są niewidoczne dla uczestników (także z dostępem) — tylko podgląd administratora.
-    const program = ["outline", "workbook", "material"].includes(body.action)
+    const program = ["outline", "workbook", "material", "material_pdf"].includes(body.action)
       ? projectProgram(pid, await readProgram(base44, pid))
       : null;
     const rawSpec = program ? program.spec : await readSpec(base44, pid);
@@ -318,7 +318,7 @@ const handler = async function (req) {
       const last = prog[0]?.lesson_id || null;
       const downloads = (spec.materials || [])
         .map((m: any) => resolveCourseMaterial(m, lessons))
-        .filter((m: any) => m.file_uri && canDownloadCourseFile(access, m.file_name || m.file, preview));
+        .filter((m: any) => m.file_uri && canDownloadCourseFile(access, m.file_name || m.file || m.title, preview));
       const pdfs = downloads.filter((m: any) => m.kind === "pdf");
       const marked = pdfs.filter((m: any) => /(?:^|[-_])zeszyt(?:[-_]pdf)?$/i.test(m.key));
       const workbookPdf = marked.length === 1 ? marked[0] : linked.workbook && pdfs.length === 1 ? pdfs[0] : null;
@@ -326,7 +326,7 @@ const handler = async function (req) {
         preview, product_id: pid, name: access.product_name, type: access.product_type, valid_until: access.valid_until || null, last_lesson_id: last,
         spec: {
           status: spec.status, course: spec.course, modules: spec.modules || [],
-          materials: downloads.map((m: any) => ({ key: m.key, title: m.title, description: m.description || "", version: m.version || "", size: m.size || 0, file_name: m.file_name || "" })),
+          materials: downloads.map((m: any) => ({ key: m.key, title: m.title, description: m.description || "", version: m.version || "", size: m.size || 0, file_name: m.file_name || "", ...(!preview && isM01Workbook(pid, m.file_name || m.file || m.title) ? { reader: true } : {}) })),
           workbook_pdf: workbookPdf ? { key: workbookPdf.key, lesson_id: workbookPdf.linked?.lesson.id || null } : null,
           workbook: linked.workbook ? { key: linked.workbook.key, version: linked.workbook.version, title: linked.workbook.title || "", cards: linked.workbook.cards.map((c: any) => ({ key: c.key, label: c.label, title: c.title, kind: c.kind, lessons: c.lessons || [] })) } : null,
         },
@@ -344,15 +344,20 @@ const handler = async function (req) {
         lessons: lessons.map((l) => ({ id: l.id, key: l.key, title: l.title, cards: l.cards || [] })) });
     }
 
-    if (body.action === "material") {
-      const entry = (spec?.materials || []).find((m: any) => m.key === String(body.key || ""));
-      if (!entry) return bad("Nie ma takiego materiału", 404);
-      const m = resolveCourseMaterial(entry, program!.lessons.filter(visible));
-      if (!m.file_uri) return bad("Nie ma takiego materiału", 404);
+    if (body.action === "material" || body.action === "material_pdf") {
+      const workbookBytes = body.action === "material_pdf";
+      const entries = spec?.materials || [];
+      const visibleLessons = program!.lessons.filter(visible);
+      const m = workbookBytes
+        ? entries.map((entry: any) => resolveCourseMaterial(entry, visibleLessons))
+          .find((file: any) => file.kind === "pdf" && isM01Workbook(pid, file.file_name || file.file || file.title))
+        : entries.filter((entry: any) => entry.key === String(body.key || ""))
+          .map((entry: any) => resolveCourseMaterial(entry, visibleLessons))[0];
+      if (!m?.file_uri) return bad("Nie ma takiego materiału", 404);
       // PDF: osobista kopia ze znakiem wodnym (jak e-booki); inne formaty: pobranie sprawdzane na serwerze, bez znaku.
       return await courseFileResponse(base44, {
         access, lesson: m.linked?.lesson || { id: `mat:${m.key}`, title: m.title || "Materiał", product_id: pid },
-        index: m.linked?.index ?? 0, uri: m.file_uri, name: m.file_name || m.file || m.title, expectedPdf: m.kind === "pdf", preview,
+        index: m.linked?.index ?? 0, uri: m.file_uri, name: m.file_name || m.file || m.title, expectedPdf: m.kind === "pdf", preview, workbookBytes,
         ip: clientIp(req), email,
       });
     }

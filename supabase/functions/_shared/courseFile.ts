@@ -15,16 +15,27 @@ export function hasCoursePurchase(access: any) {
   return purchased(access) || (Array.isArray(access?.history) && access.history.some(purchased));
 }
 
+export function isM01Workbook(productId: unknown, fileName: unknown) {
+  const name = String(fileName || "").trim();
+  return productId === M01 && (
+    /^exmortis_m01_zeszyt_uczestnika(?:_[^/]+)?[.]pdf$/i.test(name)
+    || /^(?:pobierz )?zeszyt uczestnika(?: [–—-] pdf| [(]pdf do druku[)])?$/i.test(name)
+  );
+}
+
 export function canDownloadCourseFile(access: any, fileName: unknown, preview = false) {
-  const workbook = /^exmortis_m01_zeszyt_uczestnika(?:_[^/]+)?[.]pdf$/i.test(String(fileName || "").trim());
-  return preview || access.product_id !== M01 || !workbook || hasCoursePurchase(access);
+  return preview || !isM01Workbook(access.product_id, fileName) || hasCoursePurchase(access);
 }
 
 export function courseLessonButtons(access: any, buttons: unknown, preview = false) {
-  return publicButtons(buttons).filter((button) => !button || button.kind !== "plik"
-    || canDownloadCourseFile(access, (buttons as any[])[button.index]?.file_name, preview));
+  return publicButtons(buttons).flatMap((button) => {
+    if (!button || button.kind !== "plik") return button ? [button] : [];
+    const file = (buttons as any[])[button.index];
+    const name = file.file_name || file.label;
+    if (!canDownloadCourseFile(access, name, preview)) return [];
+    return [{ ...button, ...(!preview && isM01Workbook(access.product_id, name) ? { reader: true } : {}) }];
+  });
 }
-
 
 const pdfByName = (uri: string, name: string) =>
   /\.pdf(\?|$)/i.test(String(name || "")) || /\.pdf(\?|$)/i.test(String(uri || ""));
@@ -65,13 +76,22 @@ async function looksPdf(sr: any, uri: string, name: string) {
 }
 
 export async function courseFileResponse(base44: any, o: {
-  access: any; lesson: any; index: number; uri: string; name?: string; expectedPdf?: boolean; preview?: boolean; ip: string; email: string;
+  access: any; lesson: any; index: number; uri: string; name?: string; expectedPdf?: boolean; preview?: boolean; workbookBytes?: boolean; ip: string; email: string;
 }) {
   const { access: a, lesson, index, uri, ip, email } = o;
   const sr = base44.asServiceRole;
   const label = String(o.name || lesson.title || "plik");
   if (!canDownloadCourseFile(a, label, o.preview)) {
     return Response.json({ error: "Ten PDF jest dostępny dla klientów, którzy kupili kurs." }, { status: 403 });
+  }
+  const workbook = isM01Workbook(a.product_id, label);
+  if (o.workbookBytes && (!workbook || o.preview)) {
+    return Response.json({ error: "Nie ma takiego materiału." }, { status: 404 });
+  }
+  if (workbook && !o.preview && !o.workbookBytes) {
+    return Response.json({ url: `/konto/czytaj/${encodeURIComponent(a.id)}/zeszyt` }, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
 
 
@@ -120,10 +140,21 @@ export async function courseFileResponse(base44: any, o: {
   }
   await sr.entities.License.update(lic.id, { downloads: (lic.downloads || 0) + 1 });
   await sr.entities.SecurityLog.create({ type: "pdf", user_email: email, ip, details: `Kurs: ${lesson.title} · ${lic.license_id}` });
+  const name = `${safeName(label).replace(/\.pdf$/i, "")}_exmortis_${a.id.slice(-6).toUpperCase()}.pdf`;
+  if (o.workbookBytes) {
+    const file = await fetch(await sign(sr, lic.file_uri, 60), { signal: AbortSignal.timeout(20000), redirect: "error" });
+    if (!file.ok || !file.body) throw new Error("Nie udało się odczytać kopii PDF.");
+    return new Response(file.body, { headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${name}"`,
+      "Cache-Control": "private, no-store",
+      "X-Robots-Tag": "noindex",
+    } });
+  }
   const { signed_url } = await sr.integrations.Core.CreateFileSignedUrl({ file_uri: lic.file_uri, expires_in: 600 });
   return Response.json({
     url: signed_url,
-    name: `${safeName(label).replace(/\.pdf$/i, "")}_exmortis_${a.id.slice(-6).toUpperCase()}.pdf`,
+    name,
     watermarked: true,
   });
 }
