@@ -110,7 +110,7 @@ export default function PdfReader({ src, downloadUrl, storageId, title, onRetry,
   const [progress, setProgress] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const save = async () => {
+  const download = async () => {
     setSaving(true); setSaveError("");
     try { await onDownload(); }
     catch (error) { setSaveError(error.message || "Nie udało się pobrać PDF."); }
@@ -269,7 +269,7 @@ export default function PdfReader({ src, downloadUrl, storageId, title, onRetry,
           <button className={`${btn} text-xs`} onClick={() => setZoomI(3)} aria-label="Dopasuj do szerokości">{Math.round(ZOOMS[zoomI] * 100)}%</button>
           <button className={btn} onClick={() => setZoomI((z) => Math.min(ZOOMS.length - 1, z + 1))} disabled={zoomI === ZOOMS.length - 1} aria-label="Powiększ"><Plus className="h-4 w-4" /></button>
           <button className={btn} onClick={toggleFull} aria-label={full ? "Zamknij pełny ekran" : "Pełny ekran"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
-          {onDownload && <button type="button" className={btn} onClick={save} disabled={!doc || saving} aria-label="Pobierz PDF" title="Pobierz PDF"><Download className="h-4 w-4" /></button>}
+          {onDownload && <button type="button" className={btn} onClick={download} disabled={!doc || saving} aria-label="Pobierz PDF" title="Pobierz PDF"><Download className="h-4 w-4" /></button>}
           {downloadUrl && <a className={btn} href={downloadUrl} rel="noopener" aria-label="Pobierz PDF" title="Pobierz PDF"><Download className="h-4 w-4" /></a>}
         </div>
       </div>

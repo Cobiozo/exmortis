@@ -6,7 +6,7 @@ import { normalizeServerVideo, normalizeVideo } from "../_shared/libraryMedia.ts
 import { libSettings } from "../_shared/libraryAccess.ts";
 import { signServerVideo } from "../_shared/videoSign.ts";
 import { buttonFile } from "../_shared/lessonButtons.ts";
-import { canDownloadCourseFile, courseFileResponse, courseLessonButtons, isM01Workbook } from "../_shared/courseFile.ts";
+import { canDownloadCourseFile, courseFileResponse, courseLessonButtons, hasCoursePurchase, isM01Workbook } from "../_shared/courseFile.ts";
 import {
   normalizePackage, planImport, applyAtomic, summarize, readSpec, updateLessonData,
   exportPackage, lessonVideos, legacyFields, STATUSES, linkCards, readProgram, projectProgram, newCourseSpec, resolveCourseMaterial, writeLessonOrder,
@@ -300,6 +300,9 @@ const handler = async function (req) {
       pid = a.product_id;
       access = a;
     }
+    if (body.action === "material_pdf" && (preview || !hasCoursePurchase(access))) {
+      return bad("Zeszyt wymaga zakupu M01 i aktywnego dostępu.", 403);
+    }
     // Szkic, kurs gotowy do odbioru i archiwum są niewidoczne dla uczestników (także z dostępem) — tylko podgląd administratora.
     const program = ["outline", "workbook", "material", "material_pdf"].includes(body.action)
       ? projectProgram(pid, await readProgram(base44, pid))
@@ -348,11 +351,10 @@ const handler = async function (req) {
       const workbookBytes = body.action === "material_pdf";
       const entries = spec?.materials || [];
       const visibleLessons = program!.lessons.filter(visible);
-      const m = workbookBytes
-        ? entries.map((entry: any) => resolveCourseMaterial(entry, visibleLessons))
-          .find((file: any) => file.kind === "pdf" && isM01Workbook(pid, file.file_name || file.file || file.title))
-        : entries.filter((entry: any) => entry.key === String(body.key || ""))
-          .map((entry: any) => resolveCourseMaterial(entry, visibleLessons))[0];
+      const entry = entries.find((m: any) => workbookBytes
+        ? m.kind === "pdf" && isM01Workbook(pid, m.file_name || m.file || m.title)
+        : m.key === String(body.key || ""));
+      const m = entry && resolveCourseMaterial(entry, visibleLessons);
       if (!m?.file_uri) return bad("Nie ma takiego materiału", 404);
       // PDF: osobista kopia ze znakiem wodnym (jak e-booki); inne formaty: pobranie sprawdzane na serwerze, bez znaku.
       return await courseFileResponse(base44, {

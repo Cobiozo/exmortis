@@ -68,7 +68,7 @@ function Materials({ items, call, accessId, workbook = null }) {
     setBusy(m.key + download); setErr(""); setNote("");
     try {
       if (m.reader) {
-        await downloadCourseWorkbook(accessId).catch((error) => { throw { data: { error: error.message } }; });
+        await downloadCourseWorkbook(accessId);
         return;
       }
       const r = await call("material", { key: m.key });
@@ -77,7 +77,7 @@ function Materials({ items, call, accessId, workbook = null }) {
       const a = document.createElement("a");
       a.href = r.url; a.rel = "noopener"; if (download) a.download = r.name || `${m.title}.pdf`; else a.target = "_blank";
       document.body.appendChild(a); a.click(); a.remove();
-    } catch (e) { setErr(errText(e, "Nie udało się otworzyć pliku.")); } finally { setBusy(""); }
+    } catch (e) { setErr(errText(e, (m.reader && e.message) || "Nie udało się otworzyć pliku.")); } finally { setBusy(""); }
   };
   const readerPath = accessId ? courseWorkbookReaderPath(accessId) : "";
   if (workbook?.reader && readerPath) return (
