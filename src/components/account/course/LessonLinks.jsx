@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, Music, ExternalLink, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { courseWorkbookReaderPath } from "@/lib/courseWorkbookFile";
 
 const kindLabel = { plik: "Pobierz", utwor: "Otwórz w Głosie", link: "Otwórz link" };
 
@@ -50,13 +51,15 @@ export default function LessonLinks({ accessId, previewProductId, lesson }) {
               </span>
               {busy === b.index
                 ? <Loader2 className="h-4 w-4 shrink-0 animate-spin gold-text" aria-hidden="true" />
-                : <span className="shrink-0 text-[12px] gold-text">{kindLabel[b.kind] || "Otwórz"}</span>}
+                : <span className="shrink-0 text-[12px] gold-text">{(b.reader ? "Otwórz w czytniku" : kindLabel[b.kind]) || "Otwórz"}</span>}
             </>
           );
           const cls = "w-full min-h-12 px-4 py-3 flex items-center gap-3 text-left hover:bg-[#0F0F10] disabled:opacity-60";
           return (
             <li key={b.index}>
-              {b.kind === "plik" ? (
+              {b.reader && accessId ? (
+                <Link to={courseWorkbookReaderPath(accessId)} className={cls}>{inner}</Link>
+              ) : b.kind === "plik" ? (
                 <button type="button" onClick={() => download(b)} disabled={busy >= 0} className={cls} aria-busy={busy === b.index}>{inner}</button>
               ) : b.url?.startsWith("/") ? (
                 <Link to={b.url} className={cls}>{inner}</Link>

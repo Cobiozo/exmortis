@@ -93,7 +93,7 @@ function Page({ doc, num, width, ratio, register, root, onGoTo }) {
 }
 
 // Czytnik PDF w przeglądarce: przewijanie stron, powiększenie, pełny ekran, zapamiętana strona, pobieranie.
-export default function PdfReader({ src, downloadUrl, storageId, title, onRetry }) {
+export default function PdfReader({ src, downloadUrl, storageId, title, onRetry, requestFile, onDownload }) {
   const box = useRef(null);
   const scroller = useRef(null);
   const pages = useRef(new Map());
@@ -108,6 +108,14 @@ export default function PdfReader({ src, downloadUrl, storageId, title, onRetry 
   const [jump, setJump] = useState("");
 
   const [progress, setProgress] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const save = async () => {
+    setSaving(true); setSaveError("");
+    try { await onDownload(); }
+    catch (error) { setSaveError(error.message || "Nie udało się pobrać PDF."); }
+    finally { setSaving(false); }
+  };
 
   // Plik pobieramy sami (postęp, czytelny powód błędu), potem pdf.js dostaje gotowe bajty.
   useEffect(() => {
@@ -119,7 +127,9 @@ export default function PdfReader({ src, downloadUrl, storageId, title, onRetry 
     (async () => {
       let stage = "pobieranie";
       try {
-        const res = await fetch(src, { credentials: "same-origin", signal: ctrl.signal, cache: "no-store" });
+        const res = requestFile
+          ? await requestFile(ctrl.signal)
+          : await fetch(src, { credentials: "same-origin", signal: ctrl.signal, cache: "no-store" });
         if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { name: "HttpError", status: res.status });
         const total = Number(res.headers.get("content-length")) || 0;
         let bytes;
@@ -164,13 +174,16 @@ export default function PdfReader({ src, downloadUrl, storageId, title, onRetry 
           browser: navigator.userAgent.slice(0, 300),
           at: new Date().toISOString(),
         }).catch(() => {});
-        setErr(e?.status === 410 || e?.status === 404
+        setErr(requestFile && [401, 403].includes(e?.status)
+          ? "Zeszyt wymaga zakupu M01 i aktywnego dostępu."
+          : e?.status === 410 || e?.status === 404
           ? "Link do pliku wygasł. Kliknij „Spróbuj ponownie”."
+          : requestFile ? "Nie udało się otworzyć zeszytu. Spróbuj ponownie."
           : "Nie udało się otworzyć e-booka w czytniku. Spróbuj ponownie albo pobierz plik.");
       }
     })();
     return () => { dead = true; ctrl.abort(); task?.destroy?.(); if (loaded) loaded.destroy(); };
-  }, [src, storageId]);
+  }, [src, storageId, requestFile]);
 
   // Szerokość dostępna na stronę (zmienia się przy obrocie telefonu i pełnym ekranie).
   useEffect(() => {
@@ -256,9 +269,11 @@ export default function PdfReader({ src, downloadUrl, storageId, title, onRetry 
           <button className={`${btn} text-xs`} onClick={() => setZoomI(3)} aria-label="Dopasuj do szerokości">{Math.round(ZOOMS[zoomI] * 100)}%</button>
           <button className={btn} onClick={() => setZoomI((z) => Math.min(ZOOMS.length - 1, z + 1))} disabled={zoomI === ZOOMS.length - 1} aria-label="Powiększ"><Plus className="h-4 w-4" /></button>
           <button className={btn} onClick={toggleFull} aria-label={full ? "Zamknij pełny ekran" : "Pełny ekran"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+          {onDownload && <button type="button" className={btn} onClick={save} disabled={!doc || saving} aria-label="Pobierz PDF" title="Pobierz PDF"><Download className="h-4 w-4" /></button>}
           {downloadUrl && <a className={btn} href={downloadUrl} rel="noopener" aria-label="Pobierz PDF" title="Pobierz PDF"><Download className="h-4 w-4" /></a>}
         </div>
       </div>
+      {saveError && <p role="alert" className="px-3 py-2 text-sm text-[#E8C547]">{saveError}</p>}
       {resume > 0 && (
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-xs bg-[#16140E] border-b hairline">
           <span className="text-foreground/75">Ostatnio czytano stronę {resume}.</span>
@@ -277,7 +292,7 @@ export default function PdfReader({ src, downloadUrl, storageId, title, onRetry 
             </div>
           </div>
         ) : !doc ? (
-          <div className="py-24 flex flex-col items-center gap-3 text-xs text-foreground/55"><Loader2 className="h-6 w-6 animate-spin gold-text" />Otwieram e-book{progress > 0 ? ` · ${progress}%` : "…"}</div>
+          <div className="py-24 flex flex-col items-center gap-3 text-xs text-foreground/55"><Loader2 className="h-6 w-6 animate-spin gold-text" />Otwieram {requestFile ? "zeszyt" : "e-book"}{progress > 0 ? ` · ${progress}%` : "…"}</div>
         ) : (
           <div className="py-3 space-y-3" style={{ minWidth: width + 24 }}>
             {Array.from({ length: total }, (_, i) => (

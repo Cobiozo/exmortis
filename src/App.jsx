@@ -148,6 +148,7 @@ const AuthenticatedApp = () => {
             <Route path="/konto/kurs/:accessId" element={<CoursePlayer />} />
             <Route path="/konto/kurs/podglad/:productId" element={<CoursePlayer />} />
             <Route path="/konto/czytaj/:accessId" element={<Czytnik />} />
+            <Route path="/konto/czytaj/:accessId/zeszyt" element={<Czytnik courseWorkbook />} />
             <Route path="/konto/rozdroza/*" element={<Rozdroza />} />
           </Route>
         </Route>

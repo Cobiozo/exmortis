@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { courseWorkbookReaderPath, downloadCourseWorkbook } from "@/lib/courseWorkbookFile";
 import { ArrowLeft, Loader2, ChevronDown, CheckCircle2, Circle, PlayCircle, Clock, NotebookPen, FileText, Download, ExternalLink } from "lucide-react";
 import LessonPlayer from "@/components/account/course/LessonPlayer";
 import AudioLessonPlayer from "@/components/account/course/AudioLessonPlayer";
@@ -59,13 +60,17 @@ function ModuleNav({ modules, lessons, current, onPick }) {
   );
 }
 
-function Materials({ items, call, workbook = null }) {
+function Materials({ items, call, accessId, workbook = null }) {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
   const open = async (m, download) => {
     setBusy(m.key + download); setErr(""); setNote("");
     try {
+      if (m.reader) {
+        await downloadCourseWorkbook(accessId).catch((error) => { throw { data: { error: error.message } }; });
+        return;
+      }
       const r = await call("material", { key: m.key });
       // Serwer mówi wprost, czy plik dostał znak wodny (PDF) — inne formaty bez zabezpieczenia.
       if (r.note) setNote(r.note);
@@ -74,6 +79,10 @@ function Materials({ items, call, workbook = null }) {
       document.body.appendChild(a); a.click(); a.remove();
     } catch (e) { setErr(errText(e, "Nie udało się otworzyć pliku.")); } finally { setBusy(""); }
   };
+  const readerPath = accessId ? courseWorkbookReaderPath(accessId) : "";
+  if (workbook?.reader && readerPath) return (
+    <Link to={readerPath} className="mt-6 btn-ghost !px-4 !py-2.5">Otwórz zeszyt PDF w czytniku</Link>
+  );
   if (workbook) return (
     <div className="mt-6 space-y-2">
       <button type="button" disabled={!!busy} onClick={() => open(workbook, true)} className="btn-ghost !px-4 !py-2.5">
@@ -95,8 +104,10 @@ function Materials({ items, call, workbook = null }) {
             {m.description && <p className="text-[13px] text-foreground/65 mt-1">{m.description}</p>}
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => open(m, false)} disabled={!!busy} className="btn-ghost !px-3 !py-2.5">{busy === m.key + false ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />} Otwórz</button>
-            <button type="button" onClick={() => open(m, true)} disabled={!!busy} className="btn-relic !px-3 !py-2.5">{busy === m.key + true ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Pobierz</button>
+            {m.reader && readerPath
+              ? <Link to={readerPath} className="btn-ghost !px-3 !py-2.5">Otwórz w czytniku</Link>
+              : <button type="button" onClick={() => open(m, false)} disabled={!!busy} className="btn-ghost !px-3 !py-2.5">{busy === m.key + false ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />} Otwórz</button>}
+            <button type="button" onClick={() => open(m, true)} disabled={!!busy} className="btn-relic !px-3 !py-2.5">{busy === m.key + true ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} {m.reader ? "Pobierz PDF" : "Pobierz"}</button>
           </div>
         </div>
       ))}
@@ -219,7 +230,7 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
                   onNext={vIdx >= 0 && vIdx < lesson.videos.length - 1 ? () => setVideoKey(lesson.videos[vIdx + 1].key) : next ? () => pick(next.id) : null}
                   nextTitle={vIdx >= 0 && vIdx < lesson.videos.length - 1 ? (lesson.videos[vIdx + 1].title || `nagranie ${vIdx + 2}`) : next?.title} />
               ))}
-              {printable && <Materials items={materials} call={call} workbook={printable} />}
+              {printable && <Materials items={materials} call={call} accessId={accessId} workbook={printable} />}
               {lessonCards.length > 0 && (
                 <div className="mt-8 border hairline p-4">
                   <p className="technical text-[10px] gold-text mb-3">ĆWICZENIA DO TEJ LEKCJI · DOBROWOLNE</p>
@@ -255,7 +266,7 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
       )}
 
       <div id="panel-materialy" role="tabpanel" aria-labelledby="tab-materialy" hidden={tab !== "materialy"} className="mt-8">
-        {tab === "materialy" && <Materials items={materials} call={call} />}
+        {tab === "materialy" && <Materials items={materials} call={call} accessId={accessId} />}
       </div>
     </div>
   );
