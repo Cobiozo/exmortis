@@ -2,12 +2,16 @@ import React, { useState } from "react";
 import { FileText, Headphones, Film, Layers, Download, BookOpen, Loader2, Play } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { kit } from "@/lib/kurs";
+import { courseWorkbookReaderPath } from "@/lib/courseWorkbookFile";
 import CoverStage from "@/components/exmortis/shop/CoverStage";
 import AccessLine from "./AccessLine";
 import { TYPE_LABEL } from "./accountUtils";
 
 const ICONS = { pdf: FileText, audio: Headphones, wideo: Film, kurs: Layers, zestaw: Layers };
 const ico = "h-4 w-4";
+const M01_SLUG = "sztuka-s-uchania-dlaczego-ludzie-przestaj-nam-m-wi-wa-ne-rzeczy";
 
 // Kafelek w „Moich produktach”.
 export default function ProductTile({ p }) {
@@ -15,6 +19,17 @@ export default function ProductTile({ p }) {
   const [err, setErr] = useState("");
   const [audio, setAudio] = useState(null);
   const Icon = ICONS[p.type] || FileText;
+  const { data: hasWorkbookPdf } = useQuery({
+    queryKey: ["course-workbook-pdf", p.access_id],
+    enabled: Boolean(p.active && p.type === "kurs" && p.slug === M01_SLUG && p.access_id),
+    queryFn: async () => {
+      const course = await kit("outline", { access_id: p.access_id });
+      return course?.spec?.materials?.some((material) => material.reader === true) ?? false;
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+
 
   const getUrl = async () => {
     setBusy(true);
@@ -79,6 +94,7 @@ export default function ProductTile({ p }) {
             <div className="flex flex-wrap gap-2">
               <Link to={`/konto/kurs/${p.access_id}`} className="btn-relic !px-4 !py-2.5"><Play className={ico} strokeWidth={1.25} /> {(p.course_started || p.lessons_done > 0) && p.lessons_done < p.lessons_total ? "Kontynuuj" : p.type === "kurs" ? "Otwórz kurs" : "Oglądaj"}</Link>
               {p.has_workbook && p.course_started && <Link to={`/konto/kurs/${p.access_id}?widok=zeszyt`} className="btn-ghost !px-4 !py-2.5"><BookOpen className={ico} strokeWidth={1.25} /> Mój zeszyt</Link>}
+              {hasWorkbookPdf && <Link to={courseWorkbookReaderPath(p.access_id)} className="btn-ghost !px-4 !py-2.5"><FileText className={ico} strokeWidth={1.25} /> Zeszyt PDF</Link>}
             </div>
           )}
           {err && <p className="text-xs text-[#E8C547]">{err}</p>}
