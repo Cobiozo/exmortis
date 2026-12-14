@@ -82,9 +82,22 @@ export default function LessonsManager({ productId }) {
     return () => { alive = false; };
   }, [prepare]);
 
+  // Odczyt po zapisie + dopełnienie numeracji: „order” zawsze 1…n w kolejności modułów,
+  // więc spis uczestnika (sortowanie po order) pokazuje te same moduły i lekcje.
   const refresh = async () => {
     const { mods, ls } = await fetchAll();
-    setModules(mods); setLessons(ls);
+    const flat = flatLessons(mods, ls);
+    const changed = flat
+      .map((l, i) => ({ id: l.id, order: i + 1 }))
+      .filter((x, i) => Number(flat[i].order) !== x.order);
+    if (changed.length) {
+      await base44.entities.CourseLesson.bulkUpdate(changed);
+      const byId = new Map(changed.map((x) => [x.id, x.order]));
+      setModules(mods);
+      setLessons(ls.map((l) => (byId.has(l.id) ? { ...l, order: byId.get(l.id) } : l)));
+    } else {
+      setModules(mods); setLessons(ls);
+    }
   };
 
   // Zaufane domeny wideo (te same co w bibliotece) — do sprawdzenia adresów z własnego serwera.
@@ -147,6 +160,8 @@ export default function LessonsManager({ productId }) {
         order: maxOrder + 1, published: false,
       });
       await refresh();
+      // Nowa lekcja ląduje na końcu modułu — otwieramy moduł, żeby od razu wpisać tytuł.
+      setClosed((s) => { const n = new Set(s); n.delete(moduleId || NONE); return n; });
       if (created?.id) setEditingId(created.id);
     } finally { setBusy(""); }
   };
