@@ -12,6 +12,7 @@ import PriceSteps from "./PriceSteps";
 import CoverAiButton from "./CoverAiButton";
 import { HIGHLIGHT_OPTIONS, HIGHLIGHT_HINT, newUntil } from "@/lib/productHighlight";
 import { makeBundleCover } from "@/lib/bundleCover";
+import { warsawToday, zl } from "@/lib/productPrice";
 
 const CATEGORIES = ["ebook", "warsztat", "mentoring", "mastermind", "retreat", "darmowe"];
 const LEVELS = [
@@ -49,6 +50,8 @@ const toLocalInput = (iso) => {
   const d = new Date(iso);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
+
+const formatPriceDate = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString("pl-PL", { day: "numeric", month: "long", timeZone: "Europe/Warsaw" });
 
 export default function ProductEditor({ product, preset, onSaved, onCancel }) {
   const [form, setForm] = useState({
@@ -178,8 +181,29 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
     area?.scrollIntoView({ block: "start" });
     area?.focus({ preventScroll: true });
   }, [savedId, form.product_type]);
+  const today = warsawToday();
+  const regular = Number(form.price_regular === "" ? form.price : form.price_regular);
+  const priceSchedule = form.price_steps.filter((step) => step.do && step.cena !== "")
+    .sort((a, b) => a.do.localeCompare(b.do));
+  const activeStep = priceSchedule.find((step) => step.do >= today);
+  const hasTimedPrice = form.price_start !== "" || !!form.promo_end_date;
+  const timedPriceActive = !priceSchedule.length && form.price_start !== "" && form.promo_end_date >= today;
+  const currentPrice = priceSchedule.length ? Number(activeStep?.cena ?? regular)
+    : timedPriceActive ? Number(form.price_start) : regular;
+  const priceChanged = !product || ["price_start", "price_regular", "promo_end_date", "price"].some(
+    (field) => String(product[field] ?? (field === "price" ? 0 : "")) !== String(form[field]),
+  );
+  const priceIssue = !form.is_free && !priceSchedule.length && hasTimedPrice
+    ? form.price_start === "" || !form.promo_end_date
+      ? "Uzupełnij cenę promocyjną i datę albo wyczyść oba pola."
+      : (form.promo_end_date >= today || priceChanged) && !(Number(form.price_start) > 0 && Number(form.price_start) < regular)
+        ? "Cena promocyjna musi być dodatnia i niższa od ceny regularnej."
+        : priceChanged && form.promo_end_date < today ? "Wybierz dzisiejszą lub późniejszą datę zakończenia." : ""
+    : "";
+
   const save = async (stay = false) => {
     setError("");
+    if (priceIssue && priceChanged) { setError(priceIssue); return; }
     if (!form.name.trim()) {
       setError("Produkt musi mieć nazwę.");
       return;
@@ -457,52 +481,36 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
         )}
       </div>
 
-      {/* ===== CENY ===== */}
-      <p className="technical text-[10px] gold-text mb-6">CENY</p>
-      <div className="grid md:grid-cols-4 gap-8 mb-6">
-        <div>
-          <label className={labelCls}>CENA STARTOWA (ZŁ)</label>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.price_start}
-            onChange={(e) => set("price_start", e.target.value)}
-            className={`${inputCls} font-mono`}
-          />
+      <section className="mb-6" aria-labelledby="product-prices">
+        <h3 id="product-prices" className="technical text-[10px] gold-text mb-5">CENY</h3>
+        <div className="grid md:grid-cols-3 gap-5">
+          <label>
+            <span className={labelCls}>Cena regularna (zł)</span>
+            <input type="number" min="0" step="0.01" value={form.price_regular === "" ? form.price : form.price_regular}
+              onChange={(e) => setForm((f) => ({ ...f, price_regular: e.target.value, price: e.target.value }))}
+              className={`${inputCls} font-mono`} />
+          </label>
+          <label>
+            <span className={labelCls}>Cena promocyjna (zł)</span>
+            <input type="number" min="0" step="0.01" value={form.price_start}
+              onChange={(e) => setForm((f) => ({ ...f, price_start: e.target.value, promo_end_date: e.target.value ? f.promo_end_date : "" }))}
+              disabled={priceSchedule.length > 0} placeholder="Opcjonalna" className={`${inputCls} font-mono disabled:opacity-50`} />
+          </label>
+          <label>
+            <span className={labelCls}>Promocja do</span>
+            <input type="date" value={form.promo_end_date} onChange={(e) => set("promo_end_date", e.target.value)}
+              disabled={priceSchedule.length > 0} className={`${inputCls} font-mono disabled:opacity-50`} />
+          </label>
         </div>
-        <div>
-          <label className={labelCls}>CENA REGULARNA (ZŁ)</label>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.price_regular}
-            onChange={(e) => set("price_regular", e.target.value)}
-            className={`${inputCls} font-mono`}
-          />
-        </div>
-        <div>
-          <label className={labelCls}>PROMOCJA DO (DATA)</label>
-          <input
-            type="date"
-            value={form.promo_end_date}
-            onChange={(e) => set("promo_end_date", e.target.value)}
-            className={`${inputCls} font-mono`}
-          />
-        </div>
-        <div>
-          <label className={labelCls}>CENA STARA — STRONA PRODUKTU (ZŁ)</label>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.price}
-            onChange={(e) => set("price", e.target.value)}
-            className={`${inputCls} font-mono`}
-          />
-        </div>
-      </div>
+        {priceSchedule.length > 0 && <p className="mt-3 text-xs text-foreground/65">Obowiązuje drabinka cen z ustawień zaawansowanych.</p>}
+        <p className="mt-4 text-sm text-foreground/75" aria-live="polite">
+          {form.is_free ? "Bezpłatnie" : currentPrice > 0 ? `Cena w koszyku ${zl(currentPrice)}` : "Cena do ustalenia"}
+          {!form.is_free && timedPriceActive && <> · po {formatPriceDate(form.promo_end_date)} cena regularna {zl(regular)}</>}
+          {!form.is_free && activeStep && <> · do {formatPriceDate(activeStep.do)}, potem {zl(priceSchedule[priceSchedule.indexOf(activeStep) + 1]?.cena ?? regular)}</>}
+        </p>
+        <p className="mt-2 text-xs text-foreground/55">Termin obowiązuje do końca dnia w Polsce. Cenę odniesienia sklep oblicza z historii sprzedaży.</p>
+        {priceIssue && <p className="mt-2 text-xs text-[#E8C547]" role="status">{priceIssue}</p>}
+      </section>
       {form.product_type === "karta" && (
         <div className="mb-8">
           <label className={labelCls}>KWOTY KARTY PODARUNKOWEJ (ZŁ, PO PRZECINKU)</label>
@@ -510,7 +518,10 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
           <p className="text-[11px] text-foreground/50 mt-1">Klient wybiera kwotę na stronie karty i może dopisać imię obdarowanego oraz jedno zdanie. Puste pole = jedna kwota z ceny produktu.</p>
         </div>
       )}
-      <PriceSteps value={form.price_steps} onChange={(v) => set("price_steps", v)} regular={form.price_regular} inputCls={inputCls} labelCls={labelCls} />
+      <details className="mb-6 border hairline">
+        <summary className="cursor-pointer p-4 text-sm">Ustawienia zaawansowane cen</summary>
+        <PriceSteps value={form.price_steps} onChange={(v) => set("price_steps", v)} regular={String(regular)} inputCls={inputCls} labelCls={labelCls} />
+      </details>
       <div className="flex flex-col sm:flex-row gap-6 mb-10">
         <label className="flex items-center gap-3 cursor-pointer">
           <input
@@ -612,17 +623,6 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <label className={labelCls}>CENA PRZEKREŚLONA — STARA (ZŁ)</label>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.old_price}
-            onChange={(e) => set("old_price", e.target.value)}
-            className={`${inputCls} font-mono`}
-          />
         </div>
       </div>
 

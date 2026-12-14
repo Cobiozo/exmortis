@@ -11,15 +11,14 @@ export default function PriceSteps({ value, onChange, regular, inputCls, labelCl
   const add = () => onChange([...steps, { do: "", cena: "" }].slice(0, 6));
   const del = (i) => onChange(steps.filter((_, j) => j !== i));
   const sorted = steps.filter((s) => s.do && s.cena !== "").slice().sort((a, b) => a.do.localeCompare(b.do));
-  const warn = sorted.some((s) => regular !== "" && Number(s.cena) >= Number(regular));
+
 
   return (
-    <div className="border hairline p-5 mb-10">
+    <div className="border-t hairline p-5">
       <p className={labelCls}>DRABINKA CEN (PRZEDSPRZEDAŻ) — OPCJONALNIE</p>
       <p className="text-xs text-foreground/50 mb-4 max-w-2xl">
         Np. 47 zł do 22.11, 77 zł do 6.12, potem cena regularna. Cena zmienia się sama o północy (czas polski).
-        Na stronie produktu klient widzi bieżącą cenę, datę jej końca, następną cenę i najniższą cenę z 30 dni (liczoną z historii cen).
-        Gdy drabinka jest ustawiona, pola „Cena startowa” i „Promocja do” są pomijane.
+        Klient widzi bieżącą cenę oraz datę kolejnego progu. Drabinka ma pierwszeństwo przed pojedynczą ceną promocyjną.
       </p>
       {steps.map((s, i) => (
         <div key={i} className="flex flex-wrap items-end gap-3 mb-3">
@@ -42,7 +41,6 @@ export default function PriceSteps({ value, onChange, regular, inputCls, labelCl
           {sorted.map((s) => `${s.cena} zł do ${fmt(s.do)}`).join(" → ")} → {regular !== "" ? `${regular} zł` : "cena regularna (uzupełnij)"}
         </p>
       )}
-      {warn && <p className="text-xs text-[#E8C547] mt-2">Któryś próg jest równy albo wyższy od ceny regularnej — klient zobaczy przekreśloną cenę niższą od bieżącej.</p>}
     </div>
   );
 }
