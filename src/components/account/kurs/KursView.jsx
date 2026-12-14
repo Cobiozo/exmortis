@@ -176,7 +176,8 @@ export default function KursView({ data: initial, accessId, previewProductId, ui
   const lessonCards = (lesson?.cards || []).map((k) => cardsMeta.get(k)).filter(Boolean);
   const vIdx = lesson ? lesson.videos.findIndex((v) => v.key === videoKey) : -1;
   const materials = data.spec.materials || [];
-  const printable = idx === 0 && consented && data.spec.workbook_pdf?.lesson_id !== lesson?.id
+  const hasWorkbookLink = data.spec.workbook_pdf?.lesson_id === lesson?.id || lesson?.buttons?.some((button) => button.reader);
+  const printable = idx === 0 && consented && !hasWorkbookLink
     ? materials.find((m) => m.key === data.spec.workbook_pdf?.key) : null;
   const workbookWait = wbErr ? <div role="alert" className="space-y-2 p-3 text-[#E8C547]">
     <p>{wbErr}</p><button type="button" onClick={() => setWorkbookRequest((n) => n + 1)} className="underline">Spróbuj ponownie</button>
