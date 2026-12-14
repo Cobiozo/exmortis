@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
-import { unitPrice, priceOnRequest } from "@/lib/productPrice";
+import { unitPrice, priceOnRequest, cartPriceReference } from "@/lib/productPrice";
 import { track } from "@/lib/track";
 import { FUNNEL } from "@/lib/funnelEvents";
 
@@ -59,7 +59,7 @@ export function CartProvider({ children }) {
       const existing = prev.find((i) => !i.key && i.id === product.id);
       if (existing) {
         return prev.map((i) =>
-          !i.key && i.id === product.id ? { ...i, qty: Math.min(maxQty(i.product_type), i.qty + qty) } : i
+          !i.key && i.id === product.id ? { ...i, price: unitPrice(product), omnibus_reference: cartPriceReference(product), qty: Math.min(maxQty(i.product_type), i.qty + qty) } : i
         );
       }
       return [
@@ -68,6 +68,7 @@ export function CartProvider({ children }) {
           id: product.id,
           name: product.name,
           price: unitPrice(product),
+          omnibus_reference: cartPriceReference(product),
           image_url: product.image_url,
           slug: product.slug,
           product_type: product.product_type,
@@ -107,6 +108,7 @@ export function CartProvider({ children }) {
   const refresh = useCallback((products) => {
     const byId = new Map((products || []).map((p) => [String(p.id), p]));
     let changed = false;
+    let referenceChanged = false;
     const next = [];
     for (const i of itemsRef.current) {
       // Bilety sprawdza kasa na serwerze (cena, miejsca, termin sprzedaży) — tu tylko usuwamy te po wydarzeniu.
@@ -125,10 +127,13 @@ export function CartProvider({ children }) {
       }
       const price = unitPrice(p);
       if (price !== i.price || p.name !== i.name) changed = true;
-      next.push({ ...i, price, name: p.name, image_url: p.image_url, product_type: p.product_type, access_months: p.access_months,
+      const reference = cartPriceReference(p);
+      const old = i.omnibus_reference;
+      if (reference?.price !== old?.price || reference?.period !== old?.period || reference?.end !== old?.end) referenceChanged = true;
+      next.push({ ...i, price, omnibus_reference: reference, name: p.name, image_url: p.image_url, product_type: p.product_type, access_months: p.access_months,
         ...(p.product_type === "pakiet" && p.bundle?.items ? { bundle_ids: p.bundle.items.map((c) => String(c.id)) } : {}) });
     }
-    if (changed) setItems(next);
+    if (changed || referenceChanged) setItems(next);
     return changed;
   }, []);
 

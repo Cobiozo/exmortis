@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import useDialogA11y from "@/lib/useDialogA11y";
 import { X } from "lucide-react";
 import { useCart, lineKey } from "./CartContext";
@@ -6,6 +6,7 @@ import BrandButton from "@/components/exmortis/ui/BrandButton";
 import CartLine from "./cart/CartLine";
 import CartEmpty from "./cart/CartEmpty";
 import BundleNotices from "./cart/BundleNotices";
+import { base44 } from "@/api/base44Client";
 import { zl } from "@/lib/productPrice";
 
 // Liczba pozycji po polsku: 1 pozycja, 2 pozycje, 5 pozycji.
@@ -17,11 +18,21 @@ const positions = (n) => {
 };
 
 export default function CartDrawer() {
-  const { items, open, setOpen, removeItem, updateQty, count, total } = useCart();
+  const { items, open, setOpen, removeItem, updateQty, refresh, count, total } = useCart();
   // Esc zamyka koszyk, fokus wchodzi do panelu i wraca do ikony koszyka po zamknięciu.
   const panelRef = useRef(null);
   useDialogA11y(open, panelRef, () => setOpen(false));
   const close = () => setOpen(false);
+  const hasProducts = items.some((item) => item.kind !== "bilet");
+  useEffect(() => {
+    if (!open || !hasProducts) return;
+    let active = true;
+    base44.functions.invoke("shopProducts", {}).then(({ data }) => {
+      if (active && Array.isArray(data?.products)) refresh(data.products);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [open, hasProducts, refresh]);
+
 
   return (
     <div className={`fixed inset-0 z-[60] overflow-hidden ${open ? "visible" : "invisible"}`}>

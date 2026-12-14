@@ -1,6 +1,6 @@
 import React from "react";
 import useCatalog from "@/lib/useCatalog";
-import { isReduction, lowestPrice30, zl } from "@/lib/productPrice";
+import { isReduction, lowestPrice30, lowestPriceLabel, zl } from "@/lib/productPrice";
 
 // Cena w popupie (11.12.2026) — te same zasady co w Skarbcu (ustawa o informowaniu o cenach):
 // · bez kodu: przekreślenie tylko przy prawdziwej obniżce, a odniesieniem jest najniższa cena z 30 dni;
@@ -22,7 +22,7 @@ export default function PopupPrice({ k, prod }) {
         </span>
         <span className="text-[12px] leading-relaxed text-foreground/65">
           Cena bez kodu: {zl(prod.cena)}
-          {low != null && <> · Najniższa cena z 30 dni przed obniżką: {zl(low)}</>}
+          {low != null && <> · {lowestPriceLabel(item.omnibus_reference.period)} {zl(low)}</>}
           {k.do && <> · Kod w tej kampanii do {dzien(k.do)}</>}
         </span>
       </span>
@@ -34,9 +34,8 @@ export default function PopupPrice({ k, prod }) {
     <span className="flex flex-col gap-1">
       <span className="flex items-baseline gap-2.5">
         <span className="relic-heading text-[1.7rem] text-[#F1EDE3]">{zl(prod.cena)}</span>
-        {red && <span className="text-sm text-foreground/50 line-through">{zl(low)}</span>}
       </span>
-      {red && <span className="text-[12px] text-foreground/65">Najniższa cena z 30 dni przed obniżką: {zl(low)}</span>}
+      {red && <span className="text-[12px] text-foreground/65">{lowestPriceLabel(item.omnibus_reference.period)} <s>{zl(low)}</s></span>}
     </span>
   );
 }

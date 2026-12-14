@@ -4,7 +4,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import ShopMedia from "@/components/exmortis/shop/vault/ShopMedia";
 import { GiftLine } from "@/components/exmortis/shop/GiftCard";
 import { TicketLine } from "@/components/exmortis/events/TicketBuy";
-import { zl } from "@/lib/productPrice";
+import { lowestPriceLabel, visibleCartPriceReference, zl } from "@/lib/productPrice";
 import { cn } from "@/lib/utils";
 
 // Jedna pozycja w panelu koszyka: okładka w stałych proporcjach, nazwa, format, cena, ilość, usuń.
@@ -28,6 +28,7 @@ export default function CartLine({ item, onNavigate, onRemove, onQty }) {
   const format = FORMAT[item.kind === "bilet" ? "bilet" : item.product_type] || "";
   const fixedQty = item.kind === "bilet" || item.product_type === "pdf";
   const href = hrefFor(item);
+  const reference = visibleCartPriceReference(item);
 
   return (
     <li className="flex gap-4 py-5">
@@ -55,6 +56,8 @@ export default function CartLine({ item, onNavigate, onRemove, onQty }) {
           {zl(item.price)}
           {item.qty > 1 && <span className="text-[12px] text-exm-muted">× {item.qty}</span>}
         </p>
+
+        {reference && <p className="mt-1 text-[12px] text-exm-muted">{lowestPriceLabel(reference.period)} <s>{zl(reference.price)}</s></p>}
 
         {item.gift && <GiftLine gift={item.gift} />}
         {item.kind === "bilet" && <TicketLine holders={item.holders} />}

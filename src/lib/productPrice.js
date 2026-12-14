@@ -40,6 +40,15 @@ export function isReduction(p) {
 
 export const showsPromo = (p) => isReduction(p);
 
+export function cartPriceReference(product) {
+  return isReduction(product) ? { ...product.omnibus_reference, end: String(product.promo_end_date).slice(0, 10) } : null;
+}
+
+export function visibleCartPriceReference(item) {
+  const reference = item.omnibus_reference;
+  return reference && reference.end >= warsawToday() && item.price < reference.price ? reference : null;
+}
+
 export function scheduledRegularPrice(p) {
   if (!isPromoActive(p) || isPresale(p) || !(regularPrice(p) > unitPrice(p))) return null;
   const day = new Date(`${String(p.promo_end_date).slice(0, 10)}T12:00:00Z`);
