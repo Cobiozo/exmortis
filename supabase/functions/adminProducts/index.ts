@@ -1,7 +1,7 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { waitUntil } from "../_shared/shim.ts";
 import { runSql, escStr, requireAdmin } from "../_shared/supabase.ts";
-import { recordPrices, readSteps, unitPrice } from "../_shared/productPrice.ts";
+import { recordPrices, readSteps, unitPrice, warsawToday } from "../_shared/productPrice.ts";
 import { DIGITAL } from "../_shared/access.ts";
 import { requireMail } from "../_shared/smtp.ts";
 import { ensureWaitlistCols, notifyBatch, waitlistPending, notifyAll } from "../_shared/waitlist.ts";
@@ -300,16 +300,28 @@ const handler = async function (req) {
 
       await runSql(
         base44,
-        `ALTER TABLE public.products ADD COLUMN IF NOT EXISTS file_url text, ADD COLUMN IF NOT EXISTS price_steps jsonb, ADD COLUMN IF NOT EXISTS available_at timestamptz, ADD COLUMN IF NOT EXISTS bundle_items jsonb DEFAULT '[]', ADD COLUMN IF NOT EXISTS capacity int`
+        `ALTER TABLE public.products ADD COLUMN IF NOT EXISTS file_url text, ADD COLUMN IF NOT EXISTS price_steps jsonb, ADD COLUMN IF NOT EXISTS available_at timestamptz, ADD COLUMN IF NOT EXISTS bundle_items jsonb DEFAULT '[]', ADD COLUMN IF NOT EXISTS capacity int, ADD COLUMN IF NOT EXISTS promo_started_on date`
       );
 
       // Status PRZED zapisem — po nim wiadomo, czy produkt właśnie wychodzi z „wkrótce”.
-      let prevStatus = null;
+      let previous = null;
       if (p.id) {
-        const [prev] = await runSql(base44, `SELECT COALESCE(status, 'dostępny') AS status FROM public.products WHERE id = ${escStr(String(p.id))}`, true);
-        prevStatus = prev ? String(prev.status) : null;
+        [previous] = await runSql(base44, `SELECT COALESCE(status, 'dostępny') AS status, price::float8 AS price,
+          price_start::float8 AS price_start, price_regular::float8 AS price_regular, promo_end_date::text AS promo_end_date
+          FROM public.products WHERE id = ${escStr(String(p.id))}`, true);
       }
+      const prevStatus = previous?.status ?? null;
       const newStatus = p.status && STATUSES.includes(p.status) ? p.status : "dostępny";
+      const today = warsawToday();
+      const scheduledPrice = v.price_start !== "NULL" || v.promo_end_date !== "NULL";
+      const priceChanged = !previous || v.price_start !== numVal(previous.price_start)
+        || v.price_regular !== numVal(previous.price_regular) || v.promo_end_date !== dateVal(previous.promo_end_date)
+        || Number(previous.price) !== price;
+      if (!p.is_free && v.price_steps === "NULL" && scheduledPrice && priceChanged
+        && (!(Number(v.price_start) > 0 && Number(v.price_start) < Number(p.price_regular ?? price))
+          || v.promo_end_date === "NULL" || String(p.promo_end_date) < today)) {
+        throw new Error("Podaj cenę promocyjną niższą od regularnej i aktualną datę zakończenia.");
+      }
 
       if (p.id) {
         await runSql(
@@ -323,6 +335,15 @@ const handler = async function (req) {
              level = ${v.level}, stage = ${v.stage}, form = ${v.form}, audience_tags = ${v.audience_tags},
              promise = ${v.promise}, for_whom = ${v.for_whom}, format_details = ${v.format_details},
              price_start = ${v.price_start}, price_regular = ${v.price_regular}, is_free = ${v.is_free},
+             promo_started_on = CASE
+               WHEN ${v.active} IS NOT TRUE OR ${v.status} <> 'dostępny' OR ${v.is_free} IS TRUE
+                 OR (${v.price_steps})::jsonb IS NOT NULL OR (${v.price_start})::numeric IS NULL
+                 OR (${v.promo_end_date})::date IS NULL OR (${v.promo_end_date})::date < ${escStr(today)}::date THEN NULL
+               WHEN active IS NOT TRUE OR COALESCE(status, 'dostępny') <> 'dostępny'
+                 OR is_free IS TRUE OR COALESCE(price_steps::text, '[]') NOT IN ('[]', 'null')
+                 OR price_start IS DISTINCT FROM (${v.price_start})::numeric
+                 OR promo_end_date IS NULL OR promo_end_date < ${escStr(today)}::date THEN ${escStr(today)}::date
+               ELSE promo_started_on END,
              status = ${v.status}, promo_end_date = ${v.promo_end_date},
              button_label = ${v.button_label}, checkout_url = ${v.checkout_url}, next_step = ${v.next_step},
              is_featured = ${v.is_featured}, sort_order = ${v.sort_order}, cover_image = ${v.cover_image},

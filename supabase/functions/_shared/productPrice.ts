@@ -84,16 +84,47 @@ export async function recordPrices(base44, force = false) {
   return vals.length;
 }
 
-// Najniższa cena z 30 dni przed początkiem obecnej obniżki — na podstawie zapisanej historii.
-// history: [{ day: "RRRR-MM-DD", price }] dla jednego produktu. null = za mało danych (front pokaże cenę regularną).
-export function omnibusFrom(history: { day: string; price: number }[], current: number, today = warsawToday()): number | null {
-  const past = history.filter((h) => h.day < today).sort((a, b) => b.day.localeCompare(a.day));
-  let start = today;
-  for (const h of past) { if (Math.abs(Number(h.price) - current) < 0.005) start = h.day; else break; }
-  const from = new Date(`${start}T12:00:00Z`); from.setUTCDate(from.getUTCDate() - 30);
-  const fromS = from.toISOString().slice(0, 10);
-  const window = past.filter((h) => h.day < start && h.day >= fromS).map((h) => Number(h.price));
-  return window.length ? Math.min(...window) : null;
+type PriceDay = { day: string; price: number };
+type Reference = { price: number; period: "30_days" | "since_launch" };
+
+function shiftDay(day: string, delta: number): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+function localDay(value: unknown): string {
+  if (!value) return "";
+  const d = new Date(String(value));
+  return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(d);
+}
+
+export function priceReference(history: PriceDay[], product: Record<string, unknown>, today = warsawToday()): Reference | null {
+  const now = Number(product.price_start);
+  const regular = Number(product.price_regular ?? product.price);
+  if (!(now > 0 && now < regular) || product.status === "wkrótce" || product.next_price) return null;
+  const prices = new Map(history.filter((p) => Number.isFinite(p.price) && p.price > 0).map((p) => [p.day, p.price]));
+  const available = localDay(product.available_at);
+  const created = localDay(product.created_date);
+  const savedStart = String(product.promo_started_on || "");
+  let start = /^\d{4}-\d{2}-\d{2}$/.test(savedStart) ? savedStart : today;
+  if (!savedStart) {
+    // Starsza promocja: potrzebujemy nieprzerwanego zapisu od aktualnej ceny do poprzedniego poziomu.
+    while (prices.get(shiftDay(start, -1)) === now) start = shiftDay(start, -1);
+  }
+  if (available && start < available) start = available;
+  if (start > today) return null;
+  const from = shiftDay(start, -30);
+  const shortHistory = !!(created && created > from && available >= created
+    && !history.some((record) => record.day < available));
+  const first = shortHistory && available > from ? available : from;
+  const values = [];
+  for (let day = first; day < start; day = shiftDay(day, 1)) {
+    const price = prices.get(day);
+    if (price == null) return null;
+    values.push(price);
+  }
+  return values.length ? { price: Math.min(...values), period: shortHistory ? "since_launch" : "30_days" } : null;
 }
 
 export async function omnibusPrices(base44, ids: string[]): Promise<Map<string, { day: string; price: number }[]>> {
@@ -102,8 +133,8 @@ export async function omnibusPrices(base44, ids: string[]): Promise<Map<string, 
   try {
     await ensureHistory(base44);
     const rows = await runSql(base44, `SELECT product_id, day::text AS day, price::float8 AS price FROM public.product_price_daily
-      WHERE product_id IN (${ids.map((i) => escStr(String(i))).join(",")}) AND day > (now() AT TIME ZONE 'Europe/Warsaw')::date - 120`, true);
+      WHERE product_id IN (${ids.map((i) => escStr(String(i))).join(",")}) `, true);
     for (const r of rows || []) { if (!out.has(r.product_id)) out.set(r.product_id, []); out.get(r.product_id).push({ day: r.day, price: Number(r.price) }); }
-  } catch { /* bez historii — front pokaże dotychczasową informację */ }
+  } catch { /* Bez odczytanej historii interfejs pokazuje bieżącą cenę. */ }
   return out;
 }

@@ -1,6 +1,6 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr } from "../_shared/supabase.ts";
-import { withSteps, unitPrice, omnibusPrices, omnibusFrom, warsawToday } from "../_shared/productPrice.ts";
+import { withSteps, unitPrice, omnibusPrices, priceReference, warsawToday } from "../_shared/productPrice.ts";
 import { getSnap } from "../_shared/snapshot.ts";
 import { ratingMap } from "../_shared/reviews.ts";
 import { productSeats } from "../_shared/seats.ts";
@@ -30,6 +30,7 @@ async function loadCatalog(base44, slug: string, today: string) {
             to_jsonb(p)->>'release_at' AS release_at,
             COALESCE(NULLIF(to_jsonb(p)->>'wyroznienie', ''), 'auto') AS wyroznienie,
             to_jsonb(p)->>'available_at' AS available_at,
+            to_jsonb(p)->>'promo_started_on' AS promo_started_on,
             to_jsonb(p)->>'wyroznienie_od' AS wyroznienie_od,
             NULLIF(to_jsonb(p)->>'seria', '') AS seria,
             created_date, updated_date
@@ -41,13 +42,14 @@ async function loadCatalog(base44, slug: string, today: string) {
   );
   // Drabinka cen → bieżący próg jako zwykła promocja (+ next_price: od kiedy i ile). Omnibus z historii cen.
   const out = (products || []).map((p) => withSteps(p));
-  const promo = out.filter((p) => p.price_start != null && p.promo_end_date && String(p.promo_end_date).slice(0, 10) >= today);
+  const promo = out.filter((p) => !p.is_free && p.status !== "wkrótce" && !p.next_price
+    && p.price_start != null && p.promo_end_date >= today && Number(p.price_start) < Number(p.price_regular ?? p.price));
   const hist = await omnibusPrices(base44, promo.map((p) => String(p.id)));
   for (const p of promo) {
-    const low = omnibusFrom(hist.get(String(p.id)) || [], unitPrice(p), today);
-    if (low != null) p.omnibus_price = low;
+    const reference = priceReference(hist.get(String(p.id)) || [], p, today);
+    if (reference) p.omnibus_reference = reference;
   }
-  for (const p of out) delete p.price_steps; // klient dostaje tylko bieżący i następny próg
+  for (const p of out) { delete p.price_steps; delete p.promo_started_on; }
   // Średnia ocen i liczba opinii liczone w kopii katalogu (odświeżanej w tle) — nie przy wejściu gościa.
   const ratings = await ratingMap(base44, out.map((p) => String(p.id))).catch(() => new Map());
   for (const p of out) {
