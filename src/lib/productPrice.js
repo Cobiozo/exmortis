@@ -21,21 +21,35 @@ export function unitPrice(p) {
   return isPromoActive(p) ? Number(p.price_start) : regularPrice(p);
 }
 
-// Omnibus: najniższa cena z 30 dni przed obniżką (pole omnibus_price, jeśli kiedyś powstanie; inaczej cena regularna —
-// prawdziwa, dopóki w ostatnich 30 dniach przed promocją nie było innej obniżki).
-export const lowestPrice30 = (p) => (p?.omnibus_price != null ? Number(p.omnibus_price) : regularPrice(p));
-
-// Obniżka w rozumieniu ustawy o informowaniu o cenach (11.12.2026): cena promocyjna niższa od najniższej ceny
-// z 30 dni przed jej wprowadzeniem (historia cen z serwera). Gdy nie jest niższa, pokazujemy zwykłą bieżącą cenę:
-// bez przekreślenia, znaczka „Promocja” i terminu. Kwota w kasie bez zmian (unitPrice).
-export function isReduction(p) {
-  return isPromoActive(p) && !isPresale(p) && Number(p.price_start) < lowestPrice30(p);
+// Historia z serwera jest jedynym źródłem ceny odniesienia.
+export function lowestPrice30(p) {
+  const reference = p?.omnibus_reference;
+  return reference && ["30_days", "since_launch"].includes(reference.period)
+    && typeof reference.price === "number" && Number.isFinite(reference.price) && reference.price > 0
+    ? reference.price : null;
 }
-// Cena w trybie promocji/przedsprzedaży (przekreślenie albo drabinka cen) — wspólne dla kart, strony produktu i znaczków.
-export const showsPromo = (p) => isPresale(p) || isReduction(p);
+
+export const lowestPriceLabel = (period) => period === "since_launch"
+  ? "Najniższa cena od wprowadzenia do sprzedaży"
+  : "Najniższa cena z 30 dni przed obniżką";
+
+export function isReduction(p) {
+  const lowest = lowestPrice30(p);
+  return isPromoActive(p) && !isPresale(p) && lowest !== null && Number(p.price_start) < lowest;
+}
+
+export const showsPromo = (p) => isReduction(p);
+
+export function scheduledRegularPrice(p) {
+  if (!isPromoActive(p) || isPresale(p) || !(regularPrice(p) > unitPrice(p))) return null;
+  const day = new Date(`${String(p.promo_end_date).slice(0, 10)}T12:00:00Z`);
+  if (!Number.isFinite(day.getTime())) return null;
+  day.setUTCDate(day.getUTCDate() + 1);
+  return { od: day.toISOString().slice(0, 10), cena: regularPrice(p) };
+}
 // Drabinka cen (przedsprzedaż): serwer podaje następny próg { od: "RRRR-MM-DD", cena } → „Od 23 listopada: 77 zł”.
 export function nextPriceText(p) {
-  const n = p?.next_price;
+  const n = p?.next_price || scheduledRegularPrice(p);
   if (!n || !n.od || !(Number(n.cena) > 0) || !isPromoActive(p)) return "";
   const d = new Date(`${String(n.od).slice(0, 10)}T12:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "long" });
   return `Od ${d}: ${zl(n.cena)}`;

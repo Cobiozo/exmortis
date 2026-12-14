@@ -41,7 +41,7 @@ export function productHighlight(p) {
   const mode = HIGHLIGHT_VALUES.includes(p.wyroznienie) ? p.wyroznienie : "auto";
   if (mode === "brak") return null;
   if (mode === "nowosc") return manualNewActive(p) ? "nowosc" : (isPromoActive(p) ? "promocja" : null);
-  if (mode !== "auto") return mode;
+  if (mode !== "auto") return isPromoActive(p) && p.status !== "wkrótce" ? mode : null;
   // Zapowiedź („wkrótce”) nie jest nowością — znaczek nowości dostaje produkt dostępny.
   if (p.status === "wkrótce") return null;
   if (isPromoActive(p)) return "promocja";

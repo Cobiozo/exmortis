@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import ShopPrice from "@/components/exmortis/shop/vault/ShopPrice";
 import { SeatsLine } from "@/components/exmortis/shop/cardBits";
 import InBundleLink from "@/components/exmortis/shop/InBundleLink";
-import { isPromoActive, priceOnRequest, zl } from "@/lib/productPrice";
+import { priceOnRequest } from "@/lib/productPrice";
 import { fixText } from "@/lib/typography";
 import ProductActions from "./ProductActions";
 import { sameText } from "./text";
@@ -24,7 +24,6 @@ const TYPES = {
 
 export default function ProductPurchase({ product, qty, setQty, onBuy, onAdd, added, onWaitlist }) {
   const soon = product.status === "wkrótce";
-  const promo = !soon && !product.is_free && product.product_type !== "karta" && isPromoActive(product);
   const linkUrl = (product.checkout_url || "").trim();
   // POWRÓT: cena planowana, bez płatności (program w przygotowaniu, 10.12.2026).
   const planned = product.slug === "powrot-mentoring";
@@ -64,7 +63,6 @@ export default function ProductPurchase({ product, qty, setQty, onBuy, onAdd, ad
       <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
         {planned && <span className="text-[14px] text-exm-muted">Planowana cena:</span>}
         <ShopPrice p={product} size="large" showEnd />
-        {!promo && !soon && Number(product.old_price) > 0 && <s className="text-exm-muted">{zl(product.old_price)}</s>}
       </div>
 
       {product.seats && !soon && <p className="mt-3"><SeatsLine p={product} /></p>}

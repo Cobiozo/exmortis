@@ -13,6 +13,7 @@ import ShopPrice from "./ShopPrice";
 // Użycie: <VaultFeatured product={book} />
 export default function VaultFeatured({ product: p }) {
   const hl = productHighlight(p);
+  const course = p.product_type === "kurs";
   const format = p.format_details || p.format || "";
 
   return (
@@ -31,7 +32,7 @@ export default function VaultFeatured({ product: p }) {
       </PaperCard>
 
       <div className="flex min-w-0 flex-col">
-        <p className="exm-eyebrow">Książka</p>
+        <p className="exm-eyebrow">{course ? "Kurs" : "Książka"}</p>
         <h3 className="exm-h2 mt-3 text-balance">{p.name}</h3>
         {p.subtitle && <p className="mt-3 text-[17px] leading-relaxed text-exm-muted">{fixText(p.subtitle)}</p>}
         {format && <p className="technical mt-4 text-[11px] text-exm-muted">{format}</p>}
@@ -39,7 +40,7 @@ export default function VaultFeatured({ product: p }) {
           <ShopPrice p={p} size="large" showEnd />
         </div>
         <div className="mt-6 md:mt-8">
-          <BrandButton to={`/skarbiec/${p.slug}`} className="w-full sm:w-auto">Zobacz książkę</BrandButton>
+          <BrandButton to={`/skarbiec/${p.slug}`} className="w-full sm:w-auto">{course ? "Poznaj kurs" : "Zobacz książkę"}</BrandButton>
         </div>
       </div>
     </article>

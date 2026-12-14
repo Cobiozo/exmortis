@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useCart } from "../CartContext";
 import { releaseDay, soonLabel } from "@/lib/releaseDate";
-import { showsPromo, isPresale, priceOnRequest, lowestPrice30, zl, kwota, nextPriceText, unitPrice } from "@/lib/productPrice";
+import { isReduction, isPresale, priceOnRequest, lowestPrice30, lowestPriceLabel, zl, kwota, nextPriceText, unitPrice } from "@/lib/productPrice";
 
 // Wspólne elementy kart Skarbca: znaczki, cena, przycisk.
 
@@ -101,18 +101,17 @@ export function PriceBlock({ p }) {
   if (p.product_type === "karta" && Array.isArray(p.price_options) && p.price_options.length > 1) {
     return <span>{[...p.price_options].map(Number).sort((a, b) => a - b).map(kwota).join(" · ")} zł</span>;
   }
-  if (showsPromo(p) && p.price_start != null) {
+  if (isReduction(p) || nextPriceText(p)) {
     const until = new Date(`${p.promo_end_date}T12:00:00`).toLocaleDateString("pl-PL", {
       day: "numeric",
       month: "long",
     });
     return (
       <span className="flex items-baseline gap-2 flex-wrap">
-        {!isPresale(p) && <s className="text-foreground/55">{kwota(lowestPrice30(p))} zł</s>}
         <span className="text-[#C9A24A] text-lg">{kwota(p.price_start)} zł</span>
         <span className="technical text-[9px] text-foreground/55">{isPresale(p) ? "PRZEDSPRZEDAŻ DO " : "DO "}{until.toUpperCase()}</span>
         {nextPriceText(p) && <span className="basis-full text-[11px] text-[#C9A24A]/80">{nextPriceText(p)}</span>}
-        {!isPresale(p) && <span className="basis-full text-[11px] text-foreground/55">Najniższa cena z 30 dni przed obniżką: {zl(lowestPrice30(p))}</span>}
+        {isReduction(p) && <span className="basis-full text-[11px] text-foreground/55">{lowestPriceLabel(p.omnibus_reference.period)} <s>{zl(lowestPrice30(p))}</s></span>}
       </span>
     );
   }

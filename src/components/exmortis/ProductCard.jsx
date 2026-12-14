@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Image } from "@/components/ui/image";
-import { isReduction, priceOnRequest, unitPrice, lowestPrice30, zl } from "@/lib/productPrice";
+import { isReduction, priceOnRequest, unitPrice, lowestPrice30, lowestPriceLabel, zl } from "@/lib/productPrice";
 import { fixText } from "@/lib/typography";
 import { soonLabel } from "@/lib/releaseDate";
 
@@ -53,16 +53,14 @@ export default function ProductCard({ product, index = 0 }) {
               {product.status === "wkrótce" ? soonLabel(product).toUpperCase()
                 : product.is_free ? "DARMOWE"
                 : priceOnRequest(product) ? "PO ROZMOWIE"
-                : isReduction(product)
-                  ? <><s className="text-foreground/55 text-sm mr-2">{lowestPrice30(product)} zł</s>{unitPrice(product)} zł</>
-                  : `${unitPrice(product)} zł`}
+                : zl(unitPrice(product))}
             </span>
             <span className="technical text-[10px] text-foreground/55 group-hover:gold-text flex items-center gap-1 transition-colors">
               ZOBACZ <ArrowRight className="h-3 w-3" />
             </span>
           </div>
           {product.status !== "wkrótce" && !product.is_free && isReduction(product) && (
-            <p className="text-[11px] text-foreground/55 -mt-2">Najniższa cena z 30 dni przed obniżką: {zl(lowestPrice30(product))}</p>
+            <p className="text-[11px] text-foreground/55 -mt-2">{lowestPriceLabel(product.omnibus_reference.period)} <s>{zl(lowestPrice30(product))}</s></p>
           )}
         </div>
       </Link>

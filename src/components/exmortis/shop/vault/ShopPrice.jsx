@@ -1,6 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import { showsPromo, isPresale, priceOnRequest, unitPrice, lowestPrice30, nextPriceText, zl, kwota } from "@/lib/productPrice";
+import { isReduction, isPresale, priceOnRequest, unitPrice, lowestPrice30, lowestPriceLabel, nextPriceText, zl, kwota } from "@/lib/productPrice";
 
 // Cena produktu w Skarbcu — jedno miejsce dla kart, wyróżnienia i strony produktu.
 // Promocja zawsze z najniższą ceną z 30 dni przed obniżką; ceny wyłącznie z danych produktu.
@@ -29,22 +29,19 @@ export default function ShopPrice({ p, size = "card", showEnd = false, className
     );
   }
 
-  // Przekreślona cena = najniższa z 30 dni przed obniżką (prawdziwy punkt odniesienia), nie wyższa cena regularna.
-  if (showsPromo(p) && p.price_start != null) {
+  const reduction = isReduction(p);
+  const next = nextPriceText(p);
+  if (reduction || next) {
     return (
       <span className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", className)}>
-        {!isPresale(p) && <s className="text-exm-muted">{zl(lowestPrice30(p))}</s>}
-        <span className={value}>{zl(p.price_start)}</span>
-        {showEnd && (
-          <span className="technical text-[10px] text-exm-muted">
-            {isPresale(p) ? "Cena w przedsprzedaży do " : "Do "}
-            {endDate(p).toUpperCase()}
-          </span>
+        <span className={value}>{zl(unitPrice(p))}</span>
+        {showEnd && (reduction || isPresale(p)) && (
+          <span className="technical text-[10px] text-exm-muted">Do {endDate(p)}</span>
         )}
-        {nextPriceText(p) && <span className="basis-full text-[12px] text-exm-gold">{nextPriceText(p)}</span>}
-        {!isPresale(p) && (
-          <span className="basis-full text-[12px] text-exm-muted">Najniższa cena z 30 dni przed obniżką: {zl(lowestPrice30(p))}</span>
-        )}
+        {reduction && <span className="basis-full text-[12px] text-exm-muted">
+          {lowestPriceLabel(p.omnibus_reference.period)} <s>{zl(lowestPrice30(p))}</s>
+        </span>}
+        {next && <span className="basis-full text-[12px] text-exm-muted">{next}</span>}
       </span>
     );
   }
