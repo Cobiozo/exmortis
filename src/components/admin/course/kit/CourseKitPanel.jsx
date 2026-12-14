@@ -32,7 +32,7 @@ export default function CourseKitPanel({ productId }) {
         <div>
           <p id="kurs-kit-h" className="technical text-[10px] gold-text">KURS ONLINE {spec?.course?.key ? `· ${spec.course.key}` : ""}</p>
           <p className="text-sm text-foreground/70 mt-1">
-            {spec ? <>{spec.course?.title} · wersja treści {spec.course?.contentVersion || "—"} · <span className="text-foreground/90">{statusLabel}</span></> : "Zaimportuj pakiet JSON, żeby utworzyć moduły, lekcje i zeszyt jednym krokiem."}
+            {spec ? <>{spec.course?.title} · wersja treści {spec.course?.contentVersion || "—"} · <span className="text-foreground/90">{statusLabel}</span></> : "Pakiet JSON tworzy cały kurs (moduły, lekcje, zeszyt) jednym krokiem. Moduły i lekcje możesz też dodać ręcznie w sekcji „Moduły i lekcje” poniżej — bez importu."}
           </p>
         </div>
         {spec && (

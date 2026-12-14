@@ -82,22 +82,27 @@ export default function LessonsManager({ productId }) {
     return () => { alive = false; };
   }, [prepare]);
 
+  // Komunikat z serwera zamiast cichego niepowodzenia — panel nigdy nie udaje, że zapis się udał.
+  const fail = (e) => setMsg(String(e?.response?.data?.error || e?.message || "Nie udało się zapisać zmian. Spróbuj ponownie."));
+
   // Odczyt po zapisie + dopełnienie numeracji: „order” zawsze 1…n w kolejności modułów,
   // więc spis uczestnika (sortowanie po order) pokazuje te same moduły i lekcje.
   const refresh = async () => {
-    const { mods, ls } = await fetchAll();
-    const flat = flatLessons(mods, ls);
-    const changed = flat
-      .map((l, i) => ({ id: l.id, order: i + 1 }))
-      .filter((x, i) => Number(flat[i].order) !== x.order);
-    if (changed.length) {
-      await base44.entities.CourseLesson.bulkUpdate(changed);
-      const byId = new Map(changed.map((x) => [x.id, x.order]));
-      setModules(mods);
-      setLessons(ls.map((l) => (byId.has(l.id) ? { ...l, order: byId.get(l.id) } : l)));
-    } else {
-      setModules(mods); setLessons(ls);
-    }
+    try {
+      const { mods, ls } = await fetchAll();
+      const flat = flatLessons(mods, ls);
+      const changed = flat
+        .map((l, i) => ({ id: l.id, order: i + 1 }))
+        .filter((x, i) => Number(flat[i].order) !== x.order);
+      if (changed.length) {
+        await base44.entities.CourseLesson.bulkUpdate(changed);
+        const byId = new Map(changed.map((x) => [x.id, x.order]));
+        setModules(mods);
+        setLessons(ls.map((l) => (byId.has(l.id) ? { ...l, order: byId.get(l.id) } : l)));
+      } else {
+        setModules(mods); setLessons(ls);
+      }
+    } catch (e) { fail(e); }
   };
 
   // Zaufane domeny wideo (te same co w bibliotece) — do sprawdzenia adresów z własnego serwera.
@@ -118,7 +123,9 @@ export default function LessonsManager({ productId }) {
     const payload = ordered.map((l, i) => ({ id: l.id, order: i + 1 }));
     const changed = payload.filter((p, i) => Number(ordered[i].order) !== p.order);
     setLessons(ordered.map((l, i) => ({ ...l, order: i + 1 })));
-    if (changed.length) await base44.entities.CourseLesson.bulkUpdate(changed);
+    try {
+      if (changed.length) await base44.entities.CourseLesson.bulkUpdate(changed);
+    } catch (e) { fail(e); }
     await refresh();
   };
 
@@ -159,11 +166,13 @@ export default function LessonsManager({ productId }) {
         product_id: pid, title: "Nowa lekcja", module_id: m ? m.id : "", module: m ? m.title : "",
         order: maxOrder + 1, published: false,
       });
-      await refresh();
+      // Nowa lekcja od razu na liście (bez czekania na odczyt kopii), potem odświeżenie z serwera.
+      if (created?.id) setLessons((ls) => [...(ls || []), created]);
       // Nowa lekcja ląduje na końcu modułu — otwieramy moduł, żeby od razu wpisać tytuł.
       setClosed((s) => { const n = new Set(s); n.delete(moduleId || NONE); return n; });
       if (created?.id) setEditingId(created.id);
-    } finally { setBusy(""); }
+      await refresh();
+    } catch (e) { fail(e); } finally { setBusy(""); }
   };
 
   const addModule = async () => {
@@ -172,10 +181,12 @@ export default function LessonsManager({ productId }) {
     if (modules.some((m) => norm(m.title) === norm(title))) { setMsg("Moduł o tej nazwie już jest na liście."); return; }
     setBusy("mod"); setMsg("");
     try {
-      await base44.entities.CourseModule.create({ product_id: pid, title, order: modules.length + 1 });
+      const created = await base44.entities.CourseModule.create({ product_id: pid, title, order: modules.length + 1 });
       setNewTitle("");
+      // Nowy moduł pojawia się natychmiast i zostaje po odświeżeniu — zapis jest już przyjęty przez serwer.
+      if (created?.id) setModules((ms) => [...(ms || []), created]);
       await refresh();
-    } finally { setBusy(""); }
+    } catch (e) { fail(e); } finally { setBusy(""); }
   };
 
   const toggle = (id) => setClosed((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
