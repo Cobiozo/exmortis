@@ -31,9 +31,9 @@ export function courseLessonButtons(access: any, buttons: unknown, preview = fal
   return publicButtons(buttons).flatMap((button) => {
     if (!button || button.kind !== "plik") return button ? [button] : [];
     const file = (buttons as any[])[button.index];
-    const name = file.file_name || file.label;
-    if (!canDownloadCourseFile(access, name, preview)) return [];
-    return [{ ...button, ...(!preview && isM01Workbook(access.product_id, name) ? { reader: true } : {}) }];
+    const workbook = isM01Workbook(access.product_id, file.file_name) || isM01Workbook(access.product_id, file.label);
+    if (!preview && workbook && !hasCoursePurchase(access)) return [];
+    return [{ ...button, ...(!preview && workbook ? { reader: true } : {}) }];
   });
 }
 
@@ -81,10 +81,10 @@ export async function courseFileResponse(base44: any, o: {
   const { access: a, lesson, index, uri, ip, email } = o;
   const sr = base44.asServiceRole;
   const label = String(o.name || lesson.title || "plik");
-  if (!canDownloadCourseFile(a, label, o.preview)) {
+  const workbook = isM01Workbook(a.product_id, label) || isM01Workbook(a.product_id, lesson.buttons?.[index]?.label);
+  if (!o.preview && workbook && !hasCoursePurchase(a)) {
     return Response.json({ error: "Ten PDF jest dostępny dla klientów, którzy kupili kurs." }, { status: 403 });
   }
-  const workbook = isM01Workbook(a.product_id, label);
   if (o.workbookBytes && (!workbook || o.preview)) {
     return Response.json({ error: "Nie ma takiego materiału." }, { status: 404 });
   }
