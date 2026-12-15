@@ -122,7 +122,7 @@ async function bundleVal(base44, p, selfId) {
     if (off.length) throw new Error(`Pakiet: ${off.map((r) => `„${r.name}”`).join(", ")} nie jest w sprzedaży. Pakiet może zawierać tylko dostępne produkty (albo zapisz go jako ukryty).`);
     if (!p.is_free) {
       const sum = rows.reduce((s, r) => s + (r.is_free ? 0 : unitPrice(r)), 0);
-      const own = unitPrice({ price: p.price, price_regular: p.price_regular, price_start: p.price_start, promo_end_date: p.promo_end_date, price_steps: p.price_steps });
+      const own = unitPrice({ price: p.price, price_regular: p.price_regular, price_start: p.price_start, promo_end_date: p.promo_end_date, price_steps: p.price_steps, price_policy: p.price_policy });
       if (!(own > 0)) throw new Error("Pakiet: ustaw cenę pakietu.");
       if (own >= sum) throw new Error(`Pakiet: cena (${own} zł) musi być niższa niż suma produktów osobno (${Math.round(sum * 100) / 100} zł).`);
     }
@@ -390,7 +390,8 @@ const handler = async function (req) {
       }
 
       if (p.id) {
-        await runSql(
+        const previousPlanSql = oldPlan ? `${escStr(JSON.stringify(oldPlan))}::jsonb` : "NULL";
+        const savedRows = await runSql(
           base44,
           `UPDATE public.products SET
              name = ${v.name}, slug = ${v.slug}, subtitle = ${v.subtitle}, description = ${v.description},
@@ -427,8 +428,10 @@ const handler = async function (req) {
              -- chwila premiery („wkrótce”/ukryty → „dostępny”) — dla powiadomień klientów o nowościach
              available_at = CASE WHEN ${v.status} = 'dostępny' AND COALESCE(status, 'dostępny') <> 'dostępny' THEN now() ELSE available_at END,
              updated_date = now()
-           WHERE id = ${escStr(String(p.id))}`
+           WHERE id = ${escStr(String(p.id))} AND price_policy IS NOT DISTINCT FROM ${previousPlanSql}
+           RETURNING id`
         );
+        if (!savedRows.length) return Response.json({ error: "Plan cenowy zmienił się w międzyczasie. Otwórz produkt ponownie." }, { status: 409 });
       } else {
         await runSql(
           base44,

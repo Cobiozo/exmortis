@@ -1,6 +1,6 @@
 // Lista oczekujących: list „już dostępne” i wysyłka partiami (panel i premiera o czasie).
 import { runSql, escStr } from "./supabase.ts";
-import { unitPrice, withSteps } from "./productPrice.ts";
+import { unitPrice, productQuote, withSteps } from "./productPrice.ts";
 import { sendMail } from "./smtp.ts";
 import { loadAppUrl } from "./settings.ts";
 
@@ -8,8 +8,11 @@ const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;
 const zlTxt = (n) => `${Number(n || 0).toFixed(2).replace(".", ",").replace(",00", "")} zł`;
 
 export function waitlistHtml(p, firstName, note, url, unsubUrl = "") {
-  const promo = p.price_start != null && p.promo_end_date;
-  const price = p.is_free ? "bezpłatnie" : promo ? `${zlTxt(p.price_start)} (do ${new Date(`${String(p.promo_end_date).slice(0, 10)}T12:00:00Z`).toLocaleDateString("pl-PL", { day: "numeric", month: "long", timeZone: "Europe/Warsaw" })}, potem ${zlTxt(p.next_price?.cena ?? p.price_regular ?? p.price)})` : zlTxt(unitPrice(p));
+  const q = productQuote(p);
+  const next = q.next;
+  const price = p.is_free ? "bezpłatnie" : next
+    ? `${zlTxt(unitPrice(p))} (od ${new Date(`${next.od}T12:00:00Z`).toLocaleDateString("pl-PL", { day: "numeric", month: "long", timeZone: "Europe/Warsaw" })} ${zlTxt(next.cena)})`
+    : zlTxt(unitPrice(p));
   const noteHtml = note ? `<p style="line-height:1.7;color:#E2E2E2;">${escHtml(note).replace(/\n/g, "<br>")}</p>` : "";
   return `
   <div style="background:#0A0A0B;padding:32px;font-family:Georgia,serif;color:#E2E2E2;">

@@ -1,6 +1,6 @@
 import { discountEvidence, priceEvidenceData } from "./priceEvidence.ts";
 import { runSql, escStr } from "./supabase.ts";
-import { unitPrice, warsawToday } from "./productPrice.ts";
+import { productQuote, unitPrice, warsawToday } from "./productPrice.ts";
 import { accessFilter } from "./mirror.ts";
 import { isActive } from "./access.ts";
 
@@ -137,7 +137,7 @@ export async function codeInfo(base44, code: string, product: any = null) {
   // ma teraz cenę regularną. Gdy wszystkie są w promocji / przedsprzedaży — popup z kodem się nie pokazuje.
   if (!product && c.bez_promocji === true && Array.isArray(c.product_ids) && c.product_ids.length) {
     const rows = await runSql(base44, `SELECT id::text AS id, price::float8 AS price, price_regular::float8 AS price_regular,
-        price_start::float8 AS price_start, promo_end_date::text AS promo_end_date, price_steps
+        price_start::float8 AS price_start, promo_end_date::text AS promo_end_date, price_steps, to_jsonb(products)->'price_policy' AS price_policy
       FROM public.products WHERE id::text IN (${c.product_ids.map(escStr).join(",")})`, true);
     const regularNow = rows.some((p) => unitPrice(p) >= Number(p.price_regular ?? p.price));
     if (!regularNow) return { ok: false, powod: "Kod działa tylko w cenie regularnej (teraz trwa promocja)", c };

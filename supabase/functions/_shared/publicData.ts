@@ -27,7 +27,7 @@ export async function publicSettings(base44, req) {
   ]);
   // Kampanie popup (17.11.2026): lista rozwiązana z bazy (produkt, spotkanie, ważność kodu), pamięć 60 s.
   // Gdy kampanii jeszcze nie ma (przed migracją), działa dawny pojedynczy popup.
-  const camp = await getSnap(base44, "popups", async () => {
+  const camp = await getSnap(base44, "popups:price-policy", async () => {
     const [row] = await runSql(base44, `SELECT value FROM public.app_settings WHERE key = 'popup_kampanie'`, true);
     return Array.isArray(row?.value?.items) ? await publicCampaigns(base44, row.value.items) : null;
   }).catch(() => null) as any[] | null;
@@ -35,7 +35,7 @@ export async function publicSettings(base44, req) {
   const email = String(me?.email || "").toLowerCase();
   const ja_dostep = !!email && dostep.some((x) => x.email === email && Date.parse(x.do) > Date.now());
   // Pomiar (Meta Pixel / GA4) — wartości publiczne, idą do gościa tym samym wywołaniem co reszta ustawień.
-  return { firma: cleanFirma(s.firma), dokumenty: publicDocs(s.dokumenty), pomiar: cleanPomiar(s.pomiar), aplikacja: cleanAplikacja(s.aplikacja), popup: camp ? legacyFromCampaigns(camp) : publicPopup(s.popup), popups: camp ? await forViewer(base44, camp, me) : null, premiera: p, ja_dostep, now: new Date().toISOString() };
+  return { firma: cleanFirma(s.firma), dokumenty: publicDocs(s.dokumenty), pomiar: cleanPomiar(s.pomiar), aplikacja: cleanAplikacja(s.aplikacja), popup: camp ? legacyFromCampaigns(camp) : s.popup?.kod ? null : publicPopup(s.popup), popups: camp ? await forViewer(base44, camp, me) : null, premiera: p, ja_dostep, now: new Date().toISOString() };
 }
 
 export const publicContent = (base44) =>
