@@ -71,7 +71,7 @@ async function share(path, title, onDone) {
   } catch { /* anulowane */ }
 }
 
-// Lista utworów (3.12.2026 — model jak w serwisach audio; ▶ zawsze widoczny poniżej 1024 px — dotyk nie ma „najechania”): tytuł i okładka otwierają stronę utworu (tekst,
+// Tytuł i okładka otwierają stronę utworu (tekst,
 // udostępnianie), osobny przycisk ▶ odtwarza w miejscu — w kolejności listy. Utwory tylko z YouTube: przycisk
 // prowadzi do strony utworu, gdzie grają w odtwarzaczu YouTube (podpisane „przez YouTube”).
 // extraItems(s) — dodatkowe pozycje menu (np. „Usuń z tej playlisty” na stronie własnej playlisty).
@@ -129,7 +129,7 @@ export function SongList({ songs, albumOf, showAlbum = true, numbered = true, on
             </Link>
             {audio ? (
               <button type="button" onClick={() => play(s)} aria-label={playLabel} title={playLabel}
-                className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border ${on ? "border-exm-gold bg-exm-gold text-exm-bg" : "border-exm-line-strong text-exm-ivory hover:border-exm-gold-line"} ${numbered ? "lg:hidden" : ""} ${ring}`}>
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border ${on ? "border-exm-gold bg-exm-gold text-exm-bg" : "border-exm-line-strong text-exm-ivory hover:border-exm-gold-line"} ${ring}`}>
                 <PlayIcon className={`h-4 w-4 ${!live ? "ml-0.5" : ""}`} fill="currentColor" aria-hidden="true" />
               </button>
             ) : (

@@ -169,6 +169,14 @@ function VideoPlayer({ v, seek }) {
     }, 5000);
     return () => clearInterval(t);
   }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const stopVideo = () => {
+      ref.current?.pause();
+      setEmbedPlaying(false);
+    };
+    window.addEventListener("exm:audio-play", stopVideo);
+    return () => window.removeEventListener("exm:audio-play", stopVideo);
+  }, []);
   useEffect(() => { if (seek && ref.current) { ref.current.currentTime = seek.t; ref.current.play().catch(() => {}); } }, [seek]);
   useEffect(() => {
     const h = () => setFull(document.fullscreenElement === box.current);
@@ -203,7 +211,7 @@ function VideoPlayer({ v, seek }) {
         )
         : (
           <video ref={ref} src={src.url} controls controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture disableRemotePlayback playsInline preload="metadata" className="h-full w-full"
-            onPlay={() => { if (audio?.playing) audio.pause(); if (!started.current) { started.current = true; libEvent("exm:play-start", { kind: "wideo", id: v.id }); } }}
+            onPlay={() => { audio?.pause(); if (!started.current) { started.current = true; libEvent("exm:play-start", { kind: "wideo", id: v.id }); } }}
             onPause={(e) => { if (!e.currentTarget.ended) libEvent("exm:progress", { kind: "wideo", id: v.id, pos: e.currentTarget.currentTime, now: true }); }}
             onEnded={() => { try { localStorage.removeItem(POS(v.id)); } catch { /* */ } libEvent("exm:progress", { kind: "wideo", id: v.id, pos: 0, done: true }); }}
             onLoadedMetadata={(e) => { if (resumeAt.current != null) { e.currentTarget.currentTime = resumeAt.current; resumeAt.current = null; } }}

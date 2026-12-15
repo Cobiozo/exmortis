@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Clock, Pause, Play, Search, Shuffle, X } from "lucide-react";
 import { SPOTIFY_ARTIST } from "@/lib/spotify";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
@@ -134,7 +134,6 @@ const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT) 
 export function GlosSzukaj() {
   const { data, error } = useGlos();
   const note = useGlosNote();
-  const navigate = useNavigate();
   const { data: videos, error: videoError } = useWideo();
   const player = usePodcastPlayer();
   const [sp, setSp] = useSearchParams();
@@ -155,13 +154,13 @@ export function GlosSzukaj() {
   const res = useMemo(() => {
     if (!data || !s) return null;
     const has = (v) => normalizeSearch(v).includes(s);
-    const songs = data.songs.filter((x) => has(x.tytul) || has(x.opis) || has((x.tematy || []).join(" ")));
+    const songs = data.songs.filter((x) => has(x.tytul) || has(x.opis) || has(x.tematy));
     const lyrics = data.songs.filter((x) => !songs.includes(x) && has(x.tekst));
     return {
       songs, lyrics,
       albums: data.albums.filter((a) => has(a.nazwa) || has(a.opis)),
       cols: data.collections.filter((a) => has(a.nazwa) || has(a.opis)),
-      eps: data.eps.filter((e) => has(e.tytul) || has(e.opis_krotki) || has(e.gosc_nazwa) || has((e.tematy || []).join(" "))),
+      eps: data.eps.filter((e) => has(e.tytul) || has(e.opis_krotki) || has(e.gosc_nazwa) || has(e.tematy)),
       videos: (videos?.items || []).filter((v) => has(v.tytul) || has(v.opis) || has(videoTitle(v).title)),
     };
   }, [data, s, videos]);
