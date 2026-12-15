@@ -168,7 +168,7 @@ const handler = async function (req) {
           FROM public.orders WHERE status = 'COMPLETED' AND COALESCE(is_test,false) = false AND discount_code IS NOT NULL
           GROUP BY 1`, true).catch(() => []),
         runSql(base44, `SELECT id::text AS id, name, slug, product_type, status, active, image_url, price::float8 AS price,
-          price_regular::float8 AS price_regular, price_start::float8 AS price_start, promo_end_date::text AS promo_end_date, price_steps
+          price_regular::float8 AS price_regular, price_start::float8 AS price_start, promo_end_date::text AS promo_end_date, price_steps, to_jsonb(p)->'price_policy' AS price_policy
           FROM public.products p WHERE active IS NOT FALSE ORDER BY sort_order NULLS LAST, name`, true),
         runSql(base44, `SELECT id::text AS id, title, start_datetime, format, price::float8 AS price, registration_deadline
           FROM public.events WHERE status = 'Opublikowane' AND start_datetime > now() ORDER BY start_datetime LIMIT 30`, true),

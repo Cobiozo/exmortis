@@ -207,7 +207,7 @@ export async function publicCampaigns(base44, items: any[]) {
         if (!codeReference || ci.cenaPo >= codeReference.price) continue;
       }
       if (k.kod && ci?.ok && !prod && (ci.c?.product_ids?.length || ci.c?.typy?.length)) continue;
-      if (k.rodzaj === "rabat" && !ci?.ok) continue;          // kampania rabatowa bez ważnego kodu nie pokazuje się
+      if ((k.kod || k.rodzaj === "rabat") && !ci?.ok) continue;          // kampania rabatowa bez ważnego kodu nie pokazuje się
       const href = k.akcja === "spotkanie" ? ev?.href || "" : (k.akcja === "produkt" || k.akcja === "produkt_kod") ? prod?.href || "" : k.akcja === "listy" ? "/#listy-powrotu" : k.przycisk_link;
       out.push({
         id: k.id, rodzaj: k.rodzaj, priorytet: k.priorytet, zmieniono: k.zmieniono, od: k.od, do: k.do,
