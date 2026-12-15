@@ -4,7 +4,7 @@ import { priceReference, unitPrice } from "./productPrice.ts";
 
 export type PriceEvidence = { price: number; period: "30_days" | "since_launch" };
 type PriceEvent = { product_id: string; observed_at: string; event_kind: string; configuration: any };
-type DiscountEvent = { discount_id: string; observed_at: string; ends_at: string | null; offer: any };
+type DiscountEvent = { discount_id: string; event_kind?: string; observed_at: string; ends_at: string | null; offer: any };
 
 export function priceAt(config: any, day: string) {
   if (config.active !== true || config.status === "wkrótce" || config.status === "ukryty") return null;
@@ -74,7 +74,7 @@ export async function priceEvidenceData(base44: unknown, ids: string[]) {
     const [events, codes] = await Promise.all([
       runSql(base44, `SELECT product_id, observed_at, event_kind, configuration FROM public.product_price_events
         WHERE product_id IN (${ids.map(escStr).join(",")}) ORDER BY observed_at, seq`, true),
-      runSql(base44, `SELECT discount_id, observed_at, lead(observed_at) OVER (PARTITION BY discount_id ORDER BY observed_at, seq) AS ends_at,
+      runSql(base44, `SELECT discount_id, event_kind, observed_at, lead(observed_at) OVER (PARTITION BY discount_id ORDER BY observed_at, seq) AS ends_at,
         offer FROM public.public_discount_events`, true),
     ]);
     for (const event of events) {
@@ -102,6 +102,7 @@ export function discountEvidence(product: any, record: any, data: Awaited<Return
   if (!observed || observed.offer?.active !== true) return null;
   const created = polishDay(new Date(observed.observed_at));
   const asked = validPriceDay(record.od) ? record.od : created;
+  if (observed.event_kind === "observed" && (!validPriceDay(record.od) || asked <= created)) return null;
   const start = asked > created ? asked : created;
   return evidenceAt(product, start, data.events.get(String(product.id)) || [], data.codes, String(record.id));
 }

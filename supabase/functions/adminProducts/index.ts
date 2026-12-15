@@ -312,6 +312,7 @@ const handler = async function (req) {
       for (const p of products || []) {
         const s = seats.get(String(p.id));
         if (s) p.seats = s;
+        p.price_quote = productQuote(p);
       }
       return Response.json({ products });
     }

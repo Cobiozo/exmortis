@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS public.public_discount_events (
   seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   discount_id text NOT NULL,
   observed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  event_kind text NOT NULL DEFAULT 'changed' CHECK (event_kind IN ('created', 'observed', 'changed')),
   offer jsonb NOT NULL
 );
 CREATE INDEX IF NOT EXISTS public_discount_events_code_at ON public.public_discount_events(discount_id, observed_at DESC, seq DESC);
@@ -107,8 +108,9 @@ BEGIN
   IF TG_OP = 'UPDATE' AND cfg = public.exm_public_discount(OLD.data) THEN RETURN NEW; END IF;
   IF TG_OP = 'INSERT' AND cfg->>'active' = 'false' THEN RETURN NEW; END IF;
   IF TG_OP = 'DELETE' AND public.exm_public_discount(OLD.data)->>'active' = 'false' THEN RETURN OLD; END IF;
-  INSERT INTO public.public_discount_events(discount_id, offer)
-  VALUES (CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END::text, cfg);
+  INSERT INTO public.public_discount_events(discount_id, event_kind, offer)
+  VALUES (CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END::text,
+    CASE WHEN TG_OP = 'INSERT' THEN 'created' ELSE 'changed' END, cfg);
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END $$;
@@ -119,8 +121,8 @@ DROP TRIGGER IF EXISTS exm_record_public_discount ON public.exm_discountcode;
 CREATE TRIGGER exm_record_public_discount AFTER INSERT OR UPDATE OR DELETE ON public.exm_discountcode
   FOR EACH ROW EXECUTE FUNCTION public.exm_record_public_discount();
 
-INSERT INTO public.public_discount_events(discount_id, offer)
-SELECT d.id::text, public.exm_public_discount(d.data)
+INSERT INTO public.public_discount_events(discount_id, event_kind, offer)
+SELECT d.id::text, 'observed', public.exm_public_discount(d.data)
 FROM public.exm_discountcode d
 WHERE public.exm_public_discount(d.data)->>'active' = 'true'
   AND NOT EXISTS (SELECT 1 FROM public.public_discount_events e WHERE e.discount_id = d.id::text);

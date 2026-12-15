@@ -2,7 +2,7 @@ import usePriceRefresh from "@/lib/usePriceRefresh";
 import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import DigitalConsent from "@/components/exmortis/shop/DigitalConsent";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { useCart } from "@/components/exmortis/CartContext";
 import { entrySource } from "@/lib/siteStats";
@@ -44,7 +44,6 @@ function OptionalBlock({ title, children }) {
 export default function Checkout() {
   const { items, total, clear, refresh, addItem, setOpen } = useCart();
   const [cartNote, setCartNote] = useState("");
-  const navigate = useNavigate();
   const [payuDone] = useState(() => new URLSearchParams(window.location.search).get("payu") === "done");
   // PayU dopisuje ?error=… do adresu powrotu, gdy płatność przerwano lub odrzucono.
   const [payuError] = useState(() => !!new URLSearchParams(window.location.search).get("error"));

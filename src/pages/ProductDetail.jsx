@@ -3,7 +3,6 @@ import { invokeEarly } from "@/lib/earlyFetch";
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { useCart } from "@/components/exmortis/CartContext";
 import { useDocMeta } from "@/lib/useDocMeta";
 import JsonLd from "@/components/seo/JsonLd";

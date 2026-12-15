@@ -58,7 +58,7 @@ export function plannedPrice(plan: PricePlan | null, baseCents: number, today: s
 }
 
 export function isIndividualDiscount(record: any) {
-  return !!(record?.email || record?.emails?.some?.((email: unknown) => typeof email === "string" && email.trim()));
+  return !!(String(record?.email || "").trim() || record?.emails?.some?.((email: unknown) => typeof email === "string" && email.trim()));
 }
 
 export function isGiftTender(record: any) {
