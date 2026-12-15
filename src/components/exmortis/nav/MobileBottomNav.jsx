@@ -44,7 +44,7 @@ export default function MobileBottomNav() {
   return (
     <Dialog.Root open={opened} onOpenChange={(open) => setDialogKey(open ? key : null)}>
       <nav ref={ref} aria-label="Skróty EXMORTIS"
-        className="exm-keyboard-hide fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        className="exm-keyboard-hide fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <div className="mx-auto grid min-h-[62px] max-w-lg grid-cols-5 items-center gap-0.5">
           {sections.map(([path, Icon]) => {
             const item = menu.find(({ to }) => pathOf(to) === path) || NAV.find(({ to }) => pathOf(to) === path);

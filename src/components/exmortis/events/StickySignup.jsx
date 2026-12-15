@@ -44,7 +44,7 @@ export default function StickySignup({ targetId = "zapis", label = "Zapisz się"
     let endSeen = false; // doszliśmy do końca treści
     const sync = () => setShow(passed && !endSeen);
     const ioForm = new IntersectionObserver(([e]) => {
-      passed = !e.isIntersecting && e.boundingClientRect.top < 0;
+      passed = !e.isIntersecting && e.boundingClientRect.bottom <= 0;
       sync();
     }, { threshold: 0 });
     const ioEnd = end ? new IntersectionObserver(([e]) => { endSeen = e.isIntersecting; sync(); }, { threshold: 0 }) : null;

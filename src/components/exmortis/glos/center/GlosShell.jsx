@@ -71,7 +71,7 @@ export default function GlosShell({ children }) {
         </div>}
         <div className="min-w-0">{children}</div>
       </div>
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--exm-player-h,0px)+1rem)] z-50 flex justify-center px-4">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--exm-bottom-stack,0px)+1rem)] z-50 flex justify-center px-4">
         {note && <span className="rounded-full bg-exm-ivory px-4 py-2 text-sm font-medium text-exm-bg shadow-lg">{note}</span>}
       </div>
     </NoteCtx.Provider>

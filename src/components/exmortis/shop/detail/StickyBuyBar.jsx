@@ -38,9 +38,9 @@ export default function StickyBuyBar({ product, label, onAction, targetId = "glo
     let endSeen = false;
     const sync = () => setShow(buyPassed && !endSeen);
     const ioBuy = new IntersectionObserver(([e]) => {
-      buyPassed = !e.isIntersecting && e.boundingClientRect.top < 0;
+      buyPassed = !e.isIntersecting && e.boundingClientRect.bottom <= 0;
       sync();
-    }, { threshold: 0 });
+    }, { rootMargin: "0px 0px 100000px 0px" });
     const ioEnd = new IntersectionObserver(([e]) => { endSeen = e.isIntersecting; sync(); }, { threshold: 0 });
     ioBuy.observe(buy);
     ioEnd.observe(end);
