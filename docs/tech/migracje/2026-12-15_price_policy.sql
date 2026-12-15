@@ -73,4 +73,56 @@ SELECT id::text, 'observed', 'migration', public.exm_price_configuration(to_json
 FROM public.products p
 WHERE NOT EXISTS (SELECT 1 FROM public.product_price_events e WHERE e.product_id = p.id::text);
 
+CREATE TABLE IF NOT EXISTS public.public_discount_events (
+  seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  discount_id text NOT NULL,
+  observed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  offer jsonb NOT NULL
+);
+CREATE INDEX IF NOT EXISTS public_discount_events_code_at ON public.public_discount_events(discount_id, observed_at DESC, seq DESC);
+ALTER TABLE public.public_discount_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.public_discount_events FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.public_discount_events FROM service_role;
+GRANT SELECT ON public.public_discount_events TO service_role;
+
+CREATE OR REPLACE FUNCTION public.exm_public_discount(p jsonb) RETURNS jsonb
+LANGUAGE SQL IMMUTABLE SET search_path = '' AS $$
+  SELECT CASE WHEN p->>'active' = 'true' AND COALESCE(p->>'email','') = ''
+    AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(
+      CASE WHEN jsonb_typeof(p->'emails') = 'array' THEN p->'emails' ELSE '[]'::jsonb END
+    ) AS email WHERE btrim(email) <> '')
+    AND COALESCE(p->>'opis','') NOT LIKE 'Karta podarunkowa%'
+  THEN jsonb_build_object('active', true, 'from', p->'od', 'until', p->'valid_until',
+    'products', p->'product_ids', 'excluded', p->'bez_ids', 'types', p->'typy',
+    'kind', p->'kind', 'value', p->'value', 'min', p->'min_zl', 'regular_only', p->'bez_promocji')
+  ELSE '{"active":false}'::jsonb END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.exm_record_public_discount() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  cfg jsonb;
+BEGIN
+  cfg := CASE WHEN TG_OP = 'DELETE' THEN '{"active":false}'::jsonb ELSE public.exm_public_discount(NEW.data) END;
+  IF TG_OP = 'UPDATE' AND cfg = public.exm_public_discount(OLD.data) THEN RETURN NEW; END IF;
+  IF TG_OP = 'INSERT' AND cfg->>'active' = 'false' THEN RETURN NEW; END IF;
+  IF TG_OP = 'DELETE' AND public.exm_public_discount(OLD.data)->>'active' = 'false' THEN RETURN OLD; END IF;
+  INSERT INTO public.public_discount_events(discount_id, offer)
+  VALUES (CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END::text, cfg);
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;
+REVOKE EXECUTE ON FUNCTION public.exm_public_discount(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.exm_record_public_discount() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS exm_record_public_discount ON public.exm_discountcode;
+CREATE TRIGGER exm_record_public_discount AFTER INSERT OR UPDATE OR DELETE ON public.exm_discountcode
+  FOR EACH ROW EXECUTE FUNCTION public.exm_record_public_discount();
+
+INSERT INTO public.public_discount_events(discount_id, offer)
+SELECT d.id::text, public.exm_public_discount(d.data)
+FROM public.exm_discountcode d
+WHERE public.exm_public_discount(d.data)->>'active' = 'true'
+  AND NOT EXISTS (SELECT 1 FROM public.public_discount_events e WHERE e.discount_id = d.id::text);
+
 COMMIT;
