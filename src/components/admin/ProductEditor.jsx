@@ -9,6 +9,7 @@ import BundleItemsPicker from "./BundleItemsPicker";
 import LessonsManager from "./course/LessonsManager";
 import CourseKitPanel from "./course/kit/CourseKitPanel";
 import PriceSteps from "./PriceSteps";
+import ProductPricePlan from "./ProductPricePlan";
 import CoverAiButton from "./CoverAiButton";
 import { HIGHLIGHT_OPTIONS, HIGHLIGHT_HINT, newUntil } from "@/lib/productHighlight";
 import { makeBundleCover } from "@/lib/bundleCover";
@@ -87,6 +88,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
     private_file_name: product?.private_file_name || "",
     bundle_items: Array.isArray(product?.bundle_items) ? product.bundle_items : [],
     // Ceny
+    price_policy: product?.price_policy || null,
     price_start: product?.price_start != null ? String(product.price_start) : "",
     price_regular: product?.price_regular != null ? String(product.price_regular) : "",
     promo_end_date: product?.promo_end_date || "",
@@ -482,7 +484,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
       </div>
 
       <section className="mb-6" aria-labelledby="product-prices">
-        <h3 id="product-prices" className="technical text-[10px] gold-text mb-5">CENY</h3>
+        <h3 id="product-prices" className="technical text-[10px] gold-text mb-5">CENY I PROMOCJE</h3>
         <div className="grid md:grid-cols-3 gap-5">
           <label>
             <span className={labelCls}>Cena regularna (zł)</span>
@@ -518,6 +520,7 @@ export default function ProductEditor({ product, preset, onSaved, onCancel }) {
           <p className="text-[11px] text-foreground/50 mt-1">Klient wybiera kwotę na stronie karty i może dopisać imię obdarowanego oraz jedno zdanie. Puste pole = jedna kwota z ceny produktu.</p>
         </div>
       )}
+      {!form.is_free && form.product_type !== "karta" && <ProductPricePlan form={form} productId={pid} onChange={(plan) => set("price_policy", plan)} inputCls={inputCls} labelCls={labelCls} />}
       <details className="mb-6 border hairline">
         <summary className="cursor-pointer p-4 text-sm">Ustawienia zaawansowane cen</summary>
         <PriceSteps value={form.price_steps} onChange={(v) => set("price_steps", v)} regular={String(regular)} inputCls={inputCls} labelCls={labelCls} />

@@ -3,7 +3,7 @@ import { waitUntil } from "../_shared/shim.ts";
 import { runSql, escStr, requireAdmin } from "../_shared/supabase.ts";
 import { recordPrices, readSteps, unitPrice, warsawToday, productQuote, priceReference, omnibusPrices } from "../_shared/productPrice.ts";
 import { moveDay, readPricePlan } from "../_shared/pricePolicy.ts";
-import { evidenceAt, legacyCodeRisk, priceEvidenceData } from "../_shared/priceEvidence.ts";
+import { evidenceAt, legacyCodeRisk, priceAt, priceEvidenceData } from "../_shared/priceEvidence.ts";
 import { DIGITAL } from "../_shared/access.ts";
 import { requireMail } from "../_shared/smtp.ts";
 import { ensureWaitlistCols, notifyBatch, waitlistPending, notifyAll } from "../_shared/waitlist.ts";
@@ -244,7 +244,10 @@ const handler = async function (req) {
         if (!stored) return Response.json({ error: "Produkt nie istnieje." }, { status: 404 });
         const evidence = await priceEvidenceData(base44, [id]);
         const recorded = evidence.events.get(id) || [];
-        history = recorded.slice(-35).reverse();
+        history = recorded.slice(-35).reverse().map((row, i, entries) => ({
+          ...row, effective_cents: priceAt(row.configuration, warsawToday(new Date(row.observed_at))),
+          closed_at: i > 0 ? entries[i - 1].observed_at : null,
+        }));
         if (evidence.available && (plan?.kind === "reduction" || quote.phase === "reduction")) {
           const start = plan?.from || stored.promo_started_on || today;
           reference = evidenceAt(stored, start, recorded, evidence.codes);
@@ -359,9 +362,10 @@ const handler = async function (req) {
       }
       if (JSON.stringify(plan) !== JSON.stringify(oldPlan)) {
         const regularCents = Math.round(Number(p.price_regular ?? price) * 100);
+        const sameOffer = !!(oldPlan && plan && oldPlan.kind === plan.kind && oldPlan.from === plan.from && oldPlan.cents === plan.cents);
         if (oldPlan && oldPlan.from <= today && (!oldPlan.through || oldPlan.through >= today)
-          && !["increase"].includes(oldPlan.kind)) throw new Error("Aktywny plan można zmienić po jego zakończeniu.");
-        if (plan && (plan.from < today || p.is_free || p.product_type === "karta"
+          && !sameOffer && plan && plan.from !== today) throw new Error("Aby zmienić aktywną cenę, podaj dzisiejszy początek albo ustaw cenę po jej zakończeniu.");
+        if (plan && ((!sameOffer && plan.from < today) || p.is_free || p.product_type === "karta"
           || !Number.isFinite(regularCents) || regularCents <= 0)) throw new Error("Wybierz płatny produkt z ceną regularną i aktualny termin.");
         if (plan && (readSteps(p).some((step) => step.do >= plan.from)
           || (v.price_start !== "NULL" && String(p.promo_end_date || "") >= plan.from))) {
@@ -371,7 +375,7 @@ const handler = async function (req) {
         if (plan?.kind === "increase" && plan.cents <= (oldPlan ? Math.round(unitPrice(previous, today) * 100) : regularCents)) {
           throw new Error("Zaplanowana cena musi być wyższa od obecnej.");
         }
-        if (plan?.kind === "launch" && (previous?.available_at || previous?.status === "dostępny" || newStatus === "dostępny")) {
+        if (plan?.kind === "launch" && !sameOffer && (previous?.available_at || previous?.status === "dostępny" || newStatus === "dostępny")) {
           throw new Error("Cenę premierową ustaw dla produktu, który jeszcze nie był dostępny.");
         }
       }

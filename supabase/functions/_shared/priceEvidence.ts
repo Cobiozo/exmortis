@@ -6,7 +6,7 @@ export type PriceEvidence = { price: number; period: "30_days" | "since_launch" 
 type PriceEvent = { product_id: string; observed_at: string; event_kind: string; configuration: any };
 type DiscountEvent = { discount_id: string; observed_at: string; ends_at: string | null; offer: any };
 
-function priceAt(config: any, day: string) {
+export function priceAt(config: any, day: string) {
   if (config.active !== true || config.status === "wkrótce" || config.status === "ukryty") return null;
   if (config.is_free) return 0;
   const price = unitPrice({
