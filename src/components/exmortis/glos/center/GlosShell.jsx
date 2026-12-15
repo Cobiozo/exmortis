@@ -50,8 +50,18 @@ export default function GlosShell({ children }) {
         </header>}
         <nav aria-label="Główne sekcje Głosu" className="mb-6 border-b border-exm-line sm:mb-8">
           <ul className="grid grid-cols-4 sm:flex sm:gap-6">
-            {categories.map(([path, label]) => <li key={path}><Link to={path} aria-current={current === path ? "page" : undefined}
-              className={"flex min-h-11 items-center justify-center border-b-2 px-1 text-[13px] transition-colors sm:px-5 sm:text-base " + (current === path ? "border-exm-gold text-exm-ivory" : "border-transparent text-exm-muted hover:text-exm-ivory")}>{label}</Link></li>)}
+            {categories.map(([path, label]) => {
+              const active = current === path;
+              const format = path !== "/glos";
+              return (
+                <li key={path} className="min-w-0">
+                  <Link to={path} aria-current={active ? "page" : undefined}
+                    className={`flex min-h-11 items-center justify-center border-b-2 px-1 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-exm-gold sm:px-5 sm:text-base ${active ? "border-exm-gold text-exm-ivory" : "border-transparent text-exm-text hover:text-exm-gold"}`}>
+                    <span className={format ? "font-medium underline decoration-exm-gold/70 decoration-1 underline-offset-[5px]" : undefined}>{label}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
         {!start && <div className="mb-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-exm-muted">
