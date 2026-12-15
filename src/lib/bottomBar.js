@@ -1,31 +1,53 @@
-import { useEffect } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
-// Wysokość przyklejonych dolnych pasków (zapis na spotkanie, odtwarzacz podcastu) w zmiennej CSS
-// --exm-bottom-bar. Przycisk „Nagła pomoc” unosi się nad pasek, zamiast go zasłaniać (audyt 17.11.2026, X-12).
-// Pasek ukryty na danej szerokości (np. lg:hidden) ma wysokość 0 i nie przesuwa przycisku.
 const bars = new Map();
+const listeners = new Set();
+let offerVisible = false;
 
-function apply() {
-  if (typeof document === "undefined") return;
-  const h = Math.max(0, ...bars.values());
-  document.documentElement.style.setProperty("--exm-bottom-bar", `${h}px`);
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
-export function useBottomBar(ref) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const key = {};
-    const update = () => { bars.set(key, el.offsetHeight || 0); apply(); };
-    update();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
-    ro?.observe(el);
-    window.addEventListener("resize", update);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener("resize", update);
-      bars.delete(key);
+function apply() {
+  const heights = { offer: 0, navigation: 0, player: 0, cookies: 0 };
+  for (const { slot, height } of bars.values()) {
+    heights[slot] = Math.max(heights[slot], height);
+  }
+  const base = Math.max(heights.offer, heights.navigation);
+  const css = document.documentElement.style;
+  css.setProperty("--exm-bottom-bar", `${base}px`);
+  css.setProperty("--exm-player-h", `${heights.player}px`);
+  css.setProperty("--exm-control-stack", `${base + heights.player}px`);
+  css.setProperty("--exm-bottom-stack", `${base + heights.player + heights.cookies}px`);
+  const visible = heights.offer > 0;
+  if (visible !== offerVisible) {
+    offerVisible = visible;
+    listeners.forEach((listener) => listener());
+  }
+}
+
+export function useOfferBarVisible() {
+  return useSyncExternalStore(subscribe, () => offerVisible, () => false);
+}
+
+export function useBottomBar(ref, slot = "offer", enabled = true) {
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!enabled || !element) return undefined;
+    const update = () => {
+      bars.set(element, { slot, height: element.offsetHeight });
       apply();
     };
-  }, [ref]);
+    update();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    observer?.observe(element);
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+      bars.delete(element);
+      apply();
+    };
+  }, [ref, slot, enabled]);
 }

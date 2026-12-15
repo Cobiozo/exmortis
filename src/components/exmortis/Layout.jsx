@@ -7,6 +7,7 @@ import CartDrawer from "@/components/exmortis/CartDrawer";
 import SiteLoader from "@/components/prelaunch/SiteLoader";
 import usePrelaunch from "@/lib/usePrelaunch";
 import ErrorBoundary from "@/components/errors/ErrorBoundary";
+import MobileBottomNav from "@/components/exmortis/nav/MobileBottomNav";
 import SitePopup from "@/components/exmortis/SitePopup";
 
 export default function Layout() {
@@ -26,6 +27,7 @@ export default function Layout() {
         </ErrorBoundary>
       </main>
       <Footer />
+      {!gated && <MobileBottomNav />}
       {!gated && <CartDrawer />}
       {!gated && <SitePopup />}
     </div>
