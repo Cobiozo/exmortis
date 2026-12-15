@@ -1,3 +1,4 @@
+import usePriceRefresh from "@/lib/usePriceRefresh";
 import { invokeEarly } from "@/lib/earlyFetch";
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -49,6 +50,14 @@ export default function ProductDetail() {
       .catch(() => setProduct(null))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  const refreshPrice = React.useCallback(() => {
+    const path = "/skarbiec/" + slug;
+    invokeEarly("shopProducts", { slug }).then((res) => {
+      if (window.location.pathname === path && Array.isArray(res.data?.products)) setProduct(res.data.products[0] || null);
+    }).catch(() => {});
+  }, [slug]);
+  usePriceRefresh(refreshPrice, !loading && !!product);
 
   // Produkt, którego nie ma: strona zgłasza 404 wyszukiwarkom (dopiero po zakończeniu ładowania).
   useEffect(() => {

@@ -1,3 +1,4 @@
+import usePriceRefresh from "@/lib/usePriceRefresh";
 import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import DigitalConsent from "@/components/exmortis/shop/DigitalConsent";
@@ -105,6 +106,16 @@ export default function Checkout() {
     return () => { live = false; };
     // jednorazowo przy wejściu do kasy
   }, []);
+
+  const refreshOpenCheckout = React.useCallback(() => {
+    base44.functions.invoke("shopProducts", {}).then(({ data }) => {
+      if (Array.isArray(data?.products) && refresh(data.products)) {
+        setDiscount(null);
+        setCartNote("Ceny lub dostępność zmieniły się. Sprawdź podsumowanie przed płatnością.");
+      }
+    }).catch(() => {});
+  }, [refresh]);
+  usePriceRefresh(refreshOpenCheckout, !payuDone && items.length > 0 && !submitting);
 
   // Powrót z PayU: sprawdzam stan zamówienia (powiadomienie PayU bywa o kilka sekund później niż powrót).
   useEffect(() => {

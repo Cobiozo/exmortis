@@ -1,3 +1,4 @@
+import usePriceRefresh from "@/lib/usePriceRefresh";
 import { invokeEarly } from "@/lib/earlyFetch";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -73,15 +74,16 @@ export default function Shop() {
   const [tab, setTab] = useState(null);
   const [waitlistProduct, setWaitlistProduct] = useState(null);
 
-  const load = useCallback(() => {
-    setError(false);
-    setProducts(null);
+  const load = useCallback((quiet) => {
+    if (quiet !== true) { setError(false); setProducts(null); }
     invokeEarly("shopProducts", {})
       .then((res) => setProducts(res?.data?.products || []))
-      .catch(() => setError(true));
+      .catch(() => { if (quiet !== true) setError(true); });
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  const refreshPrices = useCallback(() => load(true), [load]);
+  usePriceRefresh(refreshPrices);
 
   const visible = useMemo(
     () => (products || []).filter((p) => !EXCLUDED_SLUGS.includes(p.slug)),

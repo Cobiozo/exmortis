@@ -3,7 +3,7 @@ import { readPricePlan } from "../_shared/pricePolicy.ts";
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr } from "../_shared/supabase.ts";
 import { myAnnouncements } from "../_shared/announce.ts";
-import { withSteps, unitPrice, warsawToday } from "../_shared/productPrice.ts";
+import { withSteps, productQuote, omnibusPrices, warsawToday } from "../_shared/productPrice.ts";
 import { libSettings, modeVisible, clientEmail } from "../_shared/libraryAccess.ts";
 import { messagesData } from "../_shared/libraryView.ts";
 
@@ -42,7 +42,7 @@ async function globalData(base44) {
   const [products, events, codes, stories] = await Promise.all([
     runSql(base44, `SELECT id::text AS id, name, slug, subtitle, promise, COALESCE(status, 'dostępny') AS status, is_free,
         price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
-        promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy, to_jsonb(p)->>'promo_started_on' AS promo_started_on, to_jsonb(p)->>'available_at' AS available_at, created_date,
+        promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy, p.product_type, COALESCE((to_jsonb(p)->>'bez_kodow')::boolean,false) AS bez_kodow, to_jsonb(p)->>'promo_started_on' AS promo_started_on, to_jsonb(p)->>'available_at' AS available_at, created_date,
         COALESCE((to_jsonb(p)->>'available_at')::timestamptz, created_date::timestamptz) AS since,
         created_date::timestamptz AS created
       FROM public.products p WHERE active = TRUE AND COALESCE(status, 'dostępny') <> 'ukryty'`, true).catch(() => []),
