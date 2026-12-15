@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { BookOpen, CalendarDays, Headphones, Mail, ShoppingCart, Sunrise, Timer, UserRound, Circle } from "lucide-react";
+import { BookOpen, CalendarDays, Headphones, Mail, ShoppingBag, DoorOpen, Flame, HandHeart, Compass, UserRound, Circle } from "lucide-react";
 import { useViewer } from "@/lib/useViewer";
 import { base44 } from "@/api/base44Client";
 import { isActive, subFor } from "./navItems";
@@ -11,8 +11,8 @@ import useDialogA11y from "@/lib/useDialogA11y";
 // („Poznaj” i „Bezpłatnie”), ikony, aktywna pozycja na złotym tle; na dole „Zrób test” i konto.
 // Esc zamyka, blokada przewijania, fokus na pierwszej pozycji.
 // 19.11.2026: ikony w równych polach 36 px, nazwa i krótki opis pod nią (zamiast dopisków po prawej).
-const ICONS = [["/o-mnie", UserRound], ["/powrot", Sunrise], ["/skarbiec", ShoppingCart], ["/spotkania", CalendarDays],
-  ["/glos", Headphones], ["/kontakt", Mail], ["/zacznij", BookOpen], ["/cisza", Timer]];
+const ICONS = [["/o-mnie", UserRound], ["/powrot", DoorOpen], ["/skarbiec", ShoppingBag], ["/spotkania", CalendarDays],
+  ["/glos", Headphones], ["/kontakt", Mail], ["/zacznij", Compass], ["/cisza/coram-deo", HandHeart], ["/cisza", Flame], ["/test", BookOpen]];
 // Prawa krawędź menu = prawa krawędź belki (kontener 1400 px, margines 20 / 40 px).
 const edge = () => {
   const w = typeof window === "undefined" ? 1400 : window.innerWidth;
@@ -21,10 +21,7 @@ const edge = () => {
 const iconFor = (to) => (ICONS.find(([p]) => String(to).startsWith(p)) || [null, Circle])[1];
 
 export default function MobileMenu({ open, onClose, top, preview }) {
-  const { user } = useViewer();
-  const { pathname } = useLocation();
   const ref = useRef(null);
-  const { menu: NAV, test: TEST } = useSiteNav();
 
   // Kliknięcie poza menu zamyka je (menu rozwija się tuż pod przyciskiem ☰, nie na cały ekran).
   useEffect(() => {
@@ -45,6 +42,18 @@ export default function MobileMenu({ open, onClose, top, preview }) {
   }, [open, preview]);
 
   if (!open) return null;
+  return (
+    <div id="mobile-menu" ref={ref} style={preview ? undefined : { top: top + 8, right: edge(), maxHeight: `calc(100dvh - ${top + 20}px)` }}
+      className={`${preview ? "relative" : "fixed z-50"} w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-2xl border hairline bg-[#0F0F11] shadow-[0_20px_50px_rgba(0,0,0,.6)] animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none`}>
+      <MobileMenuItems onClose={onClose} />
+    </div>
+  );
+}
+
+export function MobileMenuItems({ onClose }) {
+  const { user } = useViewer();
+  const { pathname } = useLocation();
+  const { menu: NAV, test: TEST } = useSiteNav();
   const groups = [["Poznaj", NAV.filter((n) => n.desktop !== false)], ["Bezpłatnie", NAV.filter((n) => n.desktop === false)]].filter(([, l]) => l.length);
   const item = (on) => `group flex items-center gap-3 min-h-[56px] px-2.5 py-2 rounded-xl transition-colors ${on ? "bg-[#C9A24A]/[0.10]" : "hover:bg-white/[0.04]"}`;
   const box = (on) => `flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border transition-colors ${on ? "border-[#C9A24A]/45 bg-[#C9A24A]/[0.12] text-[#C9A24A]" : "border-white/[0.08] bg-white/[0.03] text-[#F5EFE1]/60 group-hover:text-[#C9A24A] group-hover:border-[#C9A24A]/30"}`;
@@ -52,8 +61,6 @@ export default function MobileMenu({ open, onClose, top, preview }) {
   const small = "text-sm text-[#F5EFE1]/65 hover:text-[#C9A24A] min-h-11 inline-flex items-center";
 
   return (
-    <div id="mobile-menu" ref={ref} style={preview ? undefined : { top: top + 8, right: edge(), maxHeight: `calc(100dvh - ${top + 20}px)` }}
-      className={`${preview ? "relative" : "fixed z-50"} w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-2xl border hairline bg-[#0F0F11] shadow-[0_20px_50px_rgba(0,0,0,.6)] animate-in fade-in slide-in-from-top-1 duration-150 motion-reduce:animate-none`}>
       <div className="flex flex-col p-2.5">
         <nav aria-label="Menu główne">
           {groups.map(([name, list], g) => (
@@ -83,9 +90,9 @@ export default function MobileMenu({ open, onClose, top, preview }) {
 
         <div className="mt-2 pt-3 border-t hairline grid grid-cols-2 gap-2 px-1 pb-1">
           {/* 19.11.2026: wyróżnione konto (jak w belce), „Zrób test” jako zwykły przycisk. */}
-          <Link to={TEST.to} onClick={onClose} className={`${btn} border border-white/15 text-[#F5EFE1] hover:border-[#C9A24A]/60`}>{TEST.label}</Link>
+          <Link to={TEST.to} onClick={onClose} className={`${btn} border border-white/15 text-[#F5EFE1] hover:border-[#C9A24A]/60`}><Compass className="mr-1.5 h-4 w-4 shrink-0" aria-hidden="true" />{TEST.label}</Link>
           {user
-            ? <Link to="/konto" onClick={onClose} className={`${btn} bg-[#C9A24A] text-[#0A0A0B] font-semibold hover:bg-[#E2C27A]`}>Moje konto</Link>
+            ? <Link to="/konto" onClick={onClose} className={`${btn} bg-[#C9A24A] text-[#0A0A0B] font-semibold hover:bg-[#E2C27A]`}><UserRound className="mr-1.5 h-4 w-4" aria-hidden="true" />Moje konto</Link>
             : <Link to="/login" onClick={onClose} className={`${btn} bg-[#C9A24A] text-[#0A0A0B] font-semibold hover:bg-[#E2C27A]`}>Zaloguj się</Link>}
         </div>
         {user && (
@@ -95,6 +102,5 @@ export default function MobileMenu({ open, onClose, top, preview }) {
           </div>
         )}
       </div>
-    </div>
   );
 }

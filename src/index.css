@@ -109,8 +109,8 @@
   body {
     @apply bg-background text-foreground font-body antialiased;
     background-color: #0A0A0B;
-    /* Miejsce na globalną belkę odtwarzacza Głosu — nie zasłania stopki, formularzy ani przycisków. */
-    padding-bottom: var(--exm-player-h, 0px);
+    /* Odstęp odpowiada aktualnej wysokości dolnych kontrolek i banera zgód. */
+    padding-bottom: var(--exm-bottom-stack, 0px);
   }
   /* Kotwice (np. /#manifest) nie chowają się pod stałym nagłówkiem. */
   [id] {
@@ -614,3 +614,9 @@ body:has(.adm) :is([role="dialog"], [role="alertdialog"]) .relic-heading {
   100% { box-shadow: inset 0 0 0 2px rgba(201, 162, 74, 0); }
 }
 @media (prefers-reduced-motion: reduce) { .exm-focus-row { animation: none; box-shadow: inset 0 0 0 2px rgba(201, 162, 74, .9); } }
+
+@media (max-width: 767px) {
+  html[data-exm-keyboard] .exm-keyboard-hide {
+    display: none;
+  }
+}

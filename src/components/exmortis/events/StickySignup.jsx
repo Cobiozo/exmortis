@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useCart } from "@/components/exmortis/CartContext";
 import { useBottomBar } from "@/lib/bottomBar";
 import { dateParts, timeText } from "./time";
 
@@ -16,7 +17,7 @@ function Bar({ targetId, label, event }) {
   return (
     <div
       ref={ref}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+      className="exm-keyboard-hide fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
     >
       <div className="flex items-center gap-3">
         {event && (
@@ -32,6 +33,7 @@ function Bar({ targetId, label, event }) {
 }
 
 export default function StickySignup({ targetId = "zapis", label = "Zapisz się", event = null, endId = null }) {
+  const { open } = useCart();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -42,14 +44,14 @@ export default function StickySignup({ targetId = "zapis", label = "Zapisz się"
     let endSeen = false; // doszliśmy do końca treści
     const sync = () => setShow(passed && !endSeen);
     const ioForm = new IntersectionObserver(([e]) => {
-      passed = !e.isIntersecting && e.boundingClientRect.top < 0;
+      passed = !e.isIntersecting && e.boundingClientRect.bottom <= 0;
       sync();
-    }, { threshold: 0 });
+    }, { rootMargin: "0px 0px 100000px 0px" });
     const ioEnd = end ? new IntersectionObserver(([e]) => { endSeen = e.isIntersecting; sync(); }, { threshold: 0 }) : null;
     ioForm.observe(form);
     ioEnd?.observe(end);
     return () => { ioForm.disconnect(); ioEnd?.disconnect(); };
   }, [targetId, endId]);
 
-  return show ? <Bar targetId={targetId} label={label} event={event} /> : null;
+  return show && !open ? <Bar targetId={targetId} label={label} event={event} /> : null;
 }

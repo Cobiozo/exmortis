@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronRight, ChevronUp, Loader2, Maximize2, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, X, Youtube } from "lucide-react";
@@ -8,6 +8,7 @@ import { isMusic } from "./playerStore";
 import PlayerPanel from "./PlayerPanel";
 import FullPlayer, { SleepMenu } from "./FullPlayer";
 import SeekBar from "./SeekBar";
+import { useBottomBar } from "@/lib/bottomBar";
 import { fmtT } from "./podcastUtils";
 
 // Globalna belka odtwarzacza. Stoi nad innymi dolnymi paskami (zakup, zapis) — te ustawiają --exm-bottom-bar.
@@ -19,15 +20,7 @@ export default function MiniPlayer() {
   const rowRef = useRef(null);
   const closeFull = useCallback(() => setFull(false), []);
 
-  useEffect(() => {
-    const el = rowRef.current;
-    const root = document.documentElement;
-    const set = () => root.style.setProperty("--exm-player-h", `${el?.offsetHeight || 0}px`);
-    set();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(set) : null;
-    if (el) ro?.observe(el);
-    return () => { ro?.disconnect(); root.style.setProperty("--exm-player-h", "0px"); };
-  }, []);
+  useBottomBar(rowRef, "player");
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,7 +41,7 @@ export default function MiniPlayer() {
     <div
       role="region" aria-label="Odtwarzacz Głosu" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
       ref={rowRef}
-      className="fixed inset-x-0 z-50 bg-gradient-to-t from-exm-bg via-exm-bg/95 to-transparent px-2.5 pt-1.5 sm:px-5"
+      className="exm-keyboard-hide fixed inset-x-0 z-50 bg-gradient-to-t from-exm-bg via-exm-bg/95 to-transparent px-2.5 pt-1.5 sm:px-5"
       style={{ bottom: "var(--exm-bottom-bar, 0px)", paddingBottom: "calc(7px + max(0px, calc(env(safe-area-inset-bottom) - var(--exm-bottom-bar, 0px))))" }}
     >
       {/* Pełny ekran poza belką (portal): rozmycie tła belki zamykałoby go w jej obrębie. */}

@@ -141,7 +141,7 @@ export default function ProductActions({ product, qty, setQty, onBuy, onAdd, add
             </button>
           </div>
         )}
-        <button onClick={onBuy} className="btn-relic flex-1">
+        <button id="glowny-przycisk-zakupu" onClick={onBuy} className="btn-relic flex-1">
           Przejdź do kasy <ArrowRight className="h-4 w-4" />
         </button>
       </div>

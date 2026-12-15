@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ChevronDown, ExternalLink, Headphones, Maximize2, Music } from "lucide-react";
-import { useCisza, useWarsawDay, KATEGORIA, PORA, rozaniecDzis, treschPath, formatLabels } from "@/components/exmortis/cisza2/ciszaData";
+import { useCisza, useWarsawDay, KATEGORIA, PORA, rozaniecDzis, treschPath, formatLabels, RODZAJ } from "@/components/exmortis/cisza2/ciszaData";
 import { Back, CiszaPage, Hero, PlayButton, Section, SectionHead, TrescRow, oprawa } from "@/components/exmortis/cisza2/ui";
 import { CZESCI } from "@/components/exmortis/cisza2/modlitwy";
 import { OBRAZ_JM, OBRAZ_ROZANIEC } from "@/components/exmortis/cisza2/obrazy";
@@ -45,7 +45,9 @@ export default function CoramDeo() {
   const grupy = ORDER_KAT.map((k) => [k, modlitwy.filter((t) => (t.kategoria || "") === k)]).filter(([, l]) => l.length);
   const lectio = coram.filter((t) => t.typ === "lectio");
   const ae = data?.aeternum;
-  const u = data?.ustawienia || {};
+  const reflection = coram.find((item) =>
+    item.rodzaj_tekstu === "autorski" && ["rozwazanie", "modlitwa"].includes(item.typ) && item.tekst
+  );
 
   return (
     <CiszaPage wide>
@@ -59,9 +61,14 @@ export default function CoramDeo() {
       <section id="dzisiaj" aria-labelledby="dzisiaj-h" className="scroll-mt-[calc(var(--exm-header-h)+16px)]">
         <SectionHead id="dzisiaj-h" title="Ewangelia i liturgia dnia" lead="Czytania na dziś według kalendarza liturgicznego Kościoła w Polsce." />
         <div className="rounded-[var(--exm-r-card)] border border-exm-line bg-gradient-to-br from-exm-surface-2 to-exm-surface p-5 sm:p-7">
-          <Liturgia day={day} wersja="skrot" widget={!!u.widget} />
-          {u.widget && <Link to="/cisza/coram-deo/liturgia" className="mt-4 inline-flex min-h-11 items-center gap-2 text-[14px] font-medium text-exm-gold hover:underline">Pełne czytania i Ewangelia <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
+          <Liturgia day={day} />
         </div>
+        {reflection && (
+          <Link to={treschPath(reflection)} className="mt-4 block rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-4 hover:border-exm-gold-line">
+            <span className="block text-[13px] text-exm-gold">{reflection.typ === "modlitwa" ? "Autorska modlitwa EXMORTIS" : `${RODZAJ.autorski} EXMORTIS`}</span>
+            <span className="mt-1 flex items-center justify-between gap-2 font-exm-serif text-xl text-exm-ivory">{reflection.tytul}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></span>
+          </Link>
+        )}
       </section>
 
       {ae && (

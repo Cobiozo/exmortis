@@ -90,7 +90,7 @@ export const dzisIndex = (n) => {
 export const playItem = (t) => ({ id: `cisza-${t.id}`, kind: "cisza", tytul: t.tytul, autor: "CISZA · exmortis", audio: t.audio_url, okladka: "", href: treschPath(t), dlugosc_s: t.dlugosc_s || 0 });
 
 // Dzisiejsza data w Polsce (RRRR-MM-DD) i jej czytelny zapis; odświeżana po północy czasu polskiego.
-export const todayWarsaw = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+export const todayWarsaw = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 export const todayLabel = () => new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
 export function useWarsawDay() {
   const [day, setDay] = useState(todayWarsaw);

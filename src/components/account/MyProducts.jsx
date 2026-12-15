@@ -26,11 +26,11 @@ export default function MyProducts() {
     </div>
   );
   if (!list) return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" role="status" aria-label="Wczytuję produkty">
+    <div className="grid gap-3 lg:grid-cols-2" role="status" aria-label="Wczytuję produkty">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface">
-          <SkeletonBlock className="aspect-[4/3] w-full" rounded="0" />
-          <div className="space-y-2 p-5"><SkeletonBlock className="h-4 w-3/4" /><SkeletonBlock className="h-3 w-1/2" /></div>
+        <div key={i} className="grid gap-3 rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-3 min-[350px]:grid-cols-[26%_1fr]">
+          <SkeletonBlock className="aspect-video w-full max-w-[180px]" />
+          <div className="space-y-2 py-2"><SkeletonBlock className="h-4 w-3/4" /><SkeletonBlock className="h-3 w-1/2" /></div>
         </div>
       ))}
     </div>
@@ -47,7 +47,7 @@ export default function MyProducts() {
   }
   return (
     <>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid gap-3 lg:grid-cols-2">
         {list.map((p) => <ProductTile key={p.access_id} p={p} />)}
       </div>
       <NextStepCard step={next} className="mt-8" />
