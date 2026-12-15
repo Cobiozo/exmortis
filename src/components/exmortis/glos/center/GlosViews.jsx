@@ -1,16 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Clock, Mic, Music, Play, Search, Shuffle, X } from "lucide-react";
+import { Clock, Play, Search, Shuffle, X } from "lucide-react";
 import { SPOTIFY_ARTIST } from "@/lib/spotify";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
 import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath } from "../musicUtils";
 import { popularSongs, useGlos, usePopular } from "./glosData";
-import { useBiblioteka } from "./biblioteka";
-import { forYou } from "./dlaCiebie";
-import { savedPos } from "@/components/exmortis/podcast/PlayerContext";
 import { useGlosNote } from "./GlosShell";
-import { AlbumCard, Cover, Empty, EpisodeRow, SectionHead, Skeleton, SongList, usePlayAlbum } from "./ui";
-import { NextEvening, VideoCard, useWideo } from "./GlosWideo";
+import { AlbumCard, Cover, Empty, EpisodeRow, SectionHead, Skeleton, SongList } from "./ui";
+import { VideoCard, useWideo, videoTitle } from "./GlosWideo";
+import { normalizeSearch } from "./searchText";
 
 // Widoki centrum Głosu (2.12.2026, etap 2): start, muzyka, albumy, szukaj. Dane wspólne (useGlos), jeden odtwarzacz.
 
@@ -31,7 +29,7 @@ function shuffled(list) {
 
 export { default as GlosStart } from "./GlosStart";
 
-const VIEWS = [["utwory", "Wszystkie utwory"], ["albumy", "Albumy"], ["single", "Single"], ["kolekcje", "Kolekcje"]];
+const VIEWS = [["utwory", "Wszystkie utwory"], ["albumy", "Wydawnictwa"], ["single", "Single"], ["kolekcje", "Kolekcje"]];
 const SORTS = [["wydawnictwo", "Według wydawnictwa"], ["popularne", "Najczęściej słuchane"], ["nowe", "Najnowsze"], ["az", "Alfabetycznie"]];
 
 export function GlosMuzyka() {
@@ -58,8 +56,8 @@ export function GlosMuzyka() {
   const list = useMemo(() => {
     if (!data) return [];
     let l = view === "single" ? data.songs.filter((s) => !data.albumOf.has(s.id)) : [...data.songs];
-    const s = q.trim().toLowerCase();
-    if (s) l = l.filter((x) => [x.tytul, x.opis, data.albumOf.get(x.id)?.nazwa].some((v) => v?.toLowerCase().includes(s)));
+    const s = normalizeSearch(q);
+    if (s) l = l.filter((x) => [x.tytul, x.opis, data.albumOf.get(x.id)?.nazwa].some((v) => normalizeSearch(v).includes(s)));
     if (sort === "nowe") l.sort((a, b) => String(b.data_dodania || "").localeCompare(String(a.data_dodania || "")));
     if (sort === "az") l.sort((a, b) => a.tytul.localeCompare(b.tytul, "pl"));
     if (sort === "popularne") {
@@ -137,36 +135,38 @@ export function GlosSzukaj() {
   const { data, error } = useGlos();
   const note = useGlosNote();
   const navigate = useNavigate();
+  const { data: videos } = useWideo();
   const [sp, setSp] = useSearchParams();
   const [q, setQ] = useState(sp.get("q") || "");
   const [recent, setRecent] = useState(readRecent);
   const playEp = usePlayEpisodes(data?.eps || []);
-  const s = q.trim().toLowerCase();
+  const s = normalizeSearch(q);
 
   // Adres ?q= i ostatnie wyszukiwania (zapis po chwili bez pisania).
   useEffect(() => {
     const t = setTimeout(() => {
       const n = new URLSearchParams(sp); if (s) n.set("q", q.trim()); else n.delete("q"); setSp(n, { replace: true });
-      if (s.length > 2) { const next = [q.trim(), ...readRecent().filter((r) => r.toLowerCase() !== s)].slice(0, 6); try { localStorage.setItem(RECENT, JSON.stringify(next)); } catch { /* */ } setRecent(next); }
+      if (s.length > 2) { const next = [q.trim(), ...readRecent().filter((r) => normalizeSearch(r) !== s)].slice(0, 6); try { localStorage.setItem(RECENT, JSON.stringify(next)); } catch { /* */ } setRecent(next); }
     }, 900);
     return () => clearTimeout(t);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const res = useMemo(() => {
     if (!data || !s) return null;
-    const has = (v) => String(v || "").toLowerCase().includes(s);
-    const songs = data.songs.filter((x) => has(x.tytul) || has(x.opis));
+    const has = (v) => normalizeSearch(v).includes(s);
+    const songs = data.songs.filter((x) => has(x.tytul) || has(x.opis) || has((x.tematy || []).join(" ")));
     const lyrics = data.songs.filter((x) => !songs.includes(x) && has(x.tekst));
     return {
       songs, lyrics,
       albums: data.albums.filter((a) => has(a.nazwa) || has(a.opis)),
       cols: data.collections.filter((a) => has(a.nazwa) || has(a.opis)),
-      eps: data.eps.filter((e) => has(e.tytul) || has(e.opis_krotki) || has(e.gosc_nazwa)),
+      eps: data.eps.filter((e) => has(e.tytul) || has(e.opis_krotki) || has(e.gosc_nazwa) || has((e.tematy || []).join(" "))),
+      videos: (videos?.items || []).filter((v) => has(v.tytul) || has(v.opis) || has(videoTitle(v).title)),
     };
-  }, [data, s]);
-  const none = res && !res.songs.length && !res.lyrics.length && !res.albums.length && !res.cols.length && !res.eps.length;
+  }, [data, s, videos]);
+  const none = res && !res.songs.length && !res.lyrics.length && !res.albums.length && !res.cols.length && !res.eps.length && !res.videos.length;
   const snip = (t) => {
-    const txt = String(t || "").replace(/\s+/g, " "); const i = txt.toLowerCase().indexOf(s); const a = Math.max(0, i - 40);
+    const txt = String(t || "").normalize("NFC").replace(/\s+/g, " ").trim(); const i = normalizeSearch(txt).indexOf(s); const a = Math.max(0, i - 40);
     return <>{a > 0 && "…"}{txt.slice(a, i)}<mark className="bg-[#C9A24A]/30 px-0.5 text-exm-ivory">{txt.slice(i, i + s.length)}</mark>{txt.slice(i + s.length, i + s.length + 50)}…</>;
   };
 
@@ -175,7 +175,7 @@ export function GlosSzukaj() {
       <h1 className="exm-h2 mb-5">Szukaj</h1>
       <label className="flex h-12 max-w-[640px] items-center gap-3 rounded-full border border-exm-line-strong bg-exm-surface px-4 text-exm-muted focus-within:border-exm-gold">
         <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
-        <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Utwór, album, odcinek albo fragment tekstu" aria-label="Szukaj w Głosie" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-exm-ivory outline-none" />
+        <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Utwór, odcinek, wideo lub fragment tekstu" aria-label="Szukaj w Głosie" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-exm-ivory outline-none" />
       </label>
       {error ? <Failed /> : !data ? <div className="mt-8"><Skeleton rows={3} /></div> : !s ? (
         <div className="mt-8 space-y-10">
@@ -198,6 +198,7 @@ export function GlosSzukaj() {
           {res.songs.length > 0 && <section><SectionHead title={`Utwory (${res.songs.length})`} /><SongList songs={res.songs.slice(0, 12)} albumOf={data.albumOf} numbered={false} onNote={note} /></section>}
           {(res.albums.length > 0 || res.cols.length > 0) && <section><SectionHead title="Wydawnictwa i kolekcje" /><div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">{[...res.albums, ...res.cols].map((a) => <AlbumCard key={a.id} a={a} />)}</div></section>}
           {res.eps.length > 0 && <section><SectionHead title="Odcinki podcastu" /><ul className="divide-y divide-exm-line">{res.eps.map((e) => <EpisodeRow key={e.id} e={e} onPlay={playEp} />)}</ul></section>}
+          {res.videos.length > 0 && <section><SectionHead title="Wideo" /><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{res.videos.map((v) => <VideoCard key={v.id} v={v} />)}</div></section>}
           {res.lyrics.length > 0 && (
             <section>
               <SectionHead title="W tekstach piosenek" />
