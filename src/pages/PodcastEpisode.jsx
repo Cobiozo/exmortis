@@ -150,10 +150,10 @@ export default function PodcastEpisode() {
         {!!more.length && (
           <section>
             <div className="mb-2 flex items-baseline justify-between gap-3">
-              <h2 className="exm-h3">Kolejne odcinki</h2>
+              <h2 className="exm-h3">Kolejny odcinek</h2>
               <Link to="/glos/podcast" className="text-[14px] text-exm-muted hover:text-exm-gold">Cały podcast</Link>
             </div>
-            <ul className="divide-y divide-exm-line">{more.map((e) => <EpisodeRow key={e.id} e={e} onPlay={playMore} />)}</ul>
+            <ul className="divide-y divide-exm-line">{more.slice(0, 1).map((e) => <EpisodeRow key={e.id} e={e} onPlay={playMore} />)}</ul>
           </section>
         )}
         <div className="border-t border-exm-line pt-10"><QuietSignup lead="Listy powrotu — o drodze z powrotem, prosto do skrzynki." button="Zapisz się" source={`podcast-${ep.slug}`} /></div>

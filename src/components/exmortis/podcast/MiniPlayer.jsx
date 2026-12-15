@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronRight, ChevronUp, Loader2, Maximize2, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, X, Youtube } from "lucide-react";
@@ -17,6 +17,7 @@ export default function MiniPlayer() {
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
   const rowRef = useRef(null);
+  const closeFull = useCallback(() => setFull(false), []);
 
   useEffect(() => {
     const el = rowRef.current;
@@ -46,18 +47,19 @@ export default function MiniPlayer() {
   return (
     <div
       role="region" aria-label="Odtwarzacz Głosu" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-      className="fixed inset-x-0 z-50 border-t border-exm-gold-line bg-exm-bg/95 backdrop-blur"
-      style={{ bottom: "var(--exm-bottom-bar, 0px)", paddingBottom: "max(0px, calc(env(safe-area-inset-bottom) - var(--exm-bottom-bar, 0px)))" }}
+      ref={rowRef}
+      className="fixed inset-x-0 z-50 bg-gradient-to-t from-exm-bg via-exm-bg/95 to-transparent px-2.5 pt-1.5 sm:px-5"
+      style={{ bottom: "var(--exm-bottom-bar, 0px)", paddingBottom: "calc(7px + max(0px, calc(env(safe-area-inset-bottom) - var(--exm-bottom-bar, 0px))))" }}
     >
       {/* Pełny ekran poza belką (portal): rozmycie tła belki zamykałoby go w jej obrębie. */}
-      {full && createPortal(<FullPlayer onClose={() => setFull(false)} />, document.body)}
+      {full && createPortal(<FullPlayer onClose={closeFull} />, document.body)}
       {open && <PlayerPanel onClose={() => setOpen(false)} />}
-      <div ref={rowRef}>
-        <SeekBar t={p.t} dur={p.dur} buffered={p.buffered} onSeek={p.seek} />
-        <div className="mx-auto flex max-w-[var(--exm-container)] items-center gap-2 px-3 py-2 sm:gap-3 sm:px-[var(--exm-pad)]">
+      <div className="mx-auto max-w-[1080px] rounded-2xl border border-exm-line-strong bg-exm-surface/95 shadow-xl backdrop-blur-xl">
+        <div className="mx-3 mt-2 sm:mx-4"><SeekBar t={p.t} dur={p.dur} buffered={p.buffered} onSeek={p.seek} thick /></div>
+        <div className="flex items-center gap-1 px-2 py-2 sm:gap-2 sm:px-3">
           {ep.okladka && (
             <button type="button" onClick={() => setFull(true)} aria-label="Otwórz odtwarzacz na pełnym ekranie" className="shrink-0">
-              <Image src={ep.okladka} alt="" className="h-11 w-11 rounded-md" />
+              <Image src={ep.okladka} alt="" className="h-10 w-10 rounded-lg sm:h-12 sm:w-12" />
             </button>
           )}
           <div className="min-w-0 flex-1">
@@ -65,7 +67,7 @@ export default function MiniPlayer() {
                 okładka i strzałka rozwijają pełny odtwarzacz. */}
             <button type="button" onClick={goList} aria-label={`${ep.tytul} — przejdź do listy: ${src.label}`}
               className="group block w-full min-w-0 text-left">
-              <span className="block truncate text-[14px] font-medium text-exm-ivory group-hover:text-exm-gold">{ep.tytul}</span>
+              <span className="block line-clamp-2 break-words text-[13px] font-medium leading-tight sm:text-[15px] text-exm-ivory group-hover:text-exm-gold">{ep.tytul}</span>
               <span className="flex min-w-0 items-center gap-1 text-[12px] text-exm-muted" aria-live="polite">
                 {p.error ? <span className="text-exm-error">Nie udało się wczytać nagrania</span>
                   : p.restored ? <span className="truncate">Wstrzymane · {src.label}</span>
@@ -83,7 +85,7 @@ export default function MiniPlayer() {
             <button type="button" onClick={p.retry} className="btn-ghost !min-h-[40px] !px-3 text-[13px]">Spróbuj ponownie</button>
           ) : (
             <button type="button" onClick={p.toggle} aria-label={label}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-exm-gold text-exm-bg hover:bg-exm-gold-hover">
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-exm-gold shadow-md text-exm-bg hover:bg-exm-gold-hover">
               {p.buffering && !p.restored ? <Loader2 className="h-5 w-5 animate-spin" /> : p.playing ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="ml-0.5 h-5 w-5" fill="currentColor" />}
             </button>
           )}
@@ -95,7 +97,7 @@ export default function MiniPlayer() {
           <SleepMenu className="hidden lg:inline-flex" />
           <button type="button" onClick={() => setFull(true)} aria-label="Pełny ekran" title="Pełny ekran" className={`${icon} hidden md:grid`}><Maximize2 className="h-[18px] w-[18px]" /></button>
           {/* Telefon: rozwinięcie = pełny ekran (tekst, kolejka, timer); większe ekrany: panel nad belką. */}
-          <button type="button" onClick={() => (window.matchMedia?.("(max-width: 767px)").matches ? setFull(true) : setOpen((o) => !o))} aria-expanded={open} aria-label={open ? "Zwiń odtwarzacz" : "Rozwiń odtwarzacz"} className={icon}>
+          <button type="button" onClick={() => (window.matchMedia?.("(max-width: 767px)").matches ? setFull(true) : setOpen((o) => !o))} aria-expanded={open || full} aria-label={open ? "Zwiń odtwarzacz" : "Rozwiń odtwarzacz"} className={icon}>
             {open ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
           </button>
           <button type="button" onClick={p.close} aria-label="Zamknij odtwarzacz" className={`${icon} text-exm-muted`}><X className="h-5 w-5" /></button>

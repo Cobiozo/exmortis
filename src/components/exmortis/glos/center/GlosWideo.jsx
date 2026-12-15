@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CalendarDays, Loader2, Lock, Maximize, Minimize, Play, Video } from "lucide-react";
+import { ArrowLeft, CalendarDays, Loader2, Lock, Maximize, Minimize, Play, Video } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import Watermark from "@/components/account/course/Watermark";
@@ -40,6 +40,12 @@ const POS = (id) => `wideo_pos_${id}`;
 const libEvent = (name, detail) => { try { window.dispatchEvent(new CustomEvent(name, { detail })); } catch { /* */ } };
 export const readPos = (id) => { try { return Number(localStorage.getItem(POS(id))) || 0; } catch { return 0; } };
 const lenOf = (v) => v.dlugosc_s || 0;
+
+export function videoTitle(video) {
+  const full = video.tytul || "";
+  const match = full.match(/^(Wieczór powrotu\s*#\s*\d+)(?:\s*[:–—.\-]\s*|\s+)(\S.*)$/i);
+  return match ? { title: match[2], series: match[1] } : { title: full, series: "" };
+}
 const dayOf = (v) => (v.data_nagrania ? datePl(v.data_nagrania) : v.opublikowano ? datePl(v.opublikowano) : "");
 const plTime = (iso) => new Date(iso).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
@@ -76,6 +82,7 @@ export function NextEvening({ next }) {
 export function VideoCard({ v }) {
   const pos = readPos(v.id);
   const len = lenOf(v);
+  const { title, series } = videoTitle(v);
   return (
     <Link to={`/glos/wideo/${v.slug}`} className="group block min-w-0">
       <span className="relative block overflow-hidden rounded-[var(--exm-r-card)] shadow-[0_10px_28px_rgba(0,0,0,.55)]">
@@ -84,8 +91,9 @@ export function VideoCard({ v }) {
         <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100"><span className="grid h-14 w-14 place-items-center rounded-full bg-exm-ivory/90 text-exm-bg"><Play className="ml-1 h-6 w-6" aria-hidden="true" /></span></span>
         {pos > 30 && len > 0 && <span className="absolute inset-x-0 bottom-0 h-1 bg-white/15"><span className="block h-full bg-exm-gold" style={{ width: `${Math.min(100, (pos / len) * 100)}%` }} /></span>}
       </span>
-      <span className="mt-3 block truncate font-exm-serif text-[18px] text-exm-ivory group-hover:text-exm-gold">{v.tytul}</span>
-      <span className="block text-[12.5px] text-exm-muted">{dayOf(v)}{pos > 30 && len > 0 ? ` · zostało ${minutes(Math.max(0, len - pos))}` : ""}</span>
+      <span className="mt-3 block break-words font-exm-serif text-[18px] text-exm-ivory group-hover:text-exm-gold">{title}</span>
+      <span className="block text-[12.5px] text-exm-muted">{[series, dayOf(v)].filter(Boolean).join(" · ")}{pos > 30 && len > 0 ? ` · zostało ${minutes(Math.max(0, len - pos))}` : ""}</span>
+      <span className="mt-1 flex items-center gap-1.5 text-xs text-exm-text"><Lock size={13} aria-hidden="true" />Wymaga bezpłatnego konta</span>
     </Link>
   );
 }
@@ -141,6 +149,7 @@ function VideoPlayer({ v, seek }) {
   const [src, setSrc] = useState(null);
   const [err, setErr] = useState("");
   const [full, setFull] = useState(false);
+  const [embedPlaying, setEmbedPlaying] = useState(false);
   const [stamp] = useState(() => new Date().toLocaleString("pl-PL"));
   const call = (action) => base44.functions.invoke("glosWideo", { action, id: v.id });
   const load = () => call("play").then((r) => { setSrc(r.data); retried.current = false; })
@@ -160,6 +169,14 @@ function VideoPlayer({ v, seek }) {
     }, 5000);
     return () => clearInterval(t);
   }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const stopVideo = () => {
+      ref.current?.pause();
+      setEmbedPlaying(false);
+    };
+    window.addEventListener("exm:audio-play", stopVideo);
+    return () => window.removeEventListener("exm:audio-play", stopVideo);
+  }, []);
   useEffect(() => { if (seek && ref.current) { ref.current.currentTime = seek.t; ref.current.play().catch(() => {}); } }, [seek]);
   useEffect(() => {
     const h = () => setFull(document.fullscreenElement === box.current);
@@ -180,10 +197,21 @@ function VideoPlayer({ v, seek }) {
           {!/wstrzyman/i.test(err) && <button type="button" onClick={() => { setErr(""); setSrc(null); load(); }} className="btn-ghost !px-4 !py-2 text-[13px]">Spróbuj ponownie</button>}
         </div>
       ) : !src ? <Loader2 className="absolute inset-0 m-auto h-6 w-6 animate-spin text-exm-gold" />
-        : src.embed ? <iframe src={src.embed} title={v.tytul} className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        : src.embed ? (
+          embedPlaying ? <iframe src={embedPlaying} title={v.tytul} className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+            : <div className="absolute inset-0 grid place-items-center">
+                <Poster v={v} className="absolute inset-0 !aspect-auto" />
+                <button type="button" className="btn-relic relative" onClick={() => {
+                  const url = new URL(src.embed);
+                  url.searchParams.set("autoplay", "1");
+                  audio?.pause();
+                  setEmbedPlaying(url.href);
+                }}><Play className="h-4 w-4" aria-hidden="true" /> Odtwórz film</button>
+              </div>
+        )
         : (
           <video ref={ref} src={src.url} controls controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture disableRemotePlayback playsInline preload="metadata" className="h-full w-full"
-            onPlay={() => { if (audio?.playing) audio.pause(); if (!started.current) { started.current = true; libEvent("exm:play-start", { kind: "wideo", id: v.id }); } }}
+            onPlay={() => { audio?.pause(); if (!started.current) { started.current = true; libEvent("exm:play-start", { kind: "wideo", id: v.id }); } }}
             onPause={(e) => { if (!e.currentTarget.ended) libEvent("exm:progress", { kind: "wideo", id: v.id, pos: e.currentTarget.currentTime, now: true }); }}
             onEnded={() => { try { localStorage.removeItem(POS(v.id)); } catch { /* */ } libEvent("exm:progress", { kind: "wideo", id: v.id, pos: 0, done: true }); }}
             onLoadedMetadata={(e) => { if (resumeAt.current != null) { e.currentTarget.currentTime = resumeAt.current; resumeAt.current = null; } }}
@@ -204,6 +232,10 @@ function VideoPlayer({ v, seek }) {
 
 export function GlosWideo() {
   const { slug } = useParams();
+  return <VideoDetail key={slug} slug={slug} />;
+}
+
+function VideoDetail({ slug }) {
   const { data, error } = useWideo();
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const [on, setOn] = useState(false);
@@ -232,12 +264,15 @@ export function GlosWideo() {
     </div>
   );
   const guest = !isLoadingAuth && !isAuthenticated;
+  const { title, series } = videoTitle(v);
+  const related = v.kolekcja_id ? data.items.find((item) => item.id !== v.id && item.kolekcja_id === v.kolekcja_id) : null;
 
   return (
     <div className="space-y-8">
       <div>
-        <p className="exm-eyebrow">Głos · wideo</p>
-        <h1 className="exm-h2 mt-3 break-words">{v.tytul}</h1>
+        <Link to="/glos/wideo" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-exm-muted hover:text-exm-ivory"><ArrowLeft size={16} aria-hidden="true" />Wszystkie nagrania</Link>
+        <p className="exm-eyebrow">{["Wideo", series].filter(Boolean).join(" · ")}</p>
+        <h1 className="exm-h2 mt-3 break-words">{title}</h1>
         <p className="mt-1 text-[15px] text-exm-muted">{dayOf(v)}{len ? ` · ${minutes(len)}` : ""}</p>
         <div className="mt-4"><SaveButton typ="odcinek" id={`wideo:${v.id}`} variant="wideo" /></div>
       </div>
@@ -279,6 +314,7 @@ export function GlosWideo() {
           </aside>
         )}
       </div>
+      {related && <section className="max-w-md"><h2 className="exm-h3 mb-4">Z tej samej kolekcji</h2><VideoCard v={related} /></section>}
       <NextEvening next={data.next} />
     </div>
   );
