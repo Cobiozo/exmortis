@@ -79,7 +79,7 @@ export async function notifyBatch(base44, id, note, limit = 20) {
   await ensureWaitlistCols(base44);
   const [raw] = await runSql(base44, `SELECT id, name, slug, subtitle, active, is_free, COALESCE(status, 'dostępny') AS status,
       price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
-      promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps
+      promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy
     FROM public.products p WHERE id = ${escStr(id)}`, true);
   if (!raw) throw new Error("Nie ma takiego produktu");
   if (!raw.active || raw.status !== "dostępny") throw new Error("Najpierw ustaw produkt jako aktywny i „Dostępny” — lista dostaje link do strony, którą można kupić.");

@@ -3,8 +3,9 @@
 // Drabinka cen (price_steps: [{ do: "RRRR-MM-DD", cena }]) ma pierwszeństwo: obowiązuje pierwszy próg,
 // którego data „do” jeszcze nie minęła; po ostatnim progu — cena regularna.
 import { runSql, escStr } from "./supabase.ts";
+import { moveDay, plannedPrice, polishDay, polishMidnight, readPricePlan } from "./pricePolicy.ts";
 
-export const warsawToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date());
+export const warsawToday = polishDay;
 
 type Step = { do: string; cena: number };
 
@@ -35,18 +36,46 @@ export function nextDay(d: string): string {
 }
 
 // Drabinka → te same pola co zwykła promocja (price_start + promo_end_date), żeby cała reszta sklepu działała bez zmian.
-export function withSteps<T extends Record<string, unknown>>(p: T): T {
+export function withSteps<T extends Record<string, unknown>>(p: T, today = warsawToday()): T {
   if (!readSteps(p).length) return p;
-  const a = activeStep(p);
+  const a = activeStep(p, today);
   if (!a) return { ...p, price_start: null, promo_end_date: null };
   return { ...p, price_start: a.step.cena, promo_end_date: a.step.do, next_price: a.next };
 }
 
-export function unitPrice(p: Record<string, unknown>): number {
-  const q = withSteps(p);
+function legacyUnitPrice(p: Record<string, unknown>, today: string): number {
+  const q = withSteps(p, today);
   const end = q.promo_end_date ? String(q.promo_end_date).slice(0, 10) : "";
-  if (end && q.price_start != null && end >= warsawToday()) return Number(q.price_start);
-  return q.price_regular != null ? Number(q.price_regular) : Number(q.price);
+  if (end && q.price_start != null && end >= today) return Number(q.price_start);
+  return Number(q.price_regular ?? q.price);
+}
+
+export function unitPrice(p: Record<string, unknown>, today = warsawToday()): number {
+  const legacy = legacyUnitPrice(p, today);
+  const plan = readPricePlan(p.price_policy);
+  if (!plan || today < plan.from) return legacy;
+  return plannedPrice(plan, Math.round(Number(p.price_regular ?? p.price) * 100), today).cents / 100;
+}
+
+export function productQuote(p: Record<string, unknown>, today = warsawToday()) {
+  const plan = readPricePlan(p.price_policy);
+  const q = withSteps(p, today);
+  const amount = unitPrice(p, today);
+  const regular = Number(q.price_regular ?? q.price);
+  const live = plan && plan.from <= today;
+  const planned = plannedPrice(plan, Math.round((live ? regular : amount) * 100), today);
+  const timed = !live && q.promo_end_date && String(q.promo_end_date) >= today && q.price_start != null;
+  const end = live ? planned.end : timed ? String(q.promo_end_date) : null;
+  const next = live || planned.next ? planned.next : timed
+    ? (q.next_price || (regular > amount ? { od: moveDay(String(end), 1), cena: regular } : null))
+    : null;
+  return {
+    cents: p.is_free === true ? 0 : Number.isFinite(amount) ? Math.round(amount * 100) : null,
+    phase: live ? planned.phase : timed && !q.next_price && amount < regular ? "reduction" : "regular",
+    ends_on: end,
+    next,
+    valid_until: new Date(polishMidnight(moveDay(today, 1))).toISOString(),
+  };
 }
 
 // ---- Historia cen (Omnibus: najniższa cena z 30 dni przed obniżką) ----
@@ -63,7 +92,7 @@ async function ensureHistory(base44) {
 }
 
 export const PRICE_COLS = `id, price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
-  promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, is_free`;
+  promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy, is_free`;
 
 // Zapis dzisiejszej ceny wszystkich aktywnych, płatnych produktów (wołane z zadania co 5 min i po zapisie w panelu).
 let lastRecord = "";

@@ -162,7 +162,7 @@ async function productInfo(base44, id: string) {
   if (!id) return null;
   const [p] = await runSql(base44, `SELECT id::text AS id, name, slug, product_type, status, active, image_url,
       price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
-      promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps
+      promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy
     FROM public.products p WHERE id::text = ${escStr(id)}`, true);
   if (!p || p.active === false || ["ukryty"].includes(String(p.status))) return null;
   const cena = unitPrice(p);

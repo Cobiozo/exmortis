@@ -221,7 +221,7 @@ const handler = async function (req) {
     const rows = !ids.length ? [] : await runSql(
       base44,
       `SELECT id, name, slug, price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
-              promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps,
+              promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy,
               active, is_free, COALESCE(status, 'dostępny') AS status, product_type, to_jsonb(p)->'price_options' AS price_options,
               to_jsonb(p)->'bundle_items' AS bundle_items
        FROM public.products p WHERE id IN (${idList})`,
@@ -261,6 +261,10 @@ const handler = async function (req) {
       const card = giftLine(p, it);
       const unit = card ? card.unit : Math.round(unitPrice(p) * 100);
       if (!Number.isFinite(unit) || unit <= 0) throw new Error("Niepoprawna cena produktu");
+      if (!card && it.expected_unit_cents != null && Number(it.expected_unit_cents) !== unit) {
+        return Response.json({ error: "CENA_ZMIENIONA" }, { status: 409 });
+      }
+
       totalGrosze += unit * qty;
       const label = card ? `${String(p.name).slice(0, 120)} ${(unit / 100).toFixed(0)} zł` : String(p.name).slice(0, 150);
       products.push({ name: label, unitPrice: String(unit), quantity: qty });
@@ -352,6 +356,9 @@ const handler = async function (req) {
     // Numer zamówienia od razu — pod nim rezerwujemy kod z limitem użyć (karta podarunkowa).
     const orderId = crypto.randomUUID();
     const orderNote = [note, invoice ? invoiceText(invoice) : "", disc ? `Kod rabatowy: ${disc.code} (−${(disc.discount / 100).toFixed(2)} zł)` : ""].filter(Boolean).join("\n");
+    if (body.expected_total_cents != null && Number(body.expected_total_cents) !== totalGrosze) {
+      return Response.json({ error: "CENA_ZMIENIONA" }, { status: 409 });
+    }
     if (disc && (await reserveCode(base44, disc.record, orderId, buyerEmail))) reservedFor = orderId;
 
     // Zamówienie za 0 zł (np. całość pokryta kartą) — bez bramki PayU, od razu realizowane.

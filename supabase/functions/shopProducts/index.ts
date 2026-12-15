@@ -1,10 +1,12 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr } from "../_shared/supabase.ts";
-import { withSteps, unitPrice, omnibusPrices, priceReference, warsawToday } from "../_shared/productPrice.ts";
+import { withSteps, unitPrice, omnibusPrices, priceReference, productQuote, warsawToday } from "../_shared/productPrice.ts";
 import { getSnap } from "../_shared/snapshot.ts";
 import { ratingMap } from "../_shared/reviews.ts";
 import { productSeats } from "../_shared/seats.ts";
 import { accessFilter } from "../_shared/mirror.ts";
+import { moveDay, readPricePlan } from "../_shared/pricePolicy.ts";
+import { evidenceAt, legacyCodeRisk, priceEvidenceData } from "../_shared/priceEvidence.ts";
 import { isActive } from "../_shared/access.ts";
 
 // Katalog z kopii (PublicSnapshot, odświeżanej w tle co minutę) — bez czekania na Supabase przy każdym wejściu.
@@ -24,7 +26,7 @@ async function loadCatalog(base44, slug: string, today: string) {
             is_free, status, promo_end_date::text AS promo_end_date,
             button_label, checkout_url, next_step, is_featured, sort_order, cover_image,
             product_type, access_months, to_jsonb(p)->>'capacity' AS capacity,
-            to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_options' AS price_options,
+            to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy, to_jsonb(p)->'price_options' AS price_options,
             to_jsonb(p)->'bundle_items' AS bundle_items, COALESCE((to_jsonb(p)->>'show_home')::boolean, FALSE) AS show_home,
             COALESCE((to_jsonb(p)->>'bez_kodow')::boolean, FALSE) AS bez_kodow,
             to_jsonb(p)->>'release_at' AS release_at,
@@ -41,13 +43,20 @@ async function loadCatalog(base44, slug: string, today: string) {
     true
   );
   // Drabinka cen → bieżący próg jako zwykła promocja (+ next_price: od kiedy i ile). Omnibus z historii cen.
-  const out = (products || []).map((p) => withSteps(p));
-  const promo = out.filter((p) => !p.is_free && p.status !== "wkrótce" && !p.next_price
-    && p.price_start != null && p.promo_end_date >= today && Number(p.price_start) < Number(p.price_regular ?? p.price));
-  const hist = await omnibusPrices(base44, promo.map((p) => String(p.id)));
-  for (const p of promo) {
-    const reference = priceReference(hist.get(String(p.id)) || [], p, today);
-    if (reference) p.omnibus_reference = reference;
+  const out = (products || []).map((p) => ({ ...withSteps(p, today), price_quote: productQuote(p, today) }));
+  const candidates = out.filter((p) => !p.is_free && p.status !== "wkrótce" && p.price_quote.phase === "reduction");
+  const ids = candidates.map((p) => String(p.id));
+  const [history, evidence] = await Promise.all([omnibusPrices(base44, ids), priceEvidenceData(base44, ids)]);
+  for (const p of candidates) {
+    const plan = readPricePlan(p.price_policy);
+    const start = plan?.kind === "reduction" && plan.from <= today ? plan.from : p.promo_started_on;
+    let verified = evidence.available && start
+      ? evidenceAt(p, start, evidence.events.get(String(p.id)) || [], evidence.codes)
+      : null;
+    if (!verified && !plan && evidence.available && !legacyCodeRisk(p, moveDay(today, -30), today, evidence.codes)) {
+      verified = priceReference(history.get(String(p.id)) || [], p, today);
+    }
+    if (verified && p.price_quote.cents < Math.round(verified.price * 100)) p.omnibus_reference = verified;
   }
   for (const p of out) { delete p.price_steps; delete p.promo_started_on; }
   // Średnia ocen i liczba opinii liczone w kopii katalogu (odświeżanej w tle) — nie przy wejściu gościa.
@@ -70,7 +79,7 @@ async function loadCatalog(base44, slug: string, today: string) {
   const comps = compIds.length
     ? await runSql(base44, `SELECT id::text AS id, name, slug, product_type,
         price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
-        promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps
+        promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy
        FROM public.products WHERE id::text IN (${compIds.map(escStr).join(",")})`, true).catch(() => [])
     : [];
   const compById = new Map((comps || []).map((c) => [String(c.id), withSteps(c)]));
@@ -93,7 +102,7 @@ async function loadCatalog(base44, slug: string, today: string) {
       inPkg.set(c.id, l);
     }
   }
-  for (const p of out) { delete p.bundle_items; const ip = inPkg.get(String(p.id)); if (ip) p.in_packages = ip; }
+  for (const p of out) { delete p.bundle_items; delete p.price_policy; const ip = inPkg.get(String(p.id)); if (ip) p.in_packages = ip; }
   return out;
 }
 
@@ -118,7 +127,7 @@ const handler = async function (req) {
     const today = warsawToday();
     let out;
     try {
-      out = await getSnap(base44, `products:${today}`, () => loadCatalog(base44, "", today));
+      out = await getSnap(base44, `products:${today}:pricing`, () => loadCatalog(base44, "", today));
       if (slug) out = (out || []).filter((p) => p.slug === slug);
     } catch {
       out = await loadCatalog(base44, slug, today); // pierwsze wejście dnia przy wolnym Supabase — wolniej, ale zawsze z odpowiedzią

@@ -65,7 +65,7 @@ async function waitlistHygiene(base44) {
   const snaps = base44.asServiceRole.entities.PublicSnapshot;
   const old = await snaps.filter({ key: { $regex: "^products:" } }, "-refreshed_at", 200).catch(() => []);
   const keep = `products:${warsawToday()}`;
-  await Promise.all(old.filter((r) => r.key !== keep).map((r) => snaps.delete(r.id).catch(() => {})));
+  await Promise.all(old.filter((r) => r.key !== keep && r.key !== `${keep}:pricing`).map((r) => snaps.delete(r.id).catch(() => {})));
 }
 
 // Premiera o czasie: „wkrótce” → „dostępny” po terminie, potem lista oczekujących partiami (gdy działa poczta).

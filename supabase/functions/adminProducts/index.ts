@@ -110,7 +110,7 @@ async function bundleVal(base44, p, selfId) {
   if (selfId && ids.includes(String(selfId))) throw new Error("Pakiet nie może zawierać samego siebie.");
   const rows = await runSql(base44, `SELECT id::text AS id, name, product_type, active, COALESCE(status, 'dostępny') AS status, is_free,
       price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
-      promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps
+      promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy
     FROM public.products p WHERE id::text IN (${ids.map(escStr).join(",")})`, true);
   if (!rows || rows.length !== ids.length) throw new Error("Pakiet: jeden ze składników nie istnieje.");
   if (rows.some((r) => !DIGITAL.includes(r.product_type))) throw new Error("Pakiet: składnikami mogą być tylko produkty cyfrowe (PDF, audio, wideo, kurs).");
@@ -236,7 +236,7 @@ const handler = async function (req) {
                 p.is_free, p.status, p.promo_end_date::text AS promo_end_date,
                 p.button_label, p.checkout_url, p.next_step, p.is_featured, p.sort_order, p.cover_image, p.file_url,
                 p.product_type, p.access_months, p.private_file_uri, p.private_file_name, to_jsonb(p)->>'capacity' AS capacity,
-                to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_options' AS price_options,
+                to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy, to_jsonb(p)->'price_options' AS price_options,
                 to_jsonb(p)->'bundle_items' AS bundle_items, COALESCE((to_jsonb(p)->>'show_home')::boolean, FALSE) AS show_home,
                 COALESCE((to_jsonb(p)->>'bez_kodow')::boolean, FALSE) AS bez_kodow,
                 COALESCE((to_jsonb(p)->>'archiwum')::boolean, FALSE) AS archiwum,
