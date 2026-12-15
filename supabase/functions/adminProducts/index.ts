@@ -1,7 +1,9 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { waitUntil } from "../_shared/shim.ts";
 import { runSql, escStr, requireAdmin } from "../_shared/supabase.ts";
-import { recordPrices, readSteps, unitPrice, warsawToday } from "../_shared/productPrice.ts";
+import { recordPrices, readSteps, unitPrice, warsawToday, productQuote, priceReference, omnibusPrices } from "../_shared/productPrice.ts";
+import { moveDay, readPricePlan } from "../_shared/pricePolicy.ts";
+import { evidenceAt, legacyCodeRisk, priceEvidenceData } from "../_shared/priceEvidence.ts";
 import { DIGITAL } from "../_shared/access.ts";
 import { requireMail } from "../_shared/smtp.ts";
 import { ensureWaitlistCols, notifyBatch, waitlistPending, notifyAll } from "../_shared/waitlist.ts";
@@ -203,7 +205,7 @@ const SHOP_COLUMNS = `name, slug, subtitle, description, long_description, price
   level, stage, form, audience_tags, promise, for_whom, format_details,
   price_start, price_regular, is_free, status, promo_end_date,
   button_label, checkout_url, next_step, is_featured, sort_order, cover_image, file_url,
-  product_type, access_months, private_file_uri, private_file_name, price_steps, bundle_items, capacity, wyroznienie`;
+  product_type, access_months, private_file_uri, private_file_name, price_steps, bundle_items, capacity, wyroznienie, price_policy, price_actor`;
 
 const SHOP_SELECT = `id, name, slug, subtitle, description, long_description,
   price::float8 AS price, old_price::float8 AS old_price, category, image_url, gallery,
@@ -224,6 +226,38 @@ const handler = async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await requireAdmin(base44);
     const body = await req.json().catch(() => ({}));
+
+    if (body.action === "price_preview") {
+      const proposed = body.product || {};
+      const plan = readPricePlan(proposed.price_policy);
+      if (proposed.price_policy && !plan) return Response.json({ error: "Plan cenowy ma błędne kwoty lub terminy." }, { status: 400 });
+      const today = warsawToday();
+      const quote = productQuote(proposed, today);
+      const id = String(proposed.id || "");
+      let reference = null;
+      let history: any[] = [];
+      if (id) {
+        const [stored] = await runSql(base44, `SELECT p.id, p.product_type, p.created_date, p.status,
+          to_jsonb(p)->>'available_at' AS available_at, to_jsonb(p)->>'promo_started_on' AS promo_started_on,
+          COALESCE((to_jsonb(p)->>'bez_kodow')::boolean, false) AS bez_kodow
+          FROM public.products p WHERE id::text = ${escStr(id)}`, true);
+        if (!stored) return Response.json({ error: "Produkt nie istnieje." }, { status: 404 });
+        const evidence = await priceEvidenceData(base44, [id]);
+        const recorded = evidence.events.get(id) || [];
+        history = recorded.slice(-35).reverse();
+        if (evidence.available && (plan?.kind === "reduction" || quote.phase === "reduction")) {
+          const start = plan?.from || stored.promo_started_on || today;
+          reference = evidenceAt(stored, start, recorded, evidence.codes);
+          if (!reference && !plan && !legacyCodeRisk(stored, moveDay(today, -30), today, evidence.codes)) {
+            const days = await omnibusPrices(base44, [id]);
+            reference = priceReference(days.get(id) || [], { ...stored, ...proposed }, today);
+          }
+          if (reference && (plan?.cents ?? quote.cents ?? 0) >= Math.round(reference.price * 100)) reference = null;
+        }
+      }
+      return Response.json({ price_quote: quote, omnibus_reference: reference, history,
+        review: (plan?.kind === "reduction" || quote.phase === "reduction") && !reference });
+    }
 
     if (body.action === "list") {
       const products = await runSql(
@@ -288,6 +322,10 @@ const handler = async function (req) {
       if (!slug) slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
       if (!slug) slug = `produkt-${Date.now()}`;
 
+      let plan = readPricePlan(p.price_policy);
+      if (p.price_policy != null && !plan) throw new Error("Plan cenowy ma błędne kwoty lub terminy.");
+      const actor = escStr(String(user.id) + "/" + crypto.randomUUID());
+      let planSql = plan ? `${escStr(JSON.stringify(plan))}::jsonb` : "NULL";
       const price = Number(p.price);
       if (!Number.isFinite(price) || price < 0) throw new Error("Niepoprawna cena");
       const oldPrice = p.old_price === "" || p.old_price === null || p.old_price === undefined ? null : Number(p.old_price);
@@ -307,12 +345,36 @@ const handler = async function (req) {
       let previous = null;
       if (p.id) {
         [previous] = await runSql(base44, `SELECT COALESCE(status, 'dostępny') AS status, price::float8 AS price,
-          price_start::float8 AS price_start, price_regular::float8 AS price_regular, promo_end_date::text AS promo_end_date
+          price_start::float8 AS price_start, price_regular::float8 AS price_regular, promo_end_date::text AS promo_end_date,
+          to_jsonb(products)->'price_policy' AS price_policy, to_jsonb(products)->>'available_at' AS available_at
           FROM public.products WHERE id = ${escStr(String(p.id))}`, true);
       }
       const prevStatus = previous?.status ?? null;
       const newStatus = p.status && STATUSES.includes(p.status) ? p.status : "dostępny";
       const today = warsawToday();
+      const oldPlan = readPricePlan(previous?.price_policy);
+      if (!Object.hasOwn(p, "price_policy") && oldPlan) {
+        plan = oldPlan;
+        planSql = `${escStr(JSON.stringify(oldPlan))}::jsonb`;
+      }
+      if (JSON.stringify(plan) !== JSON.stringify(oldPlan)) {
+        const regularCents = Math.round(Number(p.price_regular ?? price) * 100);
+        if (oldPlan && oldPlan.from <= today && (!oldPlan.through || oldPlan.through >= today)
+          && !["increase"].includes(oldPlan.kind)) throw new Error("Aktywny plan można zmienić po jego zakończeniu.");
+        if (plan && (plan.from < today || p.is_free || p.product_type === "karta"
+          || !Number.isFinite(regularCents) || regularCents <= 0)) throw new Error("Wybierz płatny produkt z ceną regularną i aktualny termin.");
+        if (plan && (readSteps(p).some((step) => step.do >= plan.from)
+          || (v.price_start !== "NULL" && String(p.promo_end_date || "") >= plan.from))) {
+          throw new Error("Plan pokrywa się z ustawioną promocją lub drabinką cen.");
+        }
+        if (plan?.kind === "reduction" && plan.cents >= regularCents) throw new Error("Cena obniżona musi być niższa od regularnej.");
+        if (plan?.kind === "increase" && plan.cents <= (oldPlan ? Math.round(unitPrice(previous, today) * 100) : regularCents)) {
+          throw new Error("Zaplanowana cena musi być wyższa od obecnej.");
+        }
+        if (plan?.kind === "launch" && (previous?.available_at || previous?.status === "dostępny" || newStatus === "dostępny")) {
+          throw new Error("Cenę premierową ustaw dla produktu, który jeszcze nie był dostępny.");
+        }
+      }
       const scheduledPrice = v.price_start !== "NULL" || v.promo_end_date !== "NULL";
       const priceChanged = !previous || v.price_start !== numVal(previous.price_start)
         || v.price_regular !== numVal(previous.price_regular) || v.promo_end_date !== dateVal(previous.promo_end_date)
@@ -351,6 +413,7 @@ const handler = async function (req) {
              product_type = ${v.product_type}, access_months = ${v.access_months},
              private_file_uri = ${v.private_file_uri}, private_file_name = ${v.private_file_name},
              price_steps = ${v.price_steps},
+             price_policy = ${planSql}, price_actor = ${actor},
              bundle_items = ${v.bundle_items},
              capacity = ${v.capacity},
              wyroznienie = ${v.wyroznienie},
@@ -374,7 +437,7 @@ const handler = async function (req) {
                    ${v.price_start}, ${v.price_regular}, ${v.is_free}, ${v.status}, ${v.promo_end_date},
                    ${v.button_label}, ${v.checkout_url}, ${v.next_step}, ${v.is_featured}, ${v.sort_order}, ${v.cover_image},
                    ${v.file_url}, ${v.product_type}, ${v.access_months}, ${v.private_file_uri}, ${v.private_file_name},
-                   ${v.price_steps}, ${v.bundle_items}, ${v.capacity}, ${v.wyroznienie}, ${escStr(user.id)})`
+                   ${v.price_steps}, ${v.bundle_items}, ${v.capacity}, ${v.wyroznienie}, ${planSql}, ${actor}, ${escStr(user.id)})`
         );
         await runSql(
           base44,
