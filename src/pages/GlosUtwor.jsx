@@ -107,7 +107,7 @@ export default function GlosUtwor() {
             </section>
           )}
           {related && <section className="mt-8 border-t border-exm-line pt-5">
-            <h2 className="exm-h3 mb-2">Z tego samego wydawnictwa</h2>
+            <h2 className="exm-h3 mb-2">Z tego samego albumu</h2>
             <Link to={songPath(related)} className="inline-flex min-h-11 items-center text-exm-ivory underline hover:text-exm-gold">{related.tytul}</Link>
           </section>}
         </div>

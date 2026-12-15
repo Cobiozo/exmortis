@@ -108,7 +108,7 @@ export default function GlosStart() {
         {resume.map((entry) => <EpisodeRow key={entry.id} e={entry} onPlay={(item) => play(item, resume, savedPos(item.id))} />)}
       </ul></section>}
       {data.albums.length > 0 && <section>
-        <SectionHead title="Wydawnictwa" to="/glos/albumy" more="Zobacz wszystkie" />
+        <SectionHead title="Albumy" to="/glos/albumy" more="Zobacz wszystkie" />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">{data.albums.slice(0, 4).map((album) => <AlbumCard key={album.id} a={album} />)}</div>
       </section>}
       {data.collections.length > 0 && <section>

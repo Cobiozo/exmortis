@@ -29,8 +29,10 @@ function shuffled(list) {
 
 export { default as GlosStart } from "./GlosStart";
 
-const VIEWS = [["utwory", "Wszystkie utwory"], ["albumy", "Wydawnictwa"], ["single", "Single"], ["kolekcje", "Kolekcje"]];
-const SORTS = [["wydawnictwo", "Według wydawnictwa"], ["popularne", "Najczęściej słuchane"], ["nowe", "Najnowsze"], ["az", "Alfabetycznie"]];
+const albumPlural = new Intl.PluralRules("pl");
+const albumLabels = { one: "album", few: "albumy", many: "albumów", other: "albumów" };
+const VIEWS = [["utwory", "Wszystkie utwory"], ["albumy", "Albumy"], ["single", "Single"], ["kolekcje", "Kolekcje"]];
+const SORTS = [["wydawnictwo", "Według albumu"], ["popularne", "Najczęściej słuchane"], ["nowe", "Najnowsze"], ["az", "Alfabetycznie"]];
 
 export function GlosMuzyka() {
   const { data, error } = useGlos();
@@ -69,13 +71,14 @@ export function GlosMuzyka() {
 
   const playAll = () => { const l = shuffled((data?.songs || []).filter(hasAudio)).map(songItem); if (!l.length) return; p.setQueue(l); p.play(l[0], 0); };
   const listView = view === "utwory" || view === "single";
+  const albumCount = data?.albums.length ?? 0;
 
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="exm-h2">Muzyka</h1>
-          {data && <p className="mt-1 text-[15px] text-exm-muted">{data.songs.length} utworów · {data.albums.length} wydawnictwa · tekst przy każdym utworze</p>}
+          {data && <p className="mt-1 text-[15px] text-exm-muted">{data.songs.length} utworów · {albumCount} {albumLabels[albumPlural.select(albumCount)]} · tekst przy każdym utworze</p>}
         </div>
         <button type="button" className="btn-relic" onClick={playAll} disabled={!data}><Shuffle className="h-4 w-4" aria-hidden="true" /> Odtwórz losowo</button>
       </div>
@@ -102,7 +105,7 @@ export function GlosMuzyka() {
       {error ? <Failed /> : !data ? <Skeleton /> : (
         <>
           {listView && (list.length ? <SongList songs={list} albumOf={data.albumOf} onNote={note} />
-            : view === "single" && !q ? <Empty title="Brak singli">Wszystkie utwory należą dziś do wydawnictw. Utwory wydane osobno pojawią się tutaj.</Empty>
+            : view === "single" && !q ? <Empty title="Brak singli">Wszystkie utwory należą dziś do albumów. Utwory wydane osobno pojawią się tutaj.</Empty>
             : <Empty title={`Brak wyników dla „${q}”`} action={<Link to={`/glos/szukaj?q=${encodeURIComponent(q)}`} className="btn-ghost">Szukaj w całym Głosie i w tekstach</Link>}>Sprawdź pisownię albo poszukaj fragmentu tekstu piosenki.</Empty>)}
           {view === "albumy" && <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">{data.albums.map((a) => <AlbumCard key={a.id} a={a} desc />)}</div>}
           {view === "kolekcje" && (data.collections.length
@@ -119,11 +122,10 @@ export function GlosAlbumy() {
   const { data, error } = useGlos();
   return (
     <div>
-      <h1 className="exm-h2 mb-1">Albumy</h1>
-      <p className="mb-8 text-[15px] text-exm-muted">Wydawnictwa EXMORTIS</p>
+      <h1 className="exm-h2 mb-8">Albumy</h1>
       {error ? <Failed /> : !data ? <Skeleton rows={3} /> : data.albums.length
         ? <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">{data.albums.map((a) => <AlbumCard key={a.id} a={a} desc />)}</div>
-        : <Empty title="Wydawnictwa pojawią się wkrótce" />}
+        : <Empty title="Albumy pojawią się wkrótce" />}
     </div>
   );
 }
@@ -197,7 +199,7 @@ export function GlosSzukaj() {
       ) : (
         <div className="mt-8 space-y-10">
           {res.songs.length > 0 && <section><SectionHead title={`Utwory (${res.songs.length})`} /><SongList songs={res.songs.slice(0, 12)} albumOf={data.albumOf} numbered={false} onNote={note} /></section>}
-          {(res.albums.length > 0 || res.cols.length > 0) && <section><SectionHead title="Wydawnictwa i kolekcje" /><div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">{[...res.albums, ...res.cols].map((a) => <AlbumCard key={a.id} a={a} />)}</div></section>}
+          {(res.albums.length > 0 || res.cols.length > 0) && <section><SectionHead title="Albumy i kolekcje" /><div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">{[...res.albums, ...res.cols].map((a) => <AlbumCard key={a.id} a={a} />)}</div></section>}
           {res.eps.length > 0 && <section><SectionHead title="Odcinki podcastu" /><ul className="divide-y divide-exm-line">{res.eps.map((e) => <EpisodeRow key={e.id} e={e} onPlay={playEp} />)}</ul></section>}
           {res.videos.length > 0 && <section><SectionHead title="Wideo" /><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{res.videos.map((v) => <VideoCard key={v.id} v={v} />)}</div></section>}
           {res.lyrics.length > 0 && (

@@ -30,7 +30,7 @@ function Gate() {
         <Link to={`/register?returnTo=${back}`} className="btn-ghost">Załóż konto</Link>
       </div>
     }>
-      Ulubione utwory, własne playlisty, zapisane wydawnictwa i odcinki, prywatne oceny oraz miejsce, w którym skończysz słuchać — na Twoim koncie, na każdym urządzeniu. Słuchać można bez logowania.
+      Ulubione utwory, własne playlisty, zapisane albumy i odcinki, prywatne oceny oraz miejsce, w którym skończysz słuchać — na Twoim koncie, na każdym urządzeniu. Słuchać można bez logowania.
     </Empty>
   );
 }
@@ -160,13 +160,13 @@ function Zapisane({ data, b }) {
     .filter(Boolean);
   const playEp = (e) => { p.setQueue(eps.filter((x) => x.audio)); p.play(e); };
   if (!albums.length && !eps.length && !videos.length) {
-    return <Empty title="Nic jeszcze nie zapisano">Zapisuj wydawnictwa, odcinki podcastu i filmy przyciskiem z ikoną zakładki — wrócisz do nich tutaj.</Empty>;
+    return <Empty title="Nic jeszcze nie zapisano">Zapisuj albumy, odcinki podcastu i filmy przyciskiem z ikoną zakładki — wrócisz do nich tutaj.</Empty>;
   }
   return (
     <div className="space-y-10">
       {albums.length > 0 && (
         <section>
-          <h2 className="exm-h3 mb-4">Wydawnictwa</h2>
+          <h2 className="exm-h3 mb-4">Albumy</h2>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4">{albums.map((a) => <li key={a.id}><AlbumCard a={a} /></li>)}</ul>
         </section>
       )}

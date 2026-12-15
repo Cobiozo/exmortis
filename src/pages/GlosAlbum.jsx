@@ -27,9 +27,9 @@ function NotFoundAlbum() {
   }, []);
   return (
     <div>
-      <h1 className="exm-h2">Nie znaleziono wydawnictwa</h1>
-      <p className="mt-3 text-exm-muted">To wydawnictwo nie jest już dostępne albo link jest niepełny.</p>
-      <Link to="/glos/albumy" className="btn-relic mt-6">Zobacz wszystkie wydawnictwa</Link>
+      <h1 className="exm-h2">Nie znaleziono albumu</h1>
+      <p className="mt-3 text-exm-muted">Ten album jest niedostępny albo link jest niepełny.</p>
+      <Link to="/glos/albumy" className="btn-relic mt-6">Zobacz wszystkie albumy</Link>
     </div>
   );
 }
@@ -116,7 +116,7 @@ export default function GlosAlbum() {
               <button type="button" className="btn-ghost" onClick={shuffleAll}><Shuffle className="h-4 w-4" aria-hidden="true" /> Losowo</button>
             )}
             <SaveButton typ="album" id={album.id} />
-            <ShareButton path={albumPath(album)} title={`${album.nazwa} — EXMORTIS`} what={rodzaj === "tematyczna" ? "kolekcję" : "wydawnictwo"} up={false} />
+            <ShareButton path={albumPath(album)} title={`${album.nazwa} — EXMORTIS`} what={rodzaj === "tematyczna" ? "kolekcję" : "album"} up={false} />
             {/* AETERNUM (9.12.2026): te same pieśni w CISZY — tryb skupienia z tekstem i wybranym obrazem. */}
             {/aeternum/i.test(album.nazwa || "") && (
               <Link to="/cisza/coram-deo#aeternum" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--exm-r-field)] border border-exm-gold-line px-4 text-[14px] text-exm-gold hover:bg-exm-gold hover:text-exm-bg">Tryb skupienia w Ciszy</Link>
@@ -132,7 +132,7 @@ export default function GlosAlbum() {
 
       {others.length > 0 && (
         <section className="mt-12">
-          <h2 className="exm-h3">Inne wydawnictwa</h2>
+          <h2 className="exm-h3">Inne albumy</h2>
           <ul className="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
             {others.map((o) => (
               <li key={o.id} className="min-w-0">
