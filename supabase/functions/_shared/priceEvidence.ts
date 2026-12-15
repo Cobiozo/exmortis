@@ -95,3 +95,13 @@ export function legacyCodeRisk(product: any, fromDay: string, untilDay: string, 
     return codeCouldApply(observed, product, polishMidnight(fromDay), polishMidnight(untilDay));
   });
 }
+
+export function discountEvidence(product: any, record: any, data: Awaited<ReturnType<typeof priceEvidenceData>>) {
+  if (!data.available || !record?.id) return null;
+  const observed = data.codes.filter((event) => event.discount_id === String(record.id)).at(-1);
+  if (!observed || observed.offer?.active !== true) return null;
+  const created = polishDay(new Date(observed.observed_at));
+  const asked = validPriceDay(record.od) ? record.od : created;
+  const start = asked > created ? asked : created;
+  return evidenceAt(product, start, data.events.get(String(product.id)) || [], data.codes, String(record.id));
+}

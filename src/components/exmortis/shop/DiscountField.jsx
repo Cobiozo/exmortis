@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { lowestPriceLabel, zl } from "@/lib/productPrice";
 import { base44 } from "@/api/base44Client";
 
 // Pole kodu rabatowego w podsumowaniu kasy (na jasnej karcie). applied: { code, discount } | null
@@ -31,7 +32,7 @@ export default function DiscountField({ items, applied, onApply, email = "" }) {
     return (
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-3 text-[13px]">
-          <span className="font-medium text-exm-bg">Kod {applied.code}: −{applied.discount.toFixed(2)} zł</span>
+          <span className="font-medium text-exm-bg">Kod {applied.code} zastosowany</span>
           <button
             type="button"
             onClick={() => { onApply(null); setCode(""); }}
@@ -40,8 +41,8 @@ export default function DiscountField({ items, applied, onApply, email = "" }) {
             Usuń
           </button>
         </div>
-        {(applied.lowest || []).map((l) => (
-          <p key={l.name} className="text-[11px] leading-relaxed text-exm-bg/60">Najniższa cena z 30 dni przed obniżką ({l.name}): {Number(l.price).toFixed(2).replace(".", ",")} zł</p>
+        {(applied.verified && applied.lowest || []).map((l) => (
+          <p key={l.name} className="text-[11px] leading-relaxed text-exm-bg/60">{lowestPriceLabel(l.period)} ({l.name}) {zl(l.price)}</p>
         ))}
       </div>
     );

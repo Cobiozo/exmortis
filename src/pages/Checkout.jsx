@@ -168,7 +168,8 @@ export default function Checkout() {
         service_consent: serviceConsent,
         terms_consent: termsConsent,
         items: items.map((it) => (it.kind === "bilet" ? { id: it.id, kind: "bilet", holders: it.holders }
-          : it.gift ? { id: it.id, qty: it.qty, amount: it.gift.amount, to_name: it.gift.to_name, message: it.gift.message } : { id: it.id, qty: it.qty })),
+          : it.gift ? { id: it.id, qty: it.qty, amount: it.gift.amount, to_name: it.gift.to_name, message: it.gift.message } : { id: it.id, qty: it.qty, expected_unit_cents: Math.round(it.price * 100) })),
+        expected_total_cents: Math.round((total - (discount?.discount || 0)) * 100),
         code: discount?.code || "",
         invoice: invoice.want ? { want: true, company: invoice.company, nip: invoice.nip, address: invoice.address, post_code: invoice.post_code, city: invoice.city } : null,
         // Rozmowa na progu: osobisty link ze zgłoszenia (serwer sprawdza go tylko dla tej usługi).
@@ -184,7 +185,12 @@ export default function Checkout() {
       window.location.href = res.data.redirectUri;
     } catch (err) {
       const msg = err?.response?.data?.error || "";
-      if (msg === "PAYU_NOT_CONFIGURED") {
+      if (msg === "CENA_ZMIENIONA") {
+        setDiscount(null);
+        const { data } = await base44.functions.invoke("shopProducts", {}).catch(() => ({}));
+        if (data?.products) refresh(data.products);
+        setPayError("Cena uległa zmianie. Sprawdź aktualne podsumowanie przed ponownym przejściem do płatności.");
+      } else if (msg === "PAYU_NOT_CONFIGURED") {
         // Płatności nieaktywne — zamówienie NIE powstało, więc nie udajemy, że przyjęte.
         setPayError("Płatności online jeszcze nie działają. Nic nie zostało pobrane, koszyk zostaje. Napisz do mnie przez formularz kontaktowy — prześlę Ci link do płatności.");
       } else if (msg && !/^PayU|Supabase|fetch/i.test(msg)) {

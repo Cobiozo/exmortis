@@ -1,3 +1,4 @@
+import { discountEvidence, priceEvidenceData } from "./priceEvidence.ts";
 import { runSql, escStr } from "./supabase.ts";
 import { unitPrice, warsawToday } from "./productPrice.ts";
 import { accessFilter } from "./mirror.ts";
@@ -167,7 +168,7 @@ async function productInfo(base44, id: string) {
   if (!p || p.active === false || ["ukryty"].includes(String(p.status))) return null;
   const cena = unitPrice(p);
   const regular = p.price_regular != null ? Number(p.price_regular) : Number(p.price);
-  return { id: p.id, name: p.name, slug: p.slug, product_type: p.product_type, cena, cena_regularna: regular,
+  return { id: p.id, name: p.name, slug: p.slug, product_type: p.product_type, cena, cena_regularna: regular, price_quote: productQuote(p),
     obraz: /^https:\/\//.test(String(p.image_url || "")) ? p.image_url : "", href: `/skarbiec/${p.slug}` };
 }
 
@@ -199,6 +200,13 @@ export async function publicCampaigns(base44, items: any[]) {
       if ((k.rodzaj === "produkt") && k.produkt_id && !prod) continue;
       if (k.rodzaj === "spotkanie" && !ev) continue;          // spotkanie minęło albo zapisy zamknięte
       const ci = k.kod ? await codeInfo(base44, k.kod, prod) : null;
+      let codeReference = null;
+      if (k.kod && prod && ci?.ok && ci.cenaPo != null) {
+        const evidence = await priceEvidenceData(base44, [String(prod.id)]);
+        codeReference = discountEvidence(prod, ci.c, evidence);
+        if (!codeReference || ci.cenaPo >= codeReference.price) continue;
+      }
+      if (k.kod && ci?.ok && !prod && (ci.c?.product_ids?.length || ci.c?.typy?.length)) continue;
       if (k.rodzaj === "rabat" && !ci?.ok) continue;          // kampania rabatowa bez ważnego kodu nie pokazuje się
       const href = k.akcja === "spotkanie" ? ev?.href || "" : (k.akcja === "produkt" || k.akcja === "produkt_kod") ? prod?.href || "" : k.akcja === "listy" ? "/#listy-powrotu" : k.przycisk_link;
       out.push({
@@ -208,7 +216,7 @@ export async function publicCampaigns(base44, items: any[]) {
         etykieta: k.etykieta, tytul: k.tytul, tresc: k.tresc,
         przycisk_napis: k.przycisk_napis, akcja: k.akcja, href,
         kod: ci?.ok ? k.kod : "", kod_opis: ci?.ok ? ci.opis : "", kod_dla: ci?.ok ? ci.dla : "",
-        produkt: prod ? { id: prod.id, nazwa: prod.name, cena: prod.cena, cena_regularna: prod.cena_regularna, cena_po: ci?.ok ? ci.cenaPo : null, obraz: prod.obraz, href: prod.href } : null,
+        produkt: prod ? { id: prod.id, nazwa: prod.name, cena: prod.cena, cena_regularna: prod.cena_regularna, cena_po: ci?.ok ? ci.cenaPo : null, code_reference: codeReference, price_quote: prod.price_quote, obraz: prod.obraz, href: prod.href } : null,
         spotkanie: ev ? { id: ev.id, tytul: ev.title, start: ev.start, format: ev.format, bezplatne: ev.bezplatne, href: ev.href } : null,
         opoznienie: k.opoznienie, przewiniecie: k.przewiniecie, cisza_zamkniecie: k.cisza_zamkniecie, cisza_klik: k.cisza_klik,
       });

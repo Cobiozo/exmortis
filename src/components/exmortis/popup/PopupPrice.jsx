@@ -22,7 +22,7 @@ export default function PopupPrice({ k, prod }) {
         </span>
         <span className="text-[12px] leading-relaxed text-foreground/65">
           Cena bez kodu: {zl(prod.cena)}
-          {low != null && <> · {lowestPriceLabel(item.omnibus_reference.period)} {zl(low)}</>}
+          {prod.code_reference && <> · {lowestPriceLabel(prod.code_reference.period)} {zl(prod.code_reference.price)}</>}
           {k.do && <> · Kod w tej kampanii do {dzien(k.do)}</>}
         </span>
       </span>

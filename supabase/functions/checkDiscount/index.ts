@@ -1,7 +1,9 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr, clientIp } from "../_shared/supabase.ts";
 import { applyDiscount } from "../_shared/discounts.ts";
-import { unitPrice, omnibusPrices, warsawToday } from "../_shared/productPrice.ts";
+import { unitPrice } from "../_shared/productPrice.ts";
+import { isGiftTender, isIndividualDiscount } from "../_shared/pricePolicy.ts";
+import { discountEvidence, priceEvidenceData } from "../_shared/priceEvidence.ts";
 import { errorResponse } from "../_shared/errors.ts";
 
 // Podgląd rabatu w kasie (ostateczne wyliczenie i tak robi payuCreateOrder).
@@ -19,7 +21,7 @@ const handler = async function (req) {
     const ids = [...new Set(items.map((i) => String(i?.id || "")).filter(Boolean))];
     if (!ids.length) throw new Error("Koszyk jest pusty");
     // Ta sama cena co w kasie (z promocją), żeby podgląd rabatu zgadzał się z płatnością.
-    const rows = await runSql(base44, `SELECT id, name, price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
+    const rows = await runSql(base44, `SELECT id, name, product_type, COALESCE((to_jsonb(p)->>'bez_kodow')::boolean,false) AS bez_kodow, price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
       promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy FROM public.products p WHERE id IN (${ids.map(escStr).join(",")})`, true);
     const price = new Map(rows.map((r) => [String(r.id), Math.round(unitPrice(r) * 100)]));
     const lines = items.filter((i) => price.has(String(i.id))).map((i) => ({
@@ -28,18 +30,18 @@ const handler = async function (req) {
     // E-mail konta tylko z sesji (kody „tylko dla osób z kontem”).
     const sessionEmail = String((await base44.auth.me().catch(() => null))?.email || "");
     const r = await applyDiscount(base44, body.code, lines, typeof body.email === "string" ? body.email.slice(0, 200) : "", sessionEmail);
-    // Omnibus: najniższa cena z 30 dni przed obniżką kodem — dla każdego produktu objętego rabatem.
-    const today = warsawToday();
-    const from = new Date(`${today}T12:00:00Z`); from.setUTCDate(from.getUTCDate() - 30);
-    const fromS = from.toISOString().slice(0, 10);
-    const hist = await omnibusPrices(base44, r.eligible || []);
+    const kind = isGiftTender(r.record) ? "gift" : isIndividualDiscount(r.record) ? "individual" : "public";
+    const eligible = [...new Set<string>(r.eligible || [])];
     const byId = new Map(rows.map((x) => [String(x.id), x]));
-    const lowest = (r.eligible || []).map((id) => {
-      const now = (price.get(id) || 0) / 100;
-      const past = (hist.get(id) || []).filter((h) => h.day < today && h.day >= fromS).map((h) => Number(h.price));
-      return { name: String(byId.get(id)?.name || ""), price: Math.min(now, ...past) };
-    });
-    return Response.json({ code: r.code, discount: r.discount / 100, lowest });
+    const data = await priceEvidenceData(base44, kind === "public" ? eligible : []);
+    const references = kind === "public" ? eligible.map((id) => {
+      const row = byId.get(id);
+      const ref = row && discountEvidence(row, r.record, data);
+      return ref ? { name: row.name, ...ref } : null;
+    }) : [];
+    const verified = kind !== "public" || (references.length > 0 && references.every(Boolean));
+    return Response.json({ code: r.code, discount: r.discount / 100, kind, verified,
+      lowest: verified ? references.filter(Boolean) : [] });
   } catch (error) {
     return errorResponse(error, "Nie udało się sprawdzić kodu. Spróbuj ponownie.");
   }

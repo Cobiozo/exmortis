@@ -5,8 +5,8 @@ import { isReduction, isPresale, priceOnRequest, unitPrice, lowestPrice30, lowes
 // Cena produktu w Skarbcu — jedno miejsce dla kart, wyróżnienia i strony produktu.
 // Promocja zawsze z najniższą ceną z 30 dni przed obniżką; ceny wyłącznie z danych produktu.
 // Użycie: <ShopPrice p={product} />  ·  <ShopPrice p={product} size="large" showEnd />
-const endDate = (p) =>
-  new Date(`${String(p.promo_end_date).slice(0, 10)}T12:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "long" });
+const endDate = (day) =>
+  new Date(`${String(day).slice(0, 10)}T12:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "long" });
 
 export default function ShopPrice({ p, size = "card", showEnd = false, className = "" }) {
   if (!p || p.status === "wkrótce") return null;
@@ -31,12 +31,13 @@ export default function ShopPrice({ p, size = "card", showEnd = false, className
 
   const reduction = isReduction(p);
   const next = nextPriceText(p);
-  if (reduction || next) {
+  const end = p.price_quote ? p.price_quote.ends_on : p.promo_end_date;
+  if (reduction || next || (isPresale(p) && end)) {
     return (
       <span className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", className)}>
         <span className={value}>{zl(unitPrice(p))}</span>
-        {showEnd && (reduction || isPresale(p)) && (
-          <span className="technical text-[10px] text-exm-muted">Do {endDate(p)}</span>
+        {end && (showEnd || isPresale(p)) && (reduction || isPresale(p)) && (
+          <span className="technical text-[10px] text-exm-muted">{isPresale(p) ? "Cena premierowa do " : "Cena obowiązuje do "}{endDate(end)}</span>
         )}
         {reduction && <span className="basis-full text-[12px] text-exm-muted">
           {lowestPriceLabel(p.omnibus_reference.period)} <s>{zl(lowestPrice30(p))}</s>
