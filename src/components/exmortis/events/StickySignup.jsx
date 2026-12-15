@@ -46,7 +46,7 @@ export default function StickySignup({ targetId = "zapis", label = "Zapisz się"
     const ioForm = new IntersectionObserver(([e]) => {
       passed = !e.isIntersecting && e.boundingClientRect.bottom <= 0;
       sync();
-    }, { threshold: 0 });
+    }, { rootMargin: "0px 0px 100000px 0px" });
     const ioEnd = end ? new IntersectionObserver(([e]) => { endSeen = e.isIntersecting; sync(); }, { threshold: 0 }) : null;
     ioForm.observe(form);
     ioEnd?.observe(end);

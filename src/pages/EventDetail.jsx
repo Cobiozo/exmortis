@@ -143,7 +143,7 @@ export default function EventDetail() {
       </Container>
 
       {withForm && !landing && event.registration_type === "Zapis na stronie" && (
-        <StickySignup event={event} endId="spotkanie-koniec" />
+        <StickySignup event={event} />
       )}
     </div>
   );

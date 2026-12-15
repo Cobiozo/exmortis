@@ -109,7 +109,7 @@
   body {
     @apply bg-background text-foreground font-body antialiased;
     background-color: #0A0A0B;
-    /* Miejsce na globalną belkę odtwarzacza Głosu — nie zasłania stopki, formularzy ani przycisków. */
+    /* Odstęp odpowiada aktualnej wysokości dolnych kontrolek i banera zgód. */
     padding-bottom: var(--exm-bottom-stack, 0px);
   }
   /* Kotwice (np. /#manifest) nie chowają się pod stałym nagłówkiem. */

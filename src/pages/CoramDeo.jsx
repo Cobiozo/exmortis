@@ -46,7 +46,7 @@ export default function CoramDeo() {
   const lectio = coram.filter((t) => t.typ === "lectio");
   const ae = data?.aeternum;
   const reflection = coram.find((item) =>
-    item.rodzaj === "autorski" && ["rozwazanie", "modlitwa"].includes(item.typ) && item.tekst
+    item.rodzaj_tekstu === "autorski" && ["rozwazanie", "modlitwa"].includes(item.typ) && item.tekst
   );
 
   return (
