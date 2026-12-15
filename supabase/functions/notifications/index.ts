@@ -1,3 +1,5 @@
+import { offerReference, priceEvidenceData } from "../_shared/priceEvidence.ts";
+import { readPricePlan } from "../_shared/pricePolicy.ts";
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr } from "../_shared/supabase.ts";
 import { myAnnouncements } from "../_shared/announce.ts";
@@ -40,7 +42,7 @@ async function globalData(base44) {
   const [products, events, codes, stories] = await Promise.all([
     runSql(base44, `SELECT id::text AS id, name, slug, subtitle, promise, COALESCE(status, 'dostępny') AS status, is_free,
         price::float8 AS price, price_regular::float8 AS price_regular, price_start::float8 AS price_start,
-        promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps,
+        promo_end_date::text AS promo_end_date, to_jsonb(p)->'price_steps' AS price_steps, to_jsonb(p)->'price_policy' AS price_policy, to_jsonb(p)->>'promo_started_on' AS promo_started_on, to_jsonb(p)->>'available_at' AS available_at, created_date,
         COALESCE((to_jsonb(p)->>'available_at')::timestamptz, created_date::timestamptz) AS since,
         created_date::timestamptz AS created
       FROM public.products p WHERE active = TRUE AND COALESCE(status, 'dostępny') <> 'ukryty'`, true).catch(() => []),
@@ -51,18 +53,20 @@ async function globalData(base44) {
     sr.DiscountCode.filter({ active: true, w_powiadomieniach: true }, "-created_date", 20).catch(() => []),
     sr.RozdrozaStory.filter({ status: "published" }, "-updated_date", 100).catch(() => []),
   ]);
-  // Początek bieżącej ceny promocyjnej (z historii cen), żeby „promocja” miała datę.
   const today = warsawToday();
-  const promo = (products || []).map((p) => withSteps(p)).filter((p) => p.status === "dostępny" && !p.is_free && p.price_start != null && p.promo_end_date && String(p.promo_end_date).slice(0, 10) >= today);
-  const hist = promo.length ? await runSql(base44, `SELECT product_id, day::text AS day, price::float8 AS price FROM public.product_price_daily
-      WHERE product_id IN (${promo.map((p) => escStr(p.id)).join(",")}) AND day > (now() AT TIME ZONE 'Europe/Warsaw')::date - 90 ORDER BY day DESC`, true).catch(() => []) : [];
-  for (const p of promo) {
-    const cur = unitPrice(p);
-    let start = null;
-    for (const h of hist.filter((h) => h.product_id === p.id)) { if (Math.abs(h.price - cur) < 0.005) start = h.day; else break; }
-    p.promo_from = start ? `${start}T08:00:00Z` : iso(p.since);
-  }
-  const v = { products: products || [], promo, events: events || [], codes, stories };
+  const candidates = (products || []).filter((p) => p.status === "dostępny" && !p.is_free)
+    .map((p) => ({ ...withSteps(p, today), price_quote: productQuote(p, today) }))
+    .filter((p) => p.price_quote.phase === "reduction" || p.price_quote.phase === "launch");
+  const ids = candidates.map((p) => String(p.id));
+  const [history, evidence] = await Promise.all([omnibusPrices(base44, ids), priceEvidenceData(base44, ids)]);
+  const promo = candidates.flatMap((p) => {
+    const reference = offerReference(p, history.get(String(p.id)) || [], evidence, today);
+    if (p.price_quote.phase !== "launch" && !reference) return [];
+    const day = readPricePlan(p.price_policy)?.from || p.promo_started_on;
+    return [{ ...p, reference, promo_from: day ? `${day}T08:00:00Z` : iso(p.since) }];
+  });
+  const publicCodes = codes.filter((c) => !c.product_ids?.length && !c.typy?.length);
+  const v = { products: products || [], promo, events: events || [], codes: publicCodes, stories };
   G = { at: Date.now(), v };
   return v;
 }
@@ -184,18 +188,16 @@ async function buildFeed(base44, me) {
         body: waiting.has(p.id) ? "Ten adres jest już na liście oczekujących — dam znać w dniu premiery." : "Zapisz się na listę oczekujących — dam znać w dniu premiery.", link: `/skarbiec/${p.slug}`, at: iso(p.created) });
     }
   }
-  // Promocje i przedsprzedaże (+ jedno przypomnienie na 2 dni przed końcem ceny).
+  // Powiadomienie używa tego samego wyniku weryfikacji co karta produktu.
   for (const p of g.promo) {
     if (owned.has(p.id)) continue;
-    const price = unitPrice(p), end = String(p.promo_end_date).slice(0, 10);
-    const next = p.next_price ? `, potem ${zl(p.next_price.cena)}` : p.price_regular ? `, potem ${zl(p.price_regular)}` : "";
-    push({ key: `promo:${p.id}:${end}:${price}`, kind: "promocja", title: `${p.next_price && p.next_price.cena > price ? "Przedsprzedaż" : "Promocja"}: ${p.name} za ${zl(price)}`,
-      body: `Ta cena obowiązuje do ${plDate(end)}${next}.`, link: `/skarbiec/${p.slug}`, at: p.promo_from });
-    const endsAt = new Date(`${end}T00:00:00Z`).getTime() - DAY; // ok. 2 dni przed końcem (koniec dnia „end”)
-    if (endsAt <= now && end >= today) {
-      push({ key: `promo-end:${p.id}:${end}:${price}`, kind: "promocja", title: `Ostatnie dni ceny ${zl(price)}: ${p.name}`,
-        body: `Do ${plDate(end)} włącznie${next}.`, link: `/skarbiec/${p.slug}`, at: new Date(endsAt).toISOString(), important: true });
-    }
+    const q = p.price_quote;
+    const title = q.phase === "launch" ? "Cena premierowa" : "Obniżka ceny";
+    const terms = [q.ends_on && `Cena obowiązuje do ${plDate(q.ends_on)}.`,
+      q.next && `Od ${plDate(q.next.od)} ${zl(q.next.cena)}.`,
+      p.reference && `${p.reference.period === "since_launch" ? "Najniższa cena od wprowadzenia do sprzedaży" : "Najniższa cena z 30 dni przed obniżką"} ${zl(p.reference.price)}.`].filter(Boolean).join(" ");
+    push({ key: `promo:${p.id}:${q.ends_on || p.promo_from}:${q.cents}`, kind: "promocja",
+      title: `${title} „${p.name}” ${zl(q.cents / 100)}`, body: terms, link: `/skarbiec/${p.slug}`, at: p.promo_from });
   }
   // Kod powitalny tego konta (jednorazowy, przypisany do e-maila) — widoczny tylko dla właściciela.
   const mine = email ? await sr.DiscountCode.filter({ email, powitalny: true }, "-created_date", 1).catch(() => []) : [];

@@ -1,12 +1,11 @@
 import { createClientFromRequest } from "../_shared/compat.ts";
 import { runSql, escStr } from "../_shared/supabase.ts";
-import { withSteps, unitPrice, omnibusPrices, priceReference, productQuote, warsawToday } from "../_shared/productPrice.ts";
+import { withSteps, unitPrice, omnibusPrices, productQuote, warsawToday } from "../_shared/productPrice.ts";
 import { getSnap } from "../_shared/snapshot.ts";
 import { ratingMap } from "../_shared/reviews.ts";
 import { productSeats } from "../_shared/seats.ts";
 import { accessFilter } from "../_shared/mirror.ts";
-import { moveDay, readPricePlan } from "../_shared/pricePolicy.ts";
-import { evidenceAt, legacyCodeRisk, priceEvidenceData } from "../_shared/priceEvidence.ts";
+import { offerReference, priceEvidenceData } from "../_shared/priceEvidence.ts";
 import { isActive } from "../_shared/access.ts";
 
 // Katalog z kopii (PublicSnapshot, odświeżanej w tle co minutę) — bez czekania na Supabase przy każdym wejściu.
@@ -48,15 +47,8 @@ async function loadCatalog(base44, slug: string, today: string) {
   const ids = candidates.map((p) => String(p.id));
   const [history, evidence] = await Promise.all([omnibusPrices(base44, ids), priceEvidenceData(base44, ids)]);
   for (const p of candidates) {
-    const plan = readPricePlan(p.price_policy);
-    const start = plan?.kind === "reduction" && plan.from <= today ? plan.from : p.promo_started_on;
-    let verified = evidence.available && start
-      ? evidenceAt(p, start, evidence.events.get(String(p.id)) || [], evidence.codes)
-      : null;
-    if (!verified && !plan && evidence.available && !legacyCodeRisk(p, moveDay(today, -30), today, evidence.codes)) {
-      verified = priceReference(history.get(String(p.id)) || [], p, today);
-    }
-    if (verified && p.price_quote.cents < Math.round(verified.price * 100)) p.omnibus_reference = verified;
+    const verified = offerReference(p, history.get(String(p.id)) || [], evidence, today);
+    if (verified) p.omnibus_reference = verified;
   }
   for (const p of out) { delete p.price_steps; delete p.promo_started_on; }
   // Średnia ocen i liczba opinii liczone w kopii katalogu (odświeżanej w tle) — nie przy wejściu gościa.

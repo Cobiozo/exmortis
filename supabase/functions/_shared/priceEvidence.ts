@@ -1,6 +1,6 @@
 import { escStr, runSql } from "./supabase.ts";
-import { moveDay, polishDay, polishMidnight, validPriceDay } from "./pricePolicy.ts";
-import { unitPrice } from "./productPrice.ts";
+import { moveDay, polishDay, polishMidnight, readPricePlan, validPriceDay } from "./pricePolicy.ts";
+import { priceReference, unitPrice } from "./productPrice.ts";
 
 export type PriceEvidence = { price: number; period: "30_days" | "since_launch" };
 type PriceEvent = { product_id: string; observed_at: string; event_kind: string; configuration: any };
@@ -104,4 +104,20 @@ export function discountEvidence(product: any, record: any, data: Awaited<Return
   const asked = validPriceDay(record.od) ? record.od : created;
   const start = asked > created ? asked : created;
   return evidenceAt(product, start, data.events.get(String(product.id)) || [], data.codes, String(record.id));
+}
+
+export function offerReference(product: any, days: { day: string; price: number }[], data: Awaited<ReturnType<typeof priceEvidenceData>>, today: string) {
+  if (!data.available || product.price_quote?.phase !== "reduction" || product.price_quote.cents == null) return null;
+  const plan = readPricePlan(product.price_policy);
+  const start = plan?.kind === "reduction" && plan.from <= today ? plan.from : product.promo_started_on;
+  const events = data.events.get(String(product.id)) || [];
+  const exact = start ? evidenceAt(product, start, events, data.codes) : null;
+  if (exact) return product.price_quote.cents < Math.round(exact.price * 100) ? exact : null;
+  const to = start || today;
+  if (legacyCodeRisk(product, moveDay(to, -30), to, data.codes)) return null;
+  const legacyAnchor = plan?.kind === "reduction" && start ? {
+    ...product, price_start: product.price_quote.cents / 100, promo_started_on: start,
+  } : product;
+  const legacy = priceReference(days, legacyAnchor, today);
+  return legacy && product.price_quote.cents < Math.round(legacy.price * 100) ? legacy : null;
 }

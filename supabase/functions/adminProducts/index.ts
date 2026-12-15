@@ -349,7 +349,7 @@ const handler = async function (req) {
       if (p.id) {
         [previous] = await runSql(base44, `SELECT COALESCE(status, 'dostępny') AS status, price::float8 AS price,
           price_start::float8 AS price_start, price_regular::float8 AS price_regular, promo_end_date::text AS promo_end_date,
-          to_jsonb(products)->'price_policy' AS price_policy, to_jsonb(products)->>'available_at' AS available_at
+          to_jsonb(products)->'price_policy' AS price_policy, active, to_jsonb(products)->>'available_at' AS available_at
           FROM public.products WHERE id = ${escStr(String(p.id))}`, true);
       }
       const prevStatus = previous?.status ?? null;
@@ -375,7 +375,7 @@ const handler = async function (req) {
         if (plan?.kind === "increase" && plan.cents <= (oldPlan ? Math.round(unitPrice(previous, today) * 100) : regularCents)) {
           throw new Error("Zaplanowana cena musi być wyższa od obecnej.");
         }
-        if (plan?.kind === "launch" && !sameOffer && (previous?.available_at || previous?.status === "dostępny" || newStatus === "dostępny")) {
+        if (plan?.kind === "launch" && !sameOffer && (previous?.available_at || (previous?.active && previous?.status === "dostępny") || newStatus === "dostępny")) {
           throw new Error("Cenę premierową ustaw dla produktu, który jeszcze nie był dostępny.");
         }
       }
