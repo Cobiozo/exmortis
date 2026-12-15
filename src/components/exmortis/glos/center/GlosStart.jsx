@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import { ChevronRight, Lock, Mic, Music, Pause, Play, Video } from "lucide-react";
 import { usePodcastPlayer, savedPos } from "@/components/exmortis/podcast/PlayerContext";
 import { hasAudio, songItem, songPath } from "../musicUtils";
-import { fmt, minutes, useGlos } from "./glosData";
+import { fmt, minutes, popularSongs, useGlos, usePopular } from "./glosData";
+import { useBiblioteka } from "./biblioteka";
+import { forYou } from "./dlaCiebie";
 import { NextEvening, useWideo, videoTitle } from "./GlosWideo";
-import { AlbumCard, Cover, Empty, EpisodeRow, SectionHead, Skeleton } from "./ui";
+import { AlbumCard, Cover, Empty, EpisodeRow, SectionHead, Skeleton, SongList } from "./ui";
 
 function Featured({ episode, onPlay, playing }) {
   return (
@@ -51,8 +53,12 @@ export default function GlosStart() {
   const { data, error } = useGlos();
   const video = useWideo();
   const player = usePodcastPlayer();
+  const library = useBiblioteka();
+  const popularity = usePopular();
   if (error) return <Empty title="Głos jest chwilowo niedostępny">Odśwież stronę, aby spróbować ponownie.</Empty>;
   if (!data) return <Skeleton rows={5} />;
+  const popular = popularSongs(data, popularity);
+  const recommendations = library.status === "ready" ? forYou(data, library, popular) : [];
   const episodes = data.eps.filter((entry) => entry.audio && entry.slug);
   const featured = episodes.find((entry) => /pięć mitów o kryzysie/i.test(entry.tytul)) || episodes[0];
   const songs = data.songs.filter(hasAudio);
@@ -108,6 +114,17 @@ export default function GlosStart() {
       {data.collections.length > 0 && <section>
         <SectionHead title="Kolekcje tematyczne" to="/glos/muzyka?widok=kolekcje" />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">{data.collections.slice(0, 4).map((album) => <AlbumCard key={album.id} a={album} />)}</div>
+      </section>}
+      {recommendations.length > 0 && <section>
+        <SectionHead title="Dla Ciebie" />
+        <div className="space-y-6">{recommendations.map((group) => <div key={group.key}>
+          <h3 className="mb-3 font-exm-serif text-xl text-exm-ivory">{group.title}</h3>
+          <SongList songs={group.songs} albumOf={data.albumOf} showAlbum={!group.album} numbered={false} />
+        </div>)}</div>
+      </section>}
+      {popular.length >= 3 && <section>
+        <SectionHead title="Najczęściej słuchane" to="/glos/muzyka?sort=popularne" />
+        <SongList songs={popular.slice(0, 5)} albumOf={data.albumOf} numbered={false} />
       </section>}
       <NextEvening next={video.data?.next} />
     </div>

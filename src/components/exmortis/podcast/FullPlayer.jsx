@@ -50,14 +50,27 @@ export default function FullPlayer({ onClose }) {
   const [tab, setTab] = useState("tekst");
   const [info, setInfo] = useState(null);
   const closeRef = useRef(null);
+  const dialogRef = useRef(null);
 
   useEffect(() => {
+    const trigger = document.activeElement;
     closeRef.current?.focus();
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    const onKey = (event) => {
+      if (event.defaultPrevented) return;
+      if (document.activeElement?.closest('[role="menu"]')) return;
+      if (event.key === "Escape") onClose();
+      if (event.key !== "Tab") return;
+      const controls = Array.from(dialogRef.current?.querySelectorAll('button:not([disabled]), a[href], input, [tabindex="0"]') || [])
+        .filter((element) => element.tabIndex >= 0 && element.getClientRects().length);
+      const first = controls[0], last = controls.at(-1);
+      const focused = document.activeElement;
+      if (event.shiftKey && focused === first) { event.preventDefault(); last?.focus(); }
+      if (!event.shiftKey && focused === last) { event.preventDefault(); first?.focus(); }
+    };
     window.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true }); };
   }, [onClose]);
 
   // Tekst i opis utworu z biblioteki Głosu (nie są przechowywane w pamięci odtwarzacza).
@@ -76,11 +89,11 @@ export default function FullPlayer({ onClose }) {
   const tabs = [["tekst", music ? "Tekst" : "Opis"], ["info", "Informacje"], ["kolejka", "Kolejka"]];
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Odtwarzacz: ${ep.tytul}`} className="fixed inset-0 z-[70] overflow-y-auto bg-[#070707] text-exm-text">
-      {ep.okladka && <img src={ep.okladka} alt="" aria-hidden="true" className="pointer-events-none fixed inset-0 h-full w-full scale-125 object-cover opacity-40 blur-3xl motion-safe:animate-[pulse_14s_ease-in-out_infinite]" />}
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Odtwarzacz: ${ep.tytul}`} className="fixed inset-0 z-[70] overflow-y-auto bg-exm-bg text-exm-text">
+      {ep.okladka && <img src={ep.okladka} alt="" aria-hidden="true" className="pointer-events-none fixed inset-0 h-full w-full scale-125 object-cover opacity-35 blur-3xl" />}
       <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-black/40 via-black/55 to-black/80" aria-hidden="true" />
-      <div className="relative mx-auto flex min-h-full max-w-[1200px] flex-col px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(12px+env(safe-area-inset-top))] sm:px-8">
-        <div className="flex items-center justify-between gap-3">
+      <div className="relative mx-auto flex min-h-full max-w-[1060px] flex-col px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(12px+env(safe-area-inset-top))] sm:px-8">
+        <div className="flex items-center justify-between gap-1 sm:gap-3">
           <button ref={closeRef} type="button" onClick={onClose} className="btn-ghost !min-h-[40px] !px-4 text-[14px]"><ChevronDown className="h-4 w-4" aria-hidden="true" /> Zwiń</button>
           {/* Źródło (3.12.2026): „Z: Nieodwracalne ›” — zwija odtwarzacz i otwiera listę z granym utworem. */}
           <button type="button" onClick={() => { onClose(); navigate(p.source.path, { state: { focusPlay: ep.id } }); }}
@@ -93,21 +106,21 @@ export default function FullPlayer({ onClose }) {
 
         <div className="mt-6 grid flex-1 items-start gap-8 lg:grid-cols-2 lg:gap-14">
           <div className="mx-auto w-full max-w-[460px] lg:sticky lg:top-6">
-            <div className="mx-auto aspect-square w-full max-w-[min(100%,46vh)] overflow-hidden rounded-xl bg-exm-surface-2 shadow-[0_30px_80px_rgba(0,0,0,.8)]">
+            <div className="mx-auto aspect-square w-full max-w-[min(100%,35vh)] lg:max-w-[min(100%,46vh)] overflow-hidden rounded-2xl border border-exm-line bg-exm-surface-2 shadow-2xl">
               {ep.okladka && <img src={ep.okladka} alt="" className="h-full w-full object-cover" />}
             </div>
             <div className="mt-6 flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <Link to={href} onClick={onClose} className="block truncate font-exm-serif text-[28px] leading-tight text-exm-ivory hover:text-exm-gold sm:text-[34px]">{ep.tytul}</Link>
+                <Link to={href} onClick={onClose} className="block break-words font-exm-serif text-[26px] leading-tight text-exm-ivory hover:text-exm-gold sm:text-[34px]">{ep.tytul}</Link>
                 <p className="truncate text-[15px] text-exm-muted">{subtitleOf(ep)}</p>
               </div>
               {music ? <FavButton id={ep.id} title={ep.tytul} size="h-6 w-6" /> : kindOf(ep) === "podcast" ? <SaveButton typ="odcinek" id={ep.id} compact /> : null}
             </div>
-            <div className="mt-5">
+            <div className="mt-5 rounded-2xl border border-exm-line bg-exm-surface/80 px-3 pb-2.5 pt-3 sm:px-4">
               <SeekBar t={p.t} dur={p.dur} buffered={p.buffered} onSeek={p.seek} thick />
               <div className="mt-2 flex justify-between font-mono text-[12px] text-exm-muted digits"><span>{fmtT(p.t)}</span><span>{p.dur ? fmtT(p.dur) : "--:--"}</span></div>
             </div>
-            <div className="mt-3 flex items-center justify-center gap-1 sm:gap-2">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-0.5 sm:gap-2">
               {music ? (
                 <button type="button" onClick={() => p.setShuffle(!p.shuffle)} aria-pressed={p.shuffle} aria-label="Losowo" className={`${btn} ${p.shuffle ? "!text-exm-gold" : "text-exm-muted"}`}><Shuffle className="h-5 w-5" /></button>
               ) : (
@@ -117,7 +130,7 @@ export default function FullPlayer({ onClose }) {
                 ? <button type="button" onClick={p.prev} disabled={!p.hasPrev && !p.t} aria-label="Poprzedni utwór" className={btn}><SkipBack className="h-6 w-6" /></button>
                 : <button type="button" onClick={() => p.skip(-15)} aria-label="Cofnij 15 sekund" className={btn}><RotateCcw className="h-6 w-6" /></button>}
               {p.error ? <button type="button" onClick={p.retry} className="btn-ghost">Spróbuj ponownie</button> : (
-                <button type="button" onClick={p.toggle} aria-label={p.playing ? "Wstrzymaj" : "Odtwórz"} className="grid h-16 w-16 place-items-center rounded-full bg-exm-ivory text-exm-bg hover:bg-white">
+                <button type="button" onClick={p.toggle} aria-label={p.playing ? "Wstrzymaj" : "Odtwórz"} className="grid h-14 w-14 place-items-center rounded-full bg-exm-gold text-exm-bg shadow-lg hover:bg-exm-gold-hover sm:h-16 sm:w-16">
                   {p.buffering && !p.restored ? <Loader2 className="h-7 w-7 animate-spin" /> : p.playing ? <Pause className="h-7 w-7" fill="currentColor" /> : <Play className="ml-1 h-7 w-7" fill="currentColor" />}
                 </button>
               )}
@@ -145,10 +158,10 @@ export default function FullPlayer({ onClose }) {
           </div>
 
           <div className="min-w-0 rounded-[var(--exm-r-card)] border border-white/10 bg-black/30 p-4 backdrop-blur sm:p-6">
-            <div role="tablist" aria-label="Szczegóły nagrania" className="mb-4 flex gap-1">
+            <div role="group" aria-label="Szczegóły nagrania" className="mb-4 flex flex-wrap gap-1 rounded-xl border border-exm-line p-1">
               {tabs.map(([k, l]) => (
-                <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                  className={`min-h-[36px] rounded-full px-4 text-[14px] ${tab === k ? "bg-white/10 text-exm-ivory" : "text-exm-muted hover:text-exm-ivory"}`}>{l}</button>
+                <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}
+                  className={`min-h-10 rounded-lg px-3 text-[14px] sm:px-4 ${tab === k ? "bg-white/10 text-exm-ivory" : "text-exm-muted hover:text-exm-ivory"}`}>{l}</button>
               ))}
             </div>
             {tab === "tekst" && (music
