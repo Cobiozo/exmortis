@@ -48,16 +48,17 @@ export default function GlosShell({ children }) {
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Szukaj w Głosie" aria-label="Szukaj w Głosie" className="min-w-0 flex-1 bg-transparent py-2 pr-3 text-base text-exm-ivory focus:outline-none" />
           </form>
         </header>}
-        <nav aria-label="Główne sekcje Głosu" className="mb-6 border-b border-exm-line sm:mb-8">
-          <ul className="grid grid-cols-4 sm:flex sm:gap-6">
+        <nav aria-label="Główne sekcje Głosu" className="mb-6 sm:mb-8">
+          <ul className="grid grid-cols-4 gap-1.5 sm:flex sm:gap-3">
             {categories.map(([path, label]) => {
               const active = current === path;
-              const format = path !== "/glos";
               return (
                 <li key={path} className="min-w-0">
                   <Link to={path} aria-current={active ? "page" : undefined}
-                    className={`flex min-h-11 items-center justify-center border-b-2 px-1 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-exm-gold sm:px-5 sm:text-base ${active ? "border-exm-gold text-exm-ivory" : "border-transparent text-exm-text hover:text-exm-gold"}`}>
-                    <span className={format ? "font-medium underline decoration-exm-gold/70 decoration-1 underline-offset-[5px]" : undefined}>{label}</span>
+                    className={`flex min-h-11 items-center justify-center rounded-full border px-1.5 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exm-gold sm:min-w-[5.5rem] sm:px-5 sm:text-base ${active
+                      ? "border-exm-gold bg-exm-gold/10 text-exm-ivory"
+                      : "border-exm-line-strong bg-exm-surface/70 text-exm-ivory hover:border-exm-gold hover:bg-exm-surface-2"}`}>
+                    {label}
                   </Link>
                 </li>
               );
