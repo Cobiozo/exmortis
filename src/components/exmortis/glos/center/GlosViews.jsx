@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Clock, Play, Search, Shuffle, X } from "lucide-react";
+import { Clock, Pause, Play, Search, Shuffle, X } from "lucide-react";
 import { SPOTIFY_ARTIST } from "@/lib/spotify";
 import { usePodcastPlayer } from "@/components/exmortis/podcast/PlayerContext";
-import { RODZAJ, albumPath, hasAudio, rodzajOf, songItem, songPath } from "../musicUtils";
+import { hasAudio, songItem, songPath } from "../musicUtils";
 import { popularSongs, useGlos, usePopular } from "./glosData";
 import { useGlosNote } from "./GlosShell";
 import { AlbumCard, Cover, Empty, EpisodeRow, SectionHead, Skeleton, SongList } from "./ui";
@@ -135,7 +135,8 @@ export function GlosSzukaj() {
   const { data, error } = useGlos();
   const note = useGlosNote();
   const navigate = useNavigate();
-  const { data: videos } = useWideo();
+  const { data: videos, error: videoError } = useWideo();
+  const player = usePodcastPlayer();
   const [sp, setSp] = useSearchParams();
   const [q, setQ] = useState(sp.get("q") || "");
   const [recent, setRecent] = useState(readRecent);
@@ -164,6 +165,7 @@ export function GlosSzukaj() {
       videos: (videos?.items || []).filter((v) => has(v.tytul) || has(v.opis) || has(videoTitle(v).title)),
     };
   }, [data, s, videos]);
+  const pendingVideo = !videos && !videoError;
   const none = res && !res.songs.length && !res.lyrics.length && !res.albums.length && !res.cols.length && !res.eps.length && !res.videos.length;
   const snip = (t) => {
     const txt = String(t || "").normalize("NFC").replace(/\s+/g, " ").trim(); const i = normalizeSearch(txt).indexOf(s); const a = Math.max(0, i - 40);
@@ -191,8 +193,8 @@ export function GlosSzukaj() {
             <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">{[...data.collections, ...data.albums].map((a) => <AlbumCard key={a.id} a={a} />)}</div>
           </section>
         </div>
-      ) : none ? (
-        <Empty title={`Nic nie znaleźliśmy dla „${q.trim()}”`}>Spróbuj krótszego słowa, fragmentu tekstu piosenki albo tematu, np. „dom”, „ojciec”, „cisza”.</Empty>
+      ) : none && pendingVideo ? <div className="mt-8"><Skeleton rows={2} /></div> : none ? (
+        <Empty title={`Nic nie znaleźliśmy dla „${q.trim()}”`} action={<Link to="/glos" className="btn-ghost">Przejdź do katalogu Głosu</Link>}>Spróbuj krótszego słowa, fragmentu tekstu piosenki albo tematu, np. „dom”, „ojciec”, „cisza”.</Empty>
       ) : (
         <div className="mt-8 space-y-10">
           {res.songs.length > 0 && <section><SectionHead title={`Utwory (${res.songs.length})`} /><SongList songs={res.songs.slice(0, 12)} albumOf={data.albumOf} numbered={false} onNote={note} /></section>}
@@ -204,11 +206,18 @@ export function GlosSzukaj() {
               <SectionHead title="W tekstach piosenek" />
               <ul className="space-y-2">
                 {res.lyrics.slice(0, 8).map((x) => (
-                  <li key={x.id}>
-                    <button type="button" onClick={() => navigate(songPath(x))} className="flex w-full items-center gap-3 rounded-[var(--exm-r-field)] border border-exm-line bg-exm-surface p-3 text-left hover:border-exm-gold-line">
+                  <li key={x.id} className="flex items-center gap-2 rounded-xl border border-exm-line bg-exm-surface">
+                    <Link to={songPath(x)} className="flex min-w-0 flex-1 items-center gap-3 p-3 hover:text-exm-gold">
                       <Cover src={x.okladka} className="h-12 w-12 shrink-0 rounded-md" />
-                      <span className="min-w-0 flex-1"><span className="block truncate font-exm-serif text-[17px] text-exm-ivory">{x.tytul}</span><span className="block truncate text-[13px] text-exm-muted">{snip(x.tekst)}</span></span>
-                    </button>
+                      <span className="min-w-0 flex-1"><span className="block break-words font-exm-serif text-[17px] text-exm-ivory">{x.tytul}</span><span className="block truncate text-[13px] text-exm-muted">{snip(x.tekst)}</span></span>
+                    </Link>
+                    {hasAudio(x) && <button type="button" className="mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-exm-line-strong hover:text-exm-gold"
+                      aria-label={((player.ep?.id === x.id && player.playing) ? "Wstrzymaj: " : "Odtwórz: ") + x.tytul} onClick={() => {
+                        if (player.ep?.id === x.id) player.toggle();
+                        else { const entry = songItem(x); player.setQueue([entry]); player.play(entry, 0); }
+                      }}>
+                      {player.ep?.id === x.id && player.playing ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+                    </button>}
                   </li>
                 ))}
               </ul>
