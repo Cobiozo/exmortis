@@ -1,8 +1,12 @@
 import usePriceRefresh from "@/lib/usePriceRefresh";
 import { invokeEarly } from "@/lib/earlyFetch";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
+import { useViewer } from "@/lib/useViewer";
+import { priceOnRequest } from "@/lib/productPrice";
 import { useCart } from "@/components/exmortis/CartContext";
 import { useDocMeta } from "@/lib/useDocMeta";
 import JsonLd from "@/components/seo/JsonLd";
@@ -34,6 +38,25 @@ export default function ProductDetail() {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [waitlist, setWaitlist] = useState(false);
+  const buying = useRef(false);
+  const { user } = useViewer();
+  const canRepeatCta = product && product.status !== "wkrótce" && !product.is_free
+    && product.slug !== "powrot-mentoring" && product.product_type !== "karta"
+    && !(product.product_type === "usluga" && product.checkout_url?.trim().startsWith("/"))
+    && !(product.seats && product.seats.left <= 0) && !priceOnRequest(product)
+    && !product.bundle?.items?.some((item) => item.owned);
+  const { data: ownedSlugs } = useQuery({
+    queryKey: ["owned-product-slugs", user?.id],
+    enabled: Boolean(user?.id && canRepeatCta),
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data } = await base44.functions.invoke("myAccount", { action: "products" });
+      return data.products.filter((item) => item.active).map((item) => item.slug);
+    },
+  });
+  const showSticky = canRepeatCta && (!user || (ownedSlugs && !ownedSlugs.includes(product.slug)));
+  useEffect(() => { buying.current = false; }, [slug]);
 
   useDocMeta(product?.name ? `${product.name} — Skarbiec | exmortis` : "", product?.subtitle || product?.description);
 
@@ -77,7 +100,8 @@ export default function ProductDetail() {
 
   // Zakup od razu: produkt do koszyka (jeśli jeszcze go tam nie ma) i przejście do kasy.
   const handleBuy = () => {
-    if (!product) return;
+    if (!product || buying.current) return;
+    buying.current = true;
     if (!cartItems.some((i) => !i.key && i.id === product.id)) addItem(product, qty);
     setCartOpen(false);
     navigate("/kasa");
@@ -121,16 +145,6 @@ export default function ProductDetail() {
     );
   }
 
-  const soon = product.status === "wkrótce";
-  const soldOut = !!product.seats && product.seats.left <= 0;
-  const barLabel = soon ? "Powiadom mnie" : soldOut ? "Daj znać" : product.is_free ? "Odbierz" : "Kup teraz";
-  const barAction = () => {
-    if (soon || soldOut) { setWaitlist(true); return; }
-    const el = document.getElementById("kup-teraz");
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-  };
 
   return (
     <div className="bg-exm-bg pt-20">
@@ -165,7 +179,7 @@ export default function ProductDetail() {
 
       <div id="produkt-koniec" aria-hidden="true" />
 
-      <StickyBuyBar product={product} label={barLabel} onAction={barAction} />
+      {showSticky && <StickyBuyBar key={slug} product={product} label="Przejdź do kasy" onAction={handleBuy} />}
 
       {waitlist && <WaitlistDialog product={product} onClose={() => setWaitlist(false)} />}
     </div>

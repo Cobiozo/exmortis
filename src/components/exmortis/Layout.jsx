@@ -8,9 +8,11 @@ import SiteLoader from "@/components/prelaunch/SiteLoader";
 import usePrelaunch from "@/lib/usePrelaunch";
 import ErrorBoundary from "@/components/errors/ErrorBoundary";
 import MobileBottomNav from "@/components/exmortis/nav/MobileBottomNav";
+import { useBottomViewport } from "@/lib/bottomBar";
 import SitePopup from "@/components/exmortis/SitePopup";
 
 export default function Layout() {
+  useBottomViewport();
   const { gated, loading } = usePrelaunch();
   if (loading) return <SiteLoader />;
   return (

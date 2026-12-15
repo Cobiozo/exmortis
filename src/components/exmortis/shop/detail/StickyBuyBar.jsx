@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useCart } from "@/components/exmortis/CartContext";
 import BrandButton from "@/components/exmortis/ui/BrandButton";
 import ShopPrice from "@/components/exmortis/shop/vault/ShopPrice";
 import { useBottomBar } from "@/lib/bottomBar";
@@ -13,7 +14,7 @@ function Bar({ product, label, onAction }) {
   return (
     <div
       ref={ref}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+      className="exm-keyboard-hide fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
     >
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
@@ -25,7 +26,8 @@ function Bar({ product, label, onAction }) {
   );
 }
 
-export default function StickyBuyBar({ product, label, onAction, targetId = "kup-teraz", endId = "produkt-koniec" }) {
+export default function StickyBuyBar({ product, label, onAction, targetId = "glowny-przycisk-zakupu", endId = "produkt-koniec" }) {
+  const { open } = useCart();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -45,5 +47,5 @@ export default function StickyBuyBar({ product, label, onAction, targetId = "kup
     return () => { ioBuy.disconnect(); ioEnd.disconnect(); };
   }, [targetId, endId]);
 
-  return show ? <Bar product={product} label={label} onAction={onAction} /> : null;
+  return show && !open ? <Bar product={product} label={label} onAction={onAction} /> : null;
 }

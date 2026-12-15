@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useCart } from "@/components/exmortis/CartContext";
 import { useBottomBar } from "@/lib/bottomBar";
 import { dateParts, timeText } from "./time";
 
@@ -16,7 +17,7 @@ function Bar({ targetId, label, event }) {
   return (
     <div
       ref={ref}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+      className="exm-keyboard-hide fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
     >
       <div className="flex items-center gap-3">
         {event && (
@@ -32,6 +33,7 @@ function Bar({ targetId, label, event }) {
 }
 
 export default function StickySignup({ targetId = "zapis", label = "Zapisz się", event = null, endId = null }) {
+  const { open } = useCart();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -51,5 +53,5 @@ export default function StickySignup({ targetId = "zapis", label = "Zapisz się"
     return () => { ioForm.disconnect(); ioEnd?.disconnect(); };
   }, [targetId, endId]);
 
-  return show ? <Bar targetId={targetId} label={label} event={event} /> : null;
+  return show && !open ? <Bar targetId={targetId} label={label} event={event} /> : null;
 }

@@ -12,7 +12,7 @@ import useDialogA11y from "@/lib/useDialogA11y";
 // Esc zamyka, blokada przewijania, fokus na pierwszej pozycji.
 // 19.11.2026: ikony w równych polach 36 px, nazwa i krótki opis pod nią (zamiast dopisków po prawej).
 const ICONS = [["/o-mnie", UserRound], ["/powrot", DoorOpen], ["/skarbiec", ShoppingBag], ["/spotkania", CalendarDays],
-  ["/glos", Headphones], ["/kontakt", Mail], ["/zacznij", BookOpen], ["/cisza/coram-deo", HandHeart], ["/cisza", Flame], ["/test", Compass]];
+  ["/glos", Headphones], ["/kontakt", Mail], ["/zacznij", Compass], ["/cisza/coram-deo", HandHeart], ["/cisza", Flame], ["/test", BookOpen]];
 // Prawa krawędź menu = prawa krawędź belki (kontener 1400 px, margines 20 / 40 px).
 const edge = () => {
   const w = typeof window === "undefined" ? 1400 : window.innerWidth;
@@ -90,9 +90,9 @@ export function MobileMenuItems({ onClose }) {
 
         <div className="mt-2 pt-3 border-t hairline grid grid-cols-2 gap-2 px-1 pb-1">
           {/* 19.11.2026: wyróżnione konto (jak w belce), „Zrób test” jako zwykły przycisk. */}
-          <Link to={TEST.to} onClick={onClose} className={`${btn} border border-white/15 text-[#F5EFE1] hover:border-[#C9A24A]/60`}>{TEST.label}</Link>
+          <Link to={TEST.to} onClick={onClose} className={`${btn} border border-white/15 text-[#F5EFE1] hover:border-[#C9A24A]/60`}><Compass className="mr-1.5 h-4 w-4 shrink-0" aria-hidden="true" />{TEST.label}</Link>
           {user
-            ? <Link to="/konto" onClick={onClose} className={`${btn} bg-[#C9A24A] text-[#0A0A0B] font-semibold hover:bg-[#E2C27A]`}>Moje konto</Link>
+            ? <Link to="/konto" onClick={onClose} className={`${btn} bg-[#C9A24A] text-[#0A0A0B] font-semibold hover:bg-[#E2C27A]`}><UserRound className="mr-1.5 h-4 w-4" aria-hidden="true" />Moje konto</Link>
             : <Link to="/login" onClick={onClose} className={`${btn} bg-[#C9A24A] text-[#0A0A0B] font-semibold hover:bg-[#E2C27A]`}>Zaloguj się</Link>}
         </div>
         {user && (

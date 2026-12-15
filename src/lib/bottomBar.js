@@ -51,3 +51,28 @@ export function useBottomBar(ref, slot = "offer", enabled = true) {
     };
   }, [ref, slot, enabled]);
 }
+
+export function useBottomViewport() {
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return undefined;
+    const root = document.documentElement;
+    const update = () => {
+      const field = document.activeElement?.matches("textarea, [contenteditable=true], input:not([type]), input[type=search], input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=url]");
+      const keyboard = field && viewport.scale === 1 && window.innerHeight - viewport.height > 120;
+      root.toggleAttribute("data-exm-keyboard", Boolean(keyboard));
+    };
+    viewport.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    update();
+    return () => {
+      viewport.removeEventListener("resize", update);
+      window.removeEventListener("resize", update);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+      root.removeAttribute("data-exm-keyboard");
+    };
+  }, []);
+}

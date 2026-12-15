@@ -18,7 +18,7 @@ function Bar() {
   };
   return (
     <div ref={ref} role="region" aria-label="Program POWRÓT — wyrażenie zainteresowania"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:px-10">
+      className="exm-keyboard-hide fixed inset-x-0 bottom-0 z-40 border-t border-exm-line bg-exm-bg/95 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur md:px-10">
       <div className="mx-auto flex w-full max-w-[var(--exm-container)] items-center gap-3 md:gap-6">
         <div className="min-w-0 flex-1">
           <p className="font-exm-serif text-[18px] leading-tight text-exm-ivory md:text-[20px]"><span className="hidden min-[440px]:inline">Program </span>POWRÓT</p>
