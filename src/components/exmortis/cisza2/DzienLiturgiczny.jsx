@@ -20,7 +20,7 @@ export function Kolory({ kolory, className = "" }) {
   );
 }
 
-export default function DzienLiturgiczny({ day, today, songs, compactLinks = false }) {
+export default function DzienLiturgiczny({ day, today, songs, pokazKalendarz = true }) {
   const { stan, dzien } = useDzien(day);
   const jestDzis = day === today;
 
@@ -88,7 +88,7 @@ export default function DzienLiturgiczny({ day, today, songs, compactLinks = fal
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           {przycisk}
-          {!compactLinks && piesn && (
+          {piesn && (
             <Link to={`/cisza/coram-deo/aeternum/${piesn.song.slug}`} className="btn-ghost inline-flex !min-h-11 items-center gap-2 !px-4 !py-2 text-[14px]">
               <Music className="h-4 w-4" aria-hidden="true" /> Pieśń na dziś: {piesn.song.tytul}
             </Link>
@@ -108,14 +108,12 @@ export default function DzienLiturgiczny({ day, today, songs, compactLinks = fal
         </p>
       )}
 
-      {!compactLinks && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-exm-line pt-3 text-[12.5px] text-exm-muted">
-          <Link to={`/cisza/coram-deo/liturgia${jestDzis ? "" : `?dzien=${day}`}`} className="inline-flex min-h-9 items-center gap-1.5 text-exm-gold hover:underline">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-exm-line pt-3 text-[12.5px] text-exm-muted">
+        {pokazKalendarz && <Link to={`/cisza/coram-deo/liturgia${jestDzis ? "" : `?dzien=${day}`}`} className="inline-flex min-h-9 items-center gap-1.5 text-exm-gold hover:underline">
             <CalendarDays className="h-4 w-4" aria-hidden="true" /> Kalendarz liturgiczny
-          </Link>
-          <span>Opis dnia: kalendarz Kościoła w Polsce, {dzien.status}.</span>
-        </p>
-      )}
+          </Link>}
+        <span>Opis dnia: kalendarz Kościoła w Polsce, {dzien.status}.</span>
+      </p>
     </div>
   );
 }
