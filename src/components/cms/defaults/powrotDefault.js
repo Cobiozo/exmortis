@@ -1,5 +1,5 @@
 import { LAYOUT_DEFAULT as L } from "../blockTypes";
-import { POWROT, POWROT_LEAD, POWROT_FAQ_PRICE, POWROT_CONTACT, ROZMOWA_NA_PROGU, ROZMOWA_WSTEPNA, SESJA_KONTROLNA } from "@/lib/powrotOffer";
+import { POWROT, POWROT_FAQ_PRICE, POWROT_CONTACT, ROZMOWA_NA_PROGU, ROZMOWA_WSTEPNA, SESJA_KONTROLNA } from "@/lib/powrotOffer";
 
 // Strona /powrot — etap 3 (18.11.2026): zwięzła oferta premium.
 // Treści zatwierdzone prawnie 18.11.2026 zostają słowo w słowo; zmienia się układ, nagłówki sekcji i etykiety.
