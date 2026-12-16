@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { CalendarDays, Ellipsis, Flame, Headphones, ShoppingBag, X } from "lucide-react";
+import { CalendarDays, Ellipsis, Headphones, ShoppingBag, X } from "lucide-react";
+import { CandleFlame } from "../icons/ExmIcons";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useCart } from "../CartContext";
 import { useBottomBar, useOfferBarVisible } from "@/lib/bottomBar";
@@ -11,7 +12,7 @@ import { MobileMenuItems } from "./MobileMenu";
 const sections = [
   ["/skarbiec", ShoppingBag],
   ["/glos", Headphones],
-  ["/cisza", Flame],
+  ["/cisza", CandleFlame],
   ["/spotkania", CalendarDays],
 ];
 const pathOf = (to) => to.split(/[?#]/)[0];
