@@ -1,7 +1,9 @@
 import React from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
-import { ArrowRight, BookOpen, Church, Headphones, Hourglass } from "lucide-react";
-import { useCisza, medNazwa, czytanieMin } from "@/components/exmortis/cisza2/ciszaData";
+import { ArrowRight, BookOpen, CalendarDays, Church, Headphones, Hourglass } from "lucide-react";
+import { useCisza, useWarsawDay, medNazwa, czytanieMin } from "@/components/exmortis/cisza2/ciszaData";
+import { fmtDay, useDzien } from "@/components/exmortis/cisza2/liturgia";
+import { Kolory } from "@/components/exmortis/cisza2/DzienLiturgiczny";
 import { CiszaPage, Hero, oprawa } from "@/components/exmortis/cisza2/ui";
 import { usePageMeta } from "@/lib/usePageMeta";
 
@@ -41,6 +43,33 @@ function Tile({ to, img, icon: Icon, title, desc, cta, loading }) {
   return to && !loading
     ? <Link to={to} className={`${cls} transition-colors hover:border-exm-gold-line`}>{media}{body}</Link>
     : <div className={cls} aria-busy={loading || undefined}>{media}{body}</div>;
+}
+
+// Dzień liturgiczny w skrócie (16.12.2026): jedna zwarta karta, dane z repozytorium, dzień zmienia się o północy czasu polskiego.
+function DzisWLiturgii() {
+  const day = useWarsawDay();
+  const { stan, dzien } = useDzien(day);
+  return (
+    <section aria-labelledby="liturgia-dzis-h" className="flex flex-col gap-3 rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="min-w-0">
+        <p id="liturgia-dzis-h" className="text-[12px] uppercase tracking-[0.14em] text-exm-gold">Dziś w liturgii · <time dateTime={day} className="normal-case tracking-normal">{fmtDay(day, { weekday: "long", day: "numeric", month: "long" })}</time></p>
+        {stan === "laduje" ? <span className="mt-2 block h-6 w-3/4 animate-pulse rounded bg-exm-surface-2" />
+          : dzien ? (
+            <>
+              <p className="mt-1 font-exm-serif text-[19px] leading-snug text-exm-ivory">{dzien.nazwa}</p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-exm-muted">
+                <span className="first-letter:uppercase">{dzien.tydzien || dzien.okres}</span>
+                {dzien.kolory.length > 0 && <><span aria-hidden="true">·</span><span>kolor: <Kolory kolory={dzien.kolory} /></span></>}
+              </p>
+            </>
+          ) : <p className="mt-1 text-[14px] text-exm-muted">Czytania i liturgia dnia w Coram Deo.</p>}
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <Link to="/cisza/coram-deo#dzisiaj" className="inline-flex min-h-11 items-center gap-1.5 rounded-exm-pill border border-exm-gold-line px-4 text-[14px] font-medium text-exm-gold hover:bg-exm-gold hover:text-exm-bg">Przejdź do Coram Deo <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        <Link to="/cisza/coram-deo/liturgia" className="inline-flex min-h-11 items-center gap-1.5 px-1 text-[14px] text-exm-muted hover:text-exm-gold"><CalendarDays className="h-4 w-4" aria-hidden="true" /> Kalendarz liturgiczny</Link>
+      </div>
+    </section>
+  );
 }
 
 export default function CiszaHub() {
@@ -84,6 +113,8 @@ export default function CiszaHub() {
             desc={slowo ? `Na dziś: „${slowo.tytul}”.` : "Jedna refleksja na każdy dzień."} /></li>
         </ul>
       </section>
+
+      <DzisWLiturgii />
 
       <p className="border-t border-exm-line pt-6 text-[13px] text-exm-muted">
         CISZA jest bezpłatna i działa bez konta. Nie zapisujemy, co tu wybierasz.
