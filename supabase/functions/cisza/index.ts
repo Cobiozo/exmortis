@@ -10,6 +10,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TYPY = new Set(["medytacja", "dobre_slowo", "modlitwa", "rozwazanie", "lectio"]);
 const KATEGORIE = new Set(["", "rozaniec", "koronka", "apel", "tematyczna", "tradycyjne", "rozwazanie", "inne"]);
 const SETTING = "cisza_coram";
+// Kalendarz liturgiczny (16.12.2026): korekty redakcji opisu dnia. Mapa "RRRR-MM-DD" → wpis, w istniejącej tabeli app_settings.
+// Dane wyliczone są w repozytorium (src/data/liturgia); korekta zawsze wygrywa i nie jest nadpisywana przy ich aktualizacji.
+const L_SETTING = "cisza_liturgia_korekty";
+const L_DAY = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const L_RANGI = new Set(["U", "N", "S", "W", "P"]);
+const L_KOLORY = new Set(["b", "z", "c", "f", "r", "k"]);
+const lKorekty = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const DEF = { widget: false, widget_domyslny: "skrot" };
 const bad = (error: string, status = 400) => Response.json({ error }, { status });
 const str = (v: unknown, max: number) => String(v ?? "").replace(/\r\n/g, "\n").trim().slice(0, max);
@@ -175,7 +182,10 @@ const handler = async function (req) {
       const s = { ...DEF, ...((await getSetting(base44, SETTING).catch(() => null)) || {}) };
       const modlitwy = await runSql(base44, `SELECT czesc, dane FROM public.cisza_modlitwy WHERE dane IS NOT NULL`, true).catch(() => []);
       const modlitwy_ust = mUst(await getSetting(base44, M_SETTING).catch(() => null));
-      return Response.json({ tresci, dobre_slowo_dzien: dzien, oprawy, refleksje, ustawienia: { widget: !!s.widget, widget_domyslny: s.widget_domyslny === "pelny" ? "pelny" : "skrot" }, modlitwy, modlitwy_ust }, { headers: { "Cache-Control": "no-store" } });
+      // Publicznie tylko treść korekt (bez informacji, kto je wprowadził).
+      const liturgia_korekty = Object.fromEntries(Object.entries(lKorekty(await getSetting(base44, L_SETTING).catch(() => null)))
+        .map(([d, k]) => [d, { n: k.n, r: k.r, k: k.k, ewangelia: k.ewangelia, notatka: k.notatka, kiedy: k.kiedy }]));
+      return Response.json({ tresci, dobre_slowo_dzien: dzien, oprawy, refleksje, ustawienia: { widget: !!s.widget, widget_domyslny: s.widget_domyslny === "pelny" ? "pelny" : "skrot" }, modlitwy, modlitwy_ust, liturgia_korekty }, { headers: { "Cache-Control": "no-store" } });
     }
 
     // ===== Panel (tylko admin) =====
@@ -319,6 +329,35 @@ const handler = async function (req) {
       const d = body.dane || {};
       await saveSetting(base44, M_SETTING, { tryb: d.tryb === "paciorki" ? "paciorki" : "rozwazania", fatimska: d.fatimska !== false, dziesiatka: mAudio(d.dziesiatka), calosc_komplet: d.calosc_komplet !== false });
       return Response.json({ ok: true });
+    }
+
+    if (action === "liturgia_korekty") {
+      return Response.json({ korekty: lKorekty(await getSetting(base44, L_SETTING).catch(() => null)) });
+    }
+    if (action === "liturgia_korekta_save" || action === "liturgia_korekta_usun") {
+      const d = body.dane || {};
+      const dzien = String(d.data || "");
+      if (!L_DAY.test(dzien) || isNaN(Date.parse(`${dzien}T12:00:00Z`))) return bad("Nieprawidłowa data.");
+      const all = { ...lKorekty(await getSetting(base44, L_SETTING).catch(() => null)) };
+      if (action === "liturgia_korekta_usun") {
+        delete all[dzien];
+      } else {
+        const wpis = {
+          n: str(d.n, 200) || undefined,
+          r: L_RANGI.has(d.r) ? d.r : undefined,
+          k: Array.isArray(d.k) ? [...new Set(d.k.filter((x) => L_KOLORY.has(x)))].slice(0, 2) : [],
+          ewangelia: str(d.ewangelia, 60) || undefined,
+          notatka: str(d.notatka, 400) || undefined,
+          kto: String(admin?.email || admin?.full_name || "admin").slice(0, 120),
+          kiedy: new Date().toISOString().slice(0, 10),
+        };
+        if (!wpis.k.length) delete wpis.k;
+        if (!wpis.n && !wpis.r && !wpis.k && !wpis.ewangelia && !wpis.notatka) return bad("Wpisz co najmniej jedną zmianę.");
+        all[dzien] = JSON.parse(JSON.stringify(wpis));
+      }
+      if (Object.keys(all).length > 400) return bad("Za dużo korekt (limit 400).");
+      await saveSetting(base44, L_SETTING, all);
+      return Response.json({ ok: true, korekty: all });
     }
 
     if (action === "ustawienia_save") {
