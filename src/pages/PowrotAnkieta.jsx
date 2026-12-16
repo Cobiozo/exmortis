@@ -6,7 +6,6 @@ import { useNoIndex } from "@/lib/useNoIndex";
 import { useCrisis } from "@/components/crisis/CrisisContext";
 import {
   SectionHead,
-  Label,
   TextInput,
   TextArea,
   SingleChoice,
