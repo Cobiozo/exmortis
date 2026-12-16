@@ -34,6 +34,8 @@ export function loadCisza(day = todayWarsaw()) {
         // Różaniec i Koronka (10.12.2026): opublikowane części z panelu i ustawienia modlitwy prowadzonej.
         modlitwy: Array.isArray(c.modlitwy) ? c.modlitwy : [],
         modlitwy_ust: c.modlitwy_ust || null,
+        // Kalendarz liturgiczny (16.12.2026): korekty redakcji z panelu (stary backend ich nie zwraca → pusta mapa).
+        liturgia_korekty: c.liturgia_korekty && typeof c.liturgia_korekty === "object" ? c.liturgia_korekty : {},
         aeternum: album && songs.length ? { nazwa: album.nazwa, okladka: album.cover, path: albumPath(album), songs } : null,
       };
     }).catch((e) => { if (cacheDay === day) { cache = null; cacheDay = null; } throw e; });
