@@ -41,8 +41,8 @@ export const MAX_MESH_PARTICIPANTS = 999;
 // Port 3478 = long-term credentials (username+password), Port 3480 = shared secret (HMAC)
 const DEFAULT_TURN_URL = "relay18.expressturn.com:3478";
 const DEFAULT_TURNS_URL = "relay18.expressturn.com:5349";
-const DEFAULT_TURN_USERNAME = "000000002086949335";
-const DEFAULT_TURN_CREDENTIAL = "WwT/SpAoErntiMuxtwh1Sljdcfw=";
+const DEFAULT_TURN_USERNAME = "";
+const DEFAULT_TURN_CREDENTIAL = "";
 
 // Fallback relay hosts — tested sequentially if primary fails
 const TURN_RELAY_HOSTS = [
