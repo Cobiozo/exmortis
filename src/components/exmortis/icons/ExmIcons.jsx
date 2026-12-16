@@ -16,9 +16,9 @@ export const CandleFlame = forwardRef(function CandleFlame({ strokeWidth = 2, cl
       {/* knot */}
       <path d="M12 9.1v1.4" />
       {/* świeca */}
-      <rect x="8.5" y="10.5" width="7" height="10" rx="1" />
+      <rect x="7.5" y="10.5" width="9" height="10" rx="1" />
       {/* podstawka */}
-      <path d="M6 21.5h12" />
+      <path d="M5 21.5h14" />
     </svg>
   );
 });
