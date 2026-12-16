@@ -1,3 +1,4 @@
+import ExpressTurnSettings from "./ExpressTurnSettings";
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Save, Trash2, CreditCard, Mail } from "lucide-react";
@@ -135,6 +136,7 @@ export default function IntegrationsManager() {
   return (
     <div className="grid lg:grid-cols-2 gap-8 items-start">
       <AppUrlSettings initial={appUrl} />
+      {isAdmin && <ExpressTurnSettings />}
       {/* ===== PAYU ===== */}
       {isAdmin && (
       <section className="border hairline p-6 md:p-8">
