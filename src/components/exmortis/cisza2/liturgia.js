@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { KOREKTY, SPRAWDZONE } from "@/data/liturgia/korekty";
+import { loadCisza, todayWarsaw } from "./ciszaData";
 
 // Kalendarz liturgiczny CISZA / CORAM DEO (16.12.2026).
 // Dane roku są plikiem w repozytorium (src/data/liturgia/RRRR.json), wczytywanym leniwie z własnego serwera —
@@ -42,10 +43,15 @@ export function tydzien(r) {
   return { ADW: `${r.t}. tydzień Adwentu`, OZ: `${r.t}. tydzień zwykły`, WP: `${r.t}. tydzień Wielkiego Postu`, WN: `${r.t}. tydzień wielkanocny` }[r.s] || OKRES[r.s] || "";
 }
 
+// Korekty redakcji: z pliku w repozytorium i z panelu (funkcja `cisza`, akcja list). Panel wygrywa z plikiem.
+// Gdy funkcja jest niedostępna, zostają korekty z pliku — opis dnia działa dalej.
+export const loadKorekty = () => loadCisza(todayWarsaw()).then((c) => ({ ...KOREKTY, ...(c?.liturgia_korekty || {}) })).catch(() => KOREKTY);
+
 // Rekord dnia złożony z danych roku i korekt redakcji (korekta zawsze wygrywa).
-export function rekord(d, rok, rokNast) {
+export function rekord(d, rok, rokNast, korekty = KOREKTY) {
   const raw = rok?.dni?.[d];
   if (!raw) return null;
+  const KOREKTY = korekty || {};
   const kor = KOREKTY[d] || null;
   const r = { ...raw, ...(kor || {}) };
   const nastD = addDays(d, 1);
@@ -87,9 +93,10 @@ export function useDzien(d) {
     let off = false;
     const y = Number(d.slice(0, 4));
     const potrzebny = d.slice(5) === "12-31" ? [y, y + 1] : [y];
-    Promise.all(potrzebny.map((x) => loadRok(x).catch(() => null))).then(([a, b]) => {
+    Promise.all([...potrzebny.map((x) => loadRok(x).catch(() => null)), loadKorekty()]).then((wyn) => {
       if (off) return;
-      const dzien = rekord(d, a, b);
+      const [a, b] = wyn;
+      const dzien = rekord(d, a, potrzebny.length > 1 ? b : null, wyn[wyn.length - 1]);
       setSt({ d, stan: dzien ? "ok" : "brak", dzien });
     });
     return () => { off = true; };
