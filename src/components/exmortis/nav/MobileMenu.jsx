@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { BookOpen, CalendarDays, Headphones, Mail, ShoppingBag, DoorOpen, Flame, HandHeart, Compass, UserRound, Circle } from "lucide-react";
+import { BookOpen, CalendarDays, Headphones, Mail, ShoppingBag, DoorOpen, Compass, UserRound, Circle } from "lucide-react";
+import { CandleFlame, PrayingHands } from "../icons/ExmIcons";
 import { useViewer } from "@/lib/useViewer";
 import { base44 } from "@/api/base44Client";
 import { isActive, subFor } from "./navItems";
@@ -12,7 +13,7 @@ import useDialogA11y from "@/lib/useDialogA11y";
 // Esc zamyka, blokada przewijania, fokus na pierwszej pozycji.
 // 19.11.2026: ikony w równych polach 36 px, nazwa i krótki opis pod nią (zamiast dopisków po prawej).
 const ICONS = [["/o-mnie", UserRound], ["/powrot", DoorOpen], ["/skarbiec", ShoppingBag], ["/spotkania", CalendarDays],
-  ["/glos", Headphones], ["/kontakt", Mail], ["/zacznij", Compass], ["/cisza/coram-deo", HandHeart], ["/cisza", Flame], ["/test", BookOpen]];
+  ["/glos", Headphones], ["/kontakt", Mail], ["/zacznij", Compass], ["/cisza/coram-deo", PrayingHands], ["/cisza", CandleFlame], ["/test", BookOpen]];
 // Prawa krawędź menu = prawa krawędź belki (kontener 1400 px, margines 20 / 40 px).
 const edge = () => {
   const w = typeof window === "undefined" ? 1400 : window.innerWidth;
