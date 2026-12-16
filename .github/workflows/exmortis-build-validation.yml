@@ -1,12 +1,11 @@
 name: Exmortis — buduj i publikuj dist
 on:
-  pull_request:
-    branches: [main]
-  # Any source commit or dist-only removal must restore the compiled release.
-  # GitHub's own GITHUB_TOKEN commit does not start a recursive push workflow.
-  push:
-    branches: [main]
-  # Actions → Exmortis — buduj i publikuj dist → Run workflow (branch: main).
+  # 16.12.2026 (decyzja Dawida, oszczędność minut GitHub Actions): budowanie NIE startuje po każdym zapisie kodu.
+  # Raz dziennie ok. 2:17 czasu polskiego zimą (3:17 latem) — GitHub liczy godziny w UTC.
+  # Bez zmian w kodzie od ostatniej publikacji nic nie jest publikowane (sprawdzenie „Compiled dist already matches”).
+  schedule:
+    - cron: "17 1 * * *"
+  # Pilna publikacja: Actions → Exmortis — buduj i publikuj dist → Run workflow (branch: main).
   workflow_dispatch:
 
 concurrency:
