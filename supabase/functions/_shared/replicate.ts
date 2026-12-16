@@ -25,17 +25,26 @@ export const REPLICATE = [
 export const TABLE = (entity) => `exm_${entity.toLowerCase()}`;
 const nowIso = () => new Date().toISOString();
 
+// 16.12.2026 (audyt bezpieczeństwa S5): NOWA tabela kopii od razu z RLS i bez prawa zapisu dla klientów (anon, authenticated).
+// Wcześniej powstawała bez RLS (luka exm_coursemodule 14–16.12). Istniejących tabel nie zmieniamy — mają własne polityki
+// (np. exm_user: zapis własnego wiersza, tabele treści: publiczny odczyt).
 async function ensureTable(base44, entity) {
   const t = TABLE(entity);
   await runSql(
     base44,
-    `CREATE TABLE IF NOT EXISTS public.${t} (
-       id text PRIMARY KEY,
-       data jsonb NOT NULL DEFAULT '{}'::jsonb,
-       created_date timestamptz NOT NULL DEFAULT now(),
-       updated_date timestamptz NOT NULL DEFAULT now(),
-       created_by_id text
-     );
+    `DO $exm$ BEGIN
+       IF to_regclass('public.${t}') IS NULL THEN
+         CREATE TABLE public.${t} (
+           id text PRIMARY KEY,
+           data jsonb NOT NULL DEFAULT '{}'::jsonb,
+           created_date timestamptz NOT NULL DEFAULT now(),
+           updated_date timestamptz NOT NULL DEFAULT now(),
+           created_by_id text
+         );
+         ALTER TABLE public.${t} ENABLE ROW LEVEL SECURITY;
+         REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.${t} FROM anon, authenticated;
+       END IF;
+     END $exm$;
      CREATE INDEX IF NOT EXISTS ${t}_data_gin ON public.${t} USING gin (data jsonb_path_ops);
      CREATE INDEX IF NOT EXISTS ${t}_updated_idx ON public.${t} (updated_date);`
   );
