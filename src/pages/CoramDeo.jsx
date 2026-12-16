@@ -45,8 +45,10 @@ export default function CoramDeo() {
   const grupy = ORDER_KAT.map((k) => [k, modlitwy.filter((t) => (t.kategoria || "") === k)]).filter(([, l]) => l.length);
   const lectio = coram.filter((t) => t.typ === "lectio");
   const ae = data?.aeternum;
+  // 16.12.2026: pod liturgią dnia tylko autorskie ROZWAŻANIE (bez modlitw pory dnia, np. „Modlitwa poranna”, które mają własną sekcję).
+  // Brak opublikowanego rozważania = brak karty (nie pokazujemy przypadkowej modlitwy jako „na dziś”).
   const reflection = coram.find((item) =>
-    item.rodzaj_tekstu === "autorski" && ["rozwazanie", "modlitwa"].includes(item.typ) && item.tekst
+    item.rodzaj_tekstu === "autorski" && item.typ === "rozwazanie" && !item.pora && item.tekst
   );
 
   return (
@@ -65,7 +67,7 @@ export default function CoramDeo() {
         </div>
         {reflection && (
           <Link to={treschPath(reflection)} className="mt-4 block rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-4 hover:border-exm-gold-line">
-            <span className="block text-[13px] text-exm-gold">{reflection.typ === "modlitwa" ? "Autorska modlitwa EXMORTIS" : `${RODZAJ.autorski} EXMORTIS`}</span>
+            <span className="block text-[13px] text-exm-gold">{`${RODZAJ.autorski} EXMORTIS`}</span>
             <span className="mt-1 flex items-center justify-between gap-2 font-exm-serif text-xl text-exm-ivory">{reflection.tytul}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></span>
           </Link>
         )}
