@@ -41,7 +41,8 @@ export default function StickyBuyBar({ product, label, onAction, targetId = "glo
       buyPassed = !e.isIntersecting && e.boundingClientRect.bottom <= 0;
       sync();
     }, { rootMargin: "0px 0px 100000px 0px" });
-    const ioEnd = new IntersectionObserver(([e]) => { endSeen = e.isIntersecting; sync(); }, { threshold: 0 });
+    // Koniec treści widoczny ALBO już nad ekranem (16.12.2026) — pasek nie wraca nad stopką.
+    const ioEnd = new IntersectionObserver(([e]) => { endSeen = e.isIntersecting || e.boundingClientRect.bottom <= 0; sync(); }, { threshold: 0 });
     ioBuy.observe(buy);
     ioEnd.observe(end);
     return () => { ioBuy.disconnect(); ioEnd.disconnect(); };
