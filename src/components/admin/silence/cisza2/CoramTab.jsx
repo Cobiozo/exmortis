@@ -5,25 +5,54 @@ import { Notice, SkeletonList } from "@/components/admin/ui/kit";
 import { loadGlos } from "@/components/exmortis/glos/center/glosData";
 import { hasAudio, songSlug } from "@/components/exmortis/glos/musicUtils";
 import { cisza, inp, lbl, btnIcon } from "./api";
-import { ROKI, useDzien } from "@/components/exmortis/cisza2/liturgia";
+import { KOLOR, ROKI, rekord, useRok } from "@/components/exmortis/cisza2/liturgia";
 import { todayWarsaw } from "@/components/exmortis/cisza2/ciszaData";
 import { KOREKTY, SPRAWDZONE } from "@/data/liturgia/korekty";
 
 // Panel → Cisza → Coram Deo (9.12.2026; 16.12.2026 kalendarz liturgiczny zamiast widgetu Niedziela.pl): oprawy trybu skupienia, refleksje AETERNUM.
 
-// Kalendarz liturgiczny (16.12.2026): podgląd danych dnia do sprawdzenia przez redakcję. Dane są w repozytorium
-// (src/data/liturgia/RRRR.json, generator scripts/liturgia/generuj.mjs), korekty w src/data/liturgia/korekty.js — nie są nadpisywane przy ponownym generowaniu.
+// Kalendarz liturgiczny (16.12.2026): podgląd danych dnia i korekty redakcji. Dane wyliczone są w repozytorium
+// (src/data/liturgia/RRRR.json, generator scripts/liturgia/generuj.mjs). Korekty z panelu zapisuje funkcja `cisza`
+// (tabela app_settings, klucz cisza_liturgia_korekty); korekta zawsze wygrywa i nie znika przy aktualizacji kolejnych lat.
+const RANGI = [["", "bez zmiany"], ["U", "uroczystość"], ["N", "niedziela"], ["S", "święto"], ["W", "wspomnienie obowiązkowe"], ["P", "dzień powszedni"]];
 function Liturgia() {
   const [d, setD] = useState(todayWarsaw());
-  const { stan, dzien } = useDzien(d);
-  const kor = Object.entries(KOREKTY);
+  const y = Number(d.slice(0, 4));
+  const { rok } = useRok(y);
+  const { rok: rokNast } = useRok(d.slice(5) === "12-31" ? y + 1 : y);
+  const [kor, setKor] = useState(null);
+  const [f, setF] = useState({ n: "", r: "", k: [], ewangelia: "", notatka: "" });
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [stary, setStary] = useState(false);
+  useEffect(() => {
+    cisza("liturgia_korekty").then((r) => { if (!r || !r.korekty) throw new Error("stara"); setKor(r.korekty); }).catch(() => { setKor({}); setStary(true); });
+  }, []);
+  const wszystkie = { ...KOREKTY, ...(kor || {}) };
+  const dzien = rok ? rekord(d, rok, rokNast, wszystkie) : null;
+  const zPanelu = kor?.[d] || null;
+  useEffect(() => {
+    setMsg("");
+    setF({ n: zPanelu?.n || "", r: zPanelu?.r || "", k: zPanelu?.k || [], ewangelia: zPanelu?.ewangelia || "", notatka: zPanelu?.notatka || "" });
+  }, [d, kor]);
+  const zapisz = async (usun) => {
+    setBusy(true); setMsg("");
+    try {
+      const r = await cisza(usun ? "liturgia_korekta_usun" : "liturgia_korekta_save", { dane: { data: d, ...f } });
+      setKor(r.korekty || {}); setMsg(usun ? "Korekta usunięta." : "Zapisano. Na stronie widać ją po odświeżeniu.");
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
   const pola = dzien ? [
     ["Obchód", dzien.nazwa], ["Stopień", dzien.stopien || "—"], ["Okres i tydzień", dzien.tydzien || dzien.okres],
     ["Kolor", dzien.kolory.map((k) => k.nazwa).join(" / ") || "—"], ["Cykl niedzielny / powszedni", `${dzien.cyklNiedzielny || "—"} / ${dzien.cyklFerialny || "—"}`],
     ["Tydzień psałterza", dzien.psalterz || "—"], ["Wspomnienia dowolne", dzien.dowolne.map((o) => o.nazwa).join("; ") || "—"],
-    ["Ewangelia (sigla)", dzien.ewangelia || "nie przechowujemy — czytania na Opoka.org.pl"], ["Źródło", dzien.zrodlo],
+    ["Ewangelia (sigla)", dzien.ewangelia || "— (czytania na Opoka.org.pl)"], ["Źródło", dzien.zrodlo],
     ["Status", `${dzien.status}${dzien.zweryfikowano ? ` (${dzien.zweryfikowano})` : ""}`],
   ] : [];
+  const lista = [
+    ...Object.entries(KOREKTY).map(([k, v]) => [k, `${v.n || v.ewangelia || v.notatka || "zmiana"} (plik)`]),
+    ...Object.entries(kor || {}).map(([k, v]) => [k, `${v.n || v.ewangelia || v.notatka || "zmiana"}${v.kto ? ` (${v.kto}, ${v.kiedy})` : ""}`]),
+  ].sort(([a], [b]) => a.localeCompare(b));
   return (
     <section className="space-y-3 border hairline p-5">
       <h3 className="relic-heading text-xl">Kalendarz liturgiczny</h3>
@@ -31,16 +60,40 @@ function Liturgia() {
         Opis dnia (obchód, okres, kolor, cykle) jest wyliczany z kalendarza Kościoła w Polsce i zapisany w aplikacji dla lat {ROKI.join(", ")}.
         Strona nie pobiera nic z zewnętrznych serwisów przy wejściu; czytania otwierają się na Opoka.org.pl. Sprawdzone ręcznie: {SPRAWDZONE.dni.length} dni ({SPRAWDZONE.data}).
       </p>
-      <label className={`${lbl} max-w-xs`}><span>Sprawdź dzień</span>
+      <label className={`${lbl} max-w-xs`}><span>Dzień</span>
         <input type="date" className={inp} value={d} min={`${ROKI[0]}-01-01`} max={`${ROKI[ROKI.length - 1]}-12-31`} onChange={(e) => e.target.value && setD(e.target.value)} />
       </label>
-      {stan === "laduje" ? <SkeletonList rows={3} /> : !dzien ? <Notice>Brak danych dla tej daty.</Notice> : (
+      {!rok || kor === null ? <SkeletonList rows={3} /> : !dzien ? <Notice>Brak danych dla tej daty.</Notice> : (
         <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[14rem_1fr]">
           {pola.map(([k, v]) => <React.Fragment key={k}><dt className="text-foreground/55">{k}</dt><dd>{v}</dd></React.Fragment>)}
           <dt className="text-foreground/55">Czytania</dt><dd><a href={dzien.czytania} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">Opoka.org.pl <ExternalLink className="h-3.5 w-3.5" /></a></dd>
         </dl>
       )}
-      <Notice>Korekty redakcji ({kor.length}): {kor.length ? kor.map(([k, v]) => `${k} — ${v.n || v.ewangelia || v.notatka || "zmiana"}`).join("; ") : "brak"}. Błąd w opisie dnia zgłoś do zmiany w pliku korekt — korekta zawsze wygrywa z danymi wyliczonymi i nie znika przy aktualizacji kolejnych lat.</Notice>
+      {stary ? <Notice>Zapis korekt z panelu zadziała po wdrożeniu nowej wersji funkcji „cisza”.</Notice> : kor !== null && (
+        <div className="space-y-3 border-t hairline pt-4">
+          <p className="text-sm font-medium">Korekta dla {d}{zPanelu ? " (zapisana)" : ""}</p>
+          <p className="text-xs text-foreground/55">Wypełnij tylko to, co ma się różnić od danych wyliczonych. Puste pola zostają bez zmian.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={lbl}><span>Nazwa obchodu</span><input className={inp} maxLength={200} value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} /></label>
+            <label className={lbl}><span>Stopień</span>
+              <select className={inp} value={f.r} onChange={(e) => setF({ ...f, r: e.target.value })}>{RANGI.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+            </label>
+            <label className={lbl}><span>Ewangelia (sigla, np. Łk 1, 26-38)</span><input className={inp} maxLength={60} value={f.ewangelia} onChange={(e) => setF({ ...f, ewangelia: e.target.value })} /></label>
+            <fieldset className={lbl}><legend className="mb-1.5">Kolor (najwyżej 2; bez zaznaczenia — bez zmiany)</legend>
+              <span className="flex flex-wrap gap-3">{Object.entries(KOLOR).map(([k, v]) => (
+                <label key={k} className="inline-flex items-center gap-1.5 text-sm text-foreground/80"><input type="checkbox" className="h-4 w-4 accent-[#C9A24A]" checked={f.k.includes(k)}
+                  onChange={(e) => setF({ ...f, k: e.target.checked ? [...f.k, k].slice(-2) : f.k.filter((x) => x !== k) })} />{v.nazwa}</label>))}</span>
+            </fieldset>
+          </div>
+          <label className={lbl}><span>Notatka dla odwiedzających (opcjonalnie)</span><textarea className={inp} rows={2} maxLength={400} value={f.notatka} onChange={(e) => setF({ ...f, notatka: e.target.value })} /></label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-relic !px-4 !py-2 text-sm" disabled={busy} onClick={() => zapisz(false)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Zapisz korektę"}</button>
+            {zPanelu && <button type="button" className="border hairline px-4 py-2 text-sm text-foreground/70 hover:text-[#C9A24A]" disabled={busy} onClick={() => zapisz(true)}>Usuń korektę</button>}
+            {msg && <span className="text-xs text-foreground/60">{msg}</span>}
+          </div>
+        </div>
+      )}
+      <Notice>Korekty ({lista.length}): {lista.length ? lista.map(([k, t]) => `${k} — ${t}`).join("; ") : "brak"}.</Notice>
     </section>
   );
 }
