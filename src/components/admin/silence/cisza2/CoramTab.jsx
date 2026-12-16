@@ -5,23 +5,42 @@ import { Notice, SkeletonList } from "@/components/admin/ui/kit";
 import { loadGlos } from "@/components/exmortis/glos/center/glosData";
 import { hasAudio, songSlug } from "@/components/exmortis/glos/musicUtils";
 import { cisza, inp, lbl, btnIcon } from "./api";
+import { ROKI, useDzien } from "@/components/exmortis/cisza2/liturgia";
+import { todayWarsaw } from "@/components/exmortis/cisza2/ciszaData";
+import { KOREKTY, SPRAWDZONE } from "@/data/liturgia/korekty";
 
-// Panel → Cisza → Coram Deo (9.12.2026): liturgia dnia (widget Niedziela.pl), oprawy trybu skupienia, refleksje AETERNUM.
+// Panel → Cisza → Coram Deo (9.12.2026; 16.12.2026 kalendarz liturgiczny zamiast widgetu Niedziela.pl): oprawy trybu skupienia, refleksje AETERNUM.
 
-function Liturgia({ u, onSaved }) {
-  const [f, setF] = useState({ widget: !!u.widget, widget_domyslny: u.widget_domyslny || "skrot" });
-  const [msg, setMsg] = useState("");
-  const save = async (next) => { setF(next); setMsg(""); try { await cisza("ustawienia_save", { dane: next }); setMsg("Zapisano."); onSaved(); } catch (e) { setMsg(e.message); } };
+// Kalendarz liturgiczny (16.12.2026): podgląd danych dnia do sprawdzenia przez redakcję. Dane są w repozytorium
+// (src/data/liturgia/RRRR.json, generator scripts/liturgia/generuj.mjs), korekty w src/data/liturgia/korekty.js — nie są nadpisywane przy ponownym generowaniu.
+function Liturgia() {
+  const [d, setD] = useState(todayWarsaw());
+  const { stan, dzien } = useDzien(d);
+  const kor = Object.entries(KOREKTY);
+  const pola = dzien ? [
+    ["Obchód", dzien.nazwa], ["Stopień", dzien.stopien || "—"], ["Okres i tydzień", dzien.tydzien || dzien.okres],
+    ["Kolor", dzien.kolory.map((k) => k.nazwa).join(" / ") || "—"], ["Cykl niedzielny / powszedni", `${dzien.cyklNiedzielny || "—"} / ${dzien.cyklFerialny || "—"}`],
+    ["Tydzień psałterza", dzien.psalterz || "—"], ["Wspomnienia dowolne", dzien.dowolne.map((o) => o.nazwa).join("; ") || "—"],
+    ["Ewangelia (sigla)", dzien.ewangelia || "nie przechowujemy — czytania na Opoka.org.pl"], ["Źródło", dzien.zrodlo],
+    ["Status", `${dzien.status}${dzien.zweryfikowano ? ` (${dzien.zweryfikowano})` : ""}`],
+  ] : [];
   return (
     <section className="space-y-3 border hairline p-5">
-      <h3 className="relic-heading text-xl">Liturgia dnia</h3>
-      <p className="text-sm text-foreground/65 leading-relaxed">Bez widgetu strona pokazuje datę i odnośnik „Czytania i liturgia dnia — Niedziela.pl”. Widget pokazuje liturgię na stronie (po zgodzie osoby na treści zewnętrzne), w izolowanej ramce.</p>
-      <Notice>Włącz widget dopiero, gdy: (1) Redakcja Niedziela.pl potwierdzi na piśmie użycie w bezpłatnej części serwisu ze sklepem (ich regulamin §4 mówi „nie w celach komercyjnych”), (2) na serwerze jest wgrany nowy <code>server.js</code> (zezwolenie na skrypt widget.niedziela.pl i ramkę) — bez tego widget się nie wczyta i strona pokaże odnośnik.</Notice>
-      <label className="flex items-center gap-3 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#C9A24A]" checked={f.widget} onChange={(e) => save({ ...f, widget: e.target.checked })} /> Widget Niedziela.pl włączony</label>
-      <label className={`${lbl} max-w-xs`}><span>Domyślna wersja na stronie „Liturgia dnia” (osoba może przełączyć)</span>
-        <select className={inp} value={f.widget_domyslny} onChange={(e) => save({ ...f, widget_domyslny: e.target.value })}><option value="skrot">Skrót</option><option value="pelny">Pełne czytania</option></select>
+      <h3 className="relic-heading text-xl">Kalendarz liturgiczny</h3>
+      <p className="text-sm text-foreground/65 leading-relaxed">
+        Opis dnia (obchód, okres, kolor, cykle) jest wyliczany z kalendarza Kościoła w Polsce i zapisany w aplikacji dla lat {ROKI.join(", ")}.
+        Strona nie pobiera nic z zewnętrznych serwisów przy wejściu; czytania otwierają się na Opoka.org.pl. Sprawdzone ręcznie: {SPRAWDZONE.dni.length} dni ({SPRAWDZONE.data}).
+      </p>
+      <label className={`${lbl} max-w-xs`}><span>Sprawdź dzień</span>
+        <input type="date" className={inp} value={d} min={`${ROKI[0]}-01-01`} max={`${ROKI[ROKI.length - 1]}-12-31`} onChange={(e) => e.target.value && setD(e.target.value)} />
       </label>
-      {msg && <p className="text-xs text-foreground/60">{msg}</p>}
+      {stan === "laduje" ? <SkeletonList rows={3} /> : !dzien ? <Notice>Brak danych dla tej daty.</Notice> : (
+        <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[14rem_1fr]">
+          {pola.map(([k, v]) => <React.Fragment key={k}><dt className="text-foreground/55">{k}</dt><dd>{v}</dd></React.Fragment>)}
+          <dt className="text-foreground/55">Czytania</dt><dd><a href={dzien.czytania} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">Opoka.org.pl <ExternalLink className="h-3.5 w-3.5" /></a></dd>
+        </dl>
+      )}
+      <Notice>Korekty redakcji ({kor.length}): {kor.length ? kor.map(([k, v]) => `${k} — ${v.n || v.ewangelia || v.notatka || "zmiana"}`).join("; ") : "brak"}. Błąd w opisie dnia zgłoś do zmiany w pliku korekt — korekta zawsze wygrywa z danymi wyliczonymi i nie znika przy aktualizacji kolejnych lat.</Notice>
     </section>
   );
 }
@@ -151,7 +170,7 @@ export default function CoramTab() {
   const refl = new Map((d.refleksje || []).map((r) => [r.utwor_id, r]));
   return (
     <div className="space-y-8">
-      <Liturgia u={d.ustawienia || {}} onSaved={load} />
+      <Liturgia />
       <Oprawy list={d.oprawy || []} onChange={load} />
       <section className="space-y-3 border hairline p-5">
         <h3 className="relic-heading text-xl">AETERNUM — refleksje po pieśniach</h3>
