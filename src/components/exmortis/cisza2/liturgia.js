@@ -51,8 +51,8 @@ export const loadKorekty = () => loadCisza(todayWarsaw()).then((c) => ({ ...KORE
 export function rekord(d, rok, rokNast, korekty = KOREKTY) {
   const raw = rok?.dni?.[d];
   if (!raw) return null;
-  const KOREKTY = korekty || {};
-  const kor = KOREKTY[d] || null;
+  const K = korekty || {};
+  const kor = K[d] || null;
   const r = { ...raw, ...(kor || {}) };
   const nastD = addDays(d, 1);
   const nast = (nastD.slice(0, 4) === d.slice(0, 4) ? rok : rokNast)?.dni?.[nastD] || null;
@@ -76,7 +76,7 @@ export function rekord(d, rok, rokNast, korekty = KOREKTY) {
     ewangelia: kor?.ewangelia || "",
     notatka: kor?.notatka || "",
     // Wieczorem przed niedzielą lub uroczystością odprawia się już Msze z liturgii dnia następnego.
-    wieczorem: wigilia ? { data: nastD, nazwa: KOREKTY[nastD]?.n || nast.n } : null,
+    wieczorem: wigilia ? { data: nastD, nazwa: K[nastD]?.n || nast.n } : null,
     zrodlo: kor ? "korekta redakcji EXMORTIS" : rok.zrodlo,
     wygenerowano: rok.wygenerowano,
     status,
