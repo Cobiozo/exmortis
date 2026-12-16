@@ -20,7 +20,7 @@ export const PAGES = {
   "/cisza": { t: "Cisza — chwila ciszy i Coram Deo | exmortis", d: "Bezpłatna przestrzeń bez konta: minutnik chwili ciszy, a w Coram Deo liturgia dnia i pieśni AETERNUM w trybie skupienia." },
   "/cisza/chwila": { t: "Chwila ciszy — minutnik | exmortis", d: "Kilka minut ciszy w przeglądarce: wybierz czas, usiądź, oddychaj. Bez rozpraszaczy, we własnym tempie." },
   "/cisza/coram-deo": { t: "Coram Deo — w obecności Boga | Cisza exmortis", d: "Chrześcijańska część Ciszy: liturgia dnia, pieśni AETERNUM w trybie skupienia, modlitwy i rozważania." },
-  "/cisza/coram-deo/liturgia": { t: "Liturgia dnia — Coram Deo | exmortis", d: "Czytania, psalm i Ewangelia na dziś (źródło: Niedziela.pl)." },
+  "/cisza/coram-deo/liturgia": { t: "Kalendarz liturgiczny — Coram Deo | exmortis", d: "Dzień liturgiczny w Polsce: obchód, okres, kolor i odnośnik do czytań na każdy dzień." },
   "/cisza/coram-deo/rozaniec": { t: "Różaniec Święty — Coram Deo | exmortis", d: "Różaniec prowadzony paciorek po paciorku: część na dziś, rozważania tajemnic, instrukcja dla początkujących. Bezpłatnie, bez konta." },
   "/cisza/coram-deo/koronka": { t: "Koronka do Miłosierdzia Bożego — Coram Deo | exmortis", d: "Koronka prowadzona paciorek po paciorku z obrazem Jezusa Miłosiernego i instrukcją, jak ją odmawiać. Bezpłatnie, bez konta." },
   "/cisza/medytacje": { t: "Medytacje prowadzone — Cisza | exmortis", d: "Nagrania prowadzone głosem — chwila uważności, do której możesz wracać." },
