@@ -246,7 +246,10 @@ export function orderEmailHtml(buyerName, items, total, orderId = "", invoice = 
 // Treść kampanii newslettera. Oprawa (logo, stopka, wypis jednym kliknięciem) — w emailLayout;
 // adres wypisu przychodzi w nagłówku List-Unsubscribe (adminNewsletter).
 export function campaignEmailHtml(content, name, _unsubUrl = "", { cta_label = "", cta_url = "", buttons = null } = {}) {
-  const greeting = name ? `<p style="margin:0 0 18px;">${escHtml(name)},</p>` : "";
+  // 16.12.2026: bez doklejanego imienia, gdy list sam zaczyna się powitaniem („Dzień dobry,” …) — inaczej wychodziło „Anna, / Dzień dobry,”.
+  const start = String(content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  const ownGreeting = /^(dzień dobry|dobry wieczór|cześć|witaj|witam|hej|drog[ia]|szanown[aiy])\b/i.test(start);
+  const greeting = name && !ownGreeting ? `<p style="margin:0 0 18px;">${escHtml(name)},</p>` : "";
   // Kilka przycisków (do 3): pierwszy złoty, kolejne z obrysem. Bez listy — dawny pojedynczy przycisk.
   const list = Array.isArray(buttons) && buttons.length
     ? buttons
