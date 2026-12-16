@@ -5,7 +5,7 @@ import { useCisza, useWarsawDay, KATEGORIA, PORA, rozaniecDzis, treschPath, form
 import { Back, CiszaPage, Hero, PlayButton, Section, SectionHead, TrescRow, oprawa } from "@/components/exmortis/cisza2/ui";
 import { CZESCI } from "@/components/exmortis/cisza2/modlitwy";
 import { OBRAZ_JM, OBRAZ_ROZANIEC } from "@/components/exmortis/cisza2/obrazy";
-import Liturgia from "@/components/exmortis/cisza2/Liturgia";
+import DzienLiturgiczny from "@/components/exmortis/cisza2/DzienLiturgiczny";
 import { usePageMeta } from "@/lib/usePageMeta";
 
 // /cisza/coram-deo — chrześcijańska część CISZY (9.12.2026; wygląd jak w Głosie: baner, okładki w siatce). Sekcje pokazują się tylko, gdy mają opublikowaną treść.
@@ -59,9 +59,9 @@ export default function CoramDeo() {
       </Hero>
 
       <section id="dzisiaj" aria-labelledby="dzisiaj-h" className="scroll-mt-[calc(var(--exm-header-h)+16px)]">
-        <SectionHead id="dzisiaj-h" title="Ewangelia i liturgia dnia" lead="Czytania na dziś według kalendarza liturgicznego Kościoła w Polsce." />
+        <SectionHead id="dzisiaj-h" title="Ewangelia i liturgia dnia" lead="Dzień liturgiczny według kalendarza Kościoła w Polsce i odnośnik do czytań." />
         <div className="rounded-[var(--exm-r-card)] border border-exm-line bg-gradient-to-br from-exm-surface-2 to-exm-surface p-5 sm:p-7">
-          <Liturgia day={day} />
+          <DzienLiturgiczny day={day} today={day} songs={ae?.songs} />
         </div>
         {reflection && (
           <Link to={treschPath(reflection)} className="mt-4 block rounded-[var(--exm-r-card)] border border-exm-line bg-exm-surface p-4 hover:border-exm-gold-line">
