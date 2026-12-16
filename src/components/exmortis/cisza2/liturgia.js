@@ -48,7 +48,10 @@ export function rekord(d, rok, rokNast) {
   if (!raw) return null;
   const kor = KOREKTY[d] || null;
   const r = { ...raw, ...(kor || {}) };
-  const nast = (rokNast?.dni || rok?.dni || {})[addDays(d, 1)] || rok?.dni?.[addDays(d, 1)] || null;
+  const nastD = addDays(d, 1);
+  const nast = (nastD.slice(0, 4) === d.slice(0, 4) ? rok : rokNast)?.dni?.[nastD] || null;
+  // Dni oktawy Wielkanocy mają stopień uroczystości, ale nie mają Mszy wigilijnej.
+  const wigilia = nast && (nast.r === "N" || (nast.r === "U" && !/^easter_(monday|tuesday|wednesday|thursday|friday|saturday)$/.test(nast.id)));
   const status = kor ? "poprawione przez redakcję" : SPRAWDZONE.dni.includes(d) ? "sprawdzone ręcznie" : "wyliczone automatycznie";
   return {
     data: d,
@@ -67,7 +70,7 @@ export function rekord(d, rok, rokNast) {
     ewangelia: kor?.ewangelia || "",
     notatka: kor?.notatka || "",
     // Wieczorem przed niedzielą lub uroczystością odprawia się już Msze z liturgii dnia następnego.
-    wieczorem: nast && ["N", "U"].includes(nast.r) && !(r.r === "U" && r.id === nast.id) ? { data: addDays(d, 1), nazwa: (KOREKTY[addDays(d, 1)]?.n) || nast.n } : null,
+    wieczorem: wigilia ? { data: nastD, nazwa: KOREKTY[nastD]?.n || nast.n } : null,
     zrodlo: kor ? "korekta redakcji EXMORTIS" : rok.zrodlo,
     wygenerowano: rok.wygenerowano,
     status,
