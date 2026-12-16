@@ -47,7 +47,8 @@ export default function StickySignup({ targetId = "zapis", label = "Zapisz się"
       passed = !e.isIntersecting && e.boundingClientRect.bottom <= 0;
       sync();
     }, { rootMargin: "0px 0px 100000px 0px" });
-    const ioEnd = end ? new IntersectionObserver(([e]) => { endSeen = e.isIntersecting; sync(); }, { threshold: 0 }) : null;
+    // Koniec treści widoczny ALBO już nad ekranem (16.12.2026) — pasek nie wraca nad stopką.
+    const ioEnd = end ? new IntersectionObserver(([e]) => { endSeen = e.isIntersecting || e.boundingClientRect.bottom <= 0; sync(); }, { threshold: 0 }) : null;
     ioForm.observe(form);
     ioEnd?.observe(end);
     return () => { ioForm.disconnect(); ioEnd?.disconnect(); };
