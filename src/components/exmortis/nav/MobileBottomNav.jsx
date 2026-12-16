@@ -17,7 +17,8 @@ const sections = [
 const pathOf = (to) => to.split(/[?#]/)[0];
 const hidesNav = (path) => /^\/(konto|kasa)(\/|$)/.test(path) || /^\/powrot\/platnosc\/?$/.test(path) || /\/dolacz\/?$/.test(path);
 const buttonStyle = "relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[11px] leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-exm-gold";
-const activeStyle = "bg-exm-gold/10 font-semibold text-exm-gold after:absolute after:inset-x-5 after:top-0 after:h-0.5 after:rounded-full after:bg-exm-gold";
+// Aktywna sekcja: złoty pasek pod ikoną i podpisem, przy dolnej krawędzi przycisku (16.12.2026, wcześniej nad ikoną).
+const activeStyle = "bg-exm-gold/10 font-semibold text-exm-gold after:absolute after:inset-x-5 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-exm-gold";
 
 export default function MobileBottomNav() {
   const { pathname, key } = useLocation();
