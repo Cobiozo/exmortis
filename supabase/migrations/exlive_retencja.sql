@@ -24,7 +24,7 @@ begin
     where s.room_id = r.id and r.status = 'ended' and r.ended_at < now() - make_interval(days => p_days);
   get diagnostics n_sess = row_count;
   if to_regclass('public.studio_access_attempts') is not null then
-    execute 'delete from public.studio_access_attempts where created_at < now() - interval ''30 days''';
+    execute 'delete from public.studio_access_attempts where at < now() - interval ''30 days''';
     get diagnostics n_try = row_count;
   end if;
   delete from studio_share_links where kind = 'invite'
