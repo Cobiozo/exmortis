@@ -56,6 +56,61 @@ function ShareLink({ slug }) {
   );
 }
 
+// Jednorazowe zaproszenia: link /pokoj/<adres>?z=… wpuszcza do poczekalni jednej rozmowy; po użyciu działa tylko
+// do ponownego wejścia w tej samej rozmowie. Ważność liczona do pierwszego użycia.
+const INV_HOURS = [[24, "24 godziny"], [72, "3 dni"], [168, "7 dni"], [336, "14 dni"]];
+const invState = (i) => (!i.active ? ["Odwołane", "border-white/20 text-white/50"] : i.used_at ? ["Użyte", "border-white/20 text-white/60"]
+  : Date.parse(i.expires_at) < Date.now() ? ["Wygasło", "border-white/20 text-white/50"] : ["Aktywne", "border-[#C9A24A] text-[#E6C57C]"]);
+function Invites() {
+  const [d, setD] = useState(null);
+  const [label, setLabel] = useState("");
+  const [hours, setHours] = useState(72);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const call = (action, extra = {}) => { setBusy(true); return studioCall(action, extra).then((r) => { setD(r); setErr(""); return r; }).catch((e) => setErr(e.response?.data?.error || e.message)).finally(() => setBusy(false)); };
+  useEffect(() => { call("invite_list"); }, []);
+  const create = async (e) => { e.preventDefault(); const r = await call("invite_create", { label, hours: Number(hours) }); if (r) setLabel(""); };
+  const url = (t) => `${window.location.origin}/pokoj/${d?.slug}?z=${t}`;
+  const when2 = (s) => new Date(s).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (
+    <section className="border hairline p-5 space-y-4">
+      <h3 className="shop-heading text-lg text-[#F5EFE1]">Jednorazowe zaproszenia</h3>
+      <p className="text-sm text-foreground/70">Link dla jednej osoby i jednej rozmowy. Osoba i tak czeka w poczekalni, a w poczekalni widzisz, z którego zaproszenia przyszła. Po zerwaniu połączenia wejdzie ponownie tylko do tej samej rozmowy.</p>
+      <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+        <label className="text-sm flex flex-col gap-1">Dla kogo (widzisz tylko Ty)
+          <input className="bg-transparent border hairline p-2 w-56" maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="np. Anna, konsultacja" />
+        </label>
+        <label className="text-sm flex flex-col gap-1">Ważne
+          <select className="bg-black border hairline p-2" value={hours} onChange={(e) => setHours(e.target.value)}>
+            {INV_HOURS.map(([h, l]) => <option key={h} value={h}>{l}</option>)}
+          </select>
+        </label>
+        <button className="btn-relic" disabled={busy || !label.trim()}>Utwórz zaproszenie</button>
+      </form>
+      {err && <p role="alert" className="text-red-400 text-sm">{err}</p>}
+      {d?.items?.length > 0 && (
+        <ul className="space-y-2">
+          {d.items.map((i) => {
+            const [l, cls] = invState(i);
+            const live = l === "Aktywne";
+            return (
+              <li key={i.id} className="border hairline p-3 space-y-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                  <span className="text-[#F5EFE1]">{i.label}</span>
+                  <span className={`technical text-[10px] border rounded-full px-2 py-0.5 ${cls}`}>{l}</span>
+                  <span className="text-foreground/55">{i.used_at ? `użyte ${when2(i.used_at)}` : `ważne do ${when2(i.expires_at)}`}</span>
+                  {i.active && !i.used_at && <button type="button" className="btn-ghost text-[11px] ml-auto" disabled={busy} onClick={() => call("invite_revoke", { id: i.id })}>Odwołaj</button>}
+                </div>
+                {live && <CopyLink url={url(i.token)} label="Link jednorazowy — wyślij tylko tej osobie" />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 // Mój pokój: stały adres /pokoj/…, każda rozmowa to nowa sesja; goście czekają w poczekalni.
 function PersonalRoom({ onEnter, busy }) {
   const [p, setP] = useState(null);
@@ -91,6 +146,7 @@ function PersonalRoom({ onEnter, busy }) {
       </div>
       <p className="text-xs text-foreground/55">Zmiana adresu unieważnia poprzedni link. Gdy pokój jest zamknięty, nikt nie wejdzie — nawet z linkiem.</p>
       {err && <p role="alert" className="text-red-400 text-sm">{err}</p>}
+      {p.slug && <Invites />}
     </section>
   );
 }
