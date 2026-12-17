@@ -1,5 +1,5 @@
 import React,{useState,useRef,useEffect,useCallback,useMemo} from "react";
-import { Mic,MicOff,Video,VideoOff,MonitorUp,MonitorOff,PhoneOff,Hand,Users,MessageCircle,Radio,Crown,RefreshCw,Maximize2,ShieldCheck } from "lucide-react";
+import { Mic,MicOff,Video,VideoOff,MonitorUp,MonitorOff,PhoneOff,Hand,Users,MessageCircle,Radio,Crown,RefreshCw,Maximize2 } from "lucide-react";
 import { useWebRTCPeer, DEFAULT_VIDEO_RESOLUTION, HD_VIDEO_RESOLUTION } from "@/hooks/useWebRTCPeer";
 import { useRoomSignaling } from "@/hooks/useRoomSignaling";
 import { useDeviceInfo } from "@/hooks/useDeviceInfo";
