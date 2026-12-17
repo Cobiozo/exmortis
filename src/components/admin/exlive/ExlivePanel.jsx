@@ -99,7 +99,7 @@ function Invites() {
                   <span className="text-[#F5EFE1]">{i.label}</span>
                   <span className={`technical text-[10px] border rounded-full px-2 py-0.5 ${cls}`}>{l}</span>
                   <span className="text-foreground/55">{i.used_at ? `użyte ${when2(i.used_at)}` : `ważne do ${when2(i.expires_at)}`}</span>
-                  {i.active && !i.used_at && <button type="button" className="btn-ghost text-[11px] ml-auto" disabled={busy} onClick={() => call("invite_revoke", { id: i.id })}>Odwołaj</button>}
+                  {i.active && <button type="button" className="btn-ghost text-[11px] ml-auto" disabled={busy} onClick={() => call("invite_revoke", { id: i.id })}>Odwołaj</button>}
                 </div>
                 {live && <CopyLink url={url(i.token)} label="Link jednorazowy — wyślij tylko tej osobie" />}
               </li>
