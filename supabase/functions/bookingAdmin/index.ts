@@ -260,6 +260,37 @@ const handler = async function (req) {
       return Response.json(r, { status: r?.error ? 404 : 200 });
     }
 
+    // Sesja z pakietu umawiana przez admina (17.12.2026). Odstęp między sesjami obowiązuje; wyjątek tylko z powodem,
+    // który trafia do historii (bk_log, akcja „wyjatek_odstep”). Zajętego terminu nadal nie da się wybrać.
+    if (a === "book_package") {
+      const packageId = uuidOrNull(body.package_id);
+      if (!packageId) return Response.json({ error: "Brak pakietu" }, { status: 400 });
+      const st = iso(body.starts_at);
+      const override = body.override_gap === true;
+      const reason = String(body.reason || "").trim().slice(0, 300);
+      if (override && reason.length < 5) return Response.json({ error: "Wpisz powód wyjątku (co najmniej kilka słów)." }, { status: 400 });
+      const [pk] = await runSql(base44, `SELECT type_id, email_display FROM public.bk_packages WHERE id = ${escStr(packageId)}::uuid`, true);
+      if (!pk) return Response.json({ error: "Nie znaleziono pakietu" }, { status: 404 });
+      const dur = await typeDuration(base44, pk.type_id);
+      if (dur && await takenByGoogle(base44, st, new Date(new Date(st).getTime() + dur * 60000).toISOString())) {
+        return Response.json({ error: "Ten termin jest zajęty w Twoim kalendarzu Google." }, { status: 409 });
+      }
+      const r = await rpc(base44, "bk_book_package", { p: {
+        package_id: packageId, starts_at: st, user_id: null, email: null,
+        first_name: textField(body, "first_name", { required: false, max: 120 }) || null,
+        viewer_admin: true, source: "admin", actor: me.email, gap_override: override, consents: [],
+      } });
+      if (r?.error) {
+        const map = { gap: `Odstęp w tym pakiecie to co najmniej ${r.min_days} dni.`, taken: "Ten termin jest zajęty.", used_up: "Wszystkie sesje z pakietu są już wykorzystane.",
+          expired: "Ważność pakietu się skończyła.", unpaid: "Pakiet nie jest opłacony.", consent: "To pierwsze 14 dni od zakupu — klient musi sam umówić sesję i zaakceptować zgodę na rozpoczęcie usługi.", not_found: "Nie znaleziono pakietu." };
+        return Response.json({ error: map[r.error] || "Nie udało się zarezerwować.", code: r.error, min_days: r.min_days || null }, { status: 409 });
+      }
+      if (override) await log(base44, me.email, "wyjatek_odstep", "package", packageId, `${pk.email_display}: ${st.slice(0, 16).replace("T", " ")} UTC — ${reason}`);
+      if (r?.id) await onBookingCreated(base44, r.id, null, "admin").catch(() => {});
+      if (r?.id) await syncBooking(base44, r.id, "upsert").catch(() => {});
+      return Response.json({ ok: true, id: r.id, override });
+    }
+
     // Rezerwacja przez admina: może pominąć 24 h, ale nie zająć zajętego terminu (te same reguły w bk_book).
     if (a === "book") {
       const typeId = textField(body, "type_id", { max: 40 });

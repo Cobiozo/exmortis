@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { bk, inputCls } from "./api";
+import BookFromPackage from "./BookFromPackage";
 
 // Dostęp do spotkań indywidualnych (POWRÓT) i pakiety klientów.
 // Nadanie dostępu = potwierdzenie, że osoba jest w programie. Parametry domyślne i każdej osoby osobno można zmieniać.
@@ -142,6 +143,7 @@ function Row({ p, onChanged }) {
           {active && next && next.getTime() > Date.now() && <p className="text-xs text-foreground/40">Kolejne spotkanie najwcześniej {plDate(next)}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
+          {active && p.sessions_used < p.sessions_total && <BookFromPackage p={p} onDone={onChanged} />}
           <button onClick={() => setEdit(!edit)} className="btn-ghost text-[10px]">{edit ? "Anuluj" : "Zmień"}</button>
           <button onClick={() => run("give", () => bk("return_session", { package_id: p.id, note: "oddanie sesji w panelu" }))}
             disabled={!!busy || p.sessions_used === 0} className="btn-ghost text-[10px] disabled:opacity-40">
