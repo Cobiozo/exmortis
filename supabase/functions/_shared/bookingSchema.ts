@@ -30,7 +30,8 @@ BEGIN
   IF NOT FOUND OR (NOT v_t.active AND NOT v_admin) THEN RETURN jsonb_build_object('error','not_found'); END IF;
   -- Odstęp liczony w obie strony: żadna inna sesja z pakietu nie może być bliżej niż min_gap_days
   -- (wcześniej tylko „po ostatniej”, co przy przenoszeniu dawało się obejść).
-  IF v_pk.min_gap_days > 0 AND EXISTS (SELECT 1 FROM public.bk_bookings k
+  -- Wyjątek od odstępu (17.12.2026): tylko administrator, z powodem zapisanym w historii (bk_log) przez bookingAdmin.
+  IF v_pk.min_gap_days > 0 AND NOT (v_admin AND COALESCE((p->>'gap_override')::boolean, false)) AND EXISTS (SELECT 1 FROM public.bk_bookings k
       WHERE k.package_id = v_pk.id AND k.status IN ('POTWIERDZONA','ODBYLA_SIE')
         AND abs(extract(epoch FROM (k.starts_at - v_st))) < v_pk.min_gap_days * 86400) THEN
     RETURN jsonb_build_object('error','gap', 'min_days', v_pk.min_gap_days);
