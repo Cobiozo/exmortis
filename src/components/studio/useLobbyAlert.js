@@ -40,6 +40,6 @@ export default function useLobbyAlert(lobby, isHost) {
         new Notification("EXLIVE — poczekalnia", { body: fresh.length === 1 ? "Ktoś czeka na wpuszczenie." : `${fresh.length} osoby czekają na wpuszczenie.`, tag: "exlive-lobby" });
       }
     } catch { /* bez powiadomienia */ }
-  }, [key, isHost]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, isHost]);
   useEffect(() => () => { document.title = baseTitle.current; }, []);
 }
