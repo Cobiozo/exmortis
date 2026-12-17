@@ -1,5 +1,5 @@
 import React from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useNoIndex } from "@/lib/useNoIndex";
 import GuestJoin from "@/components/studio/GuestJoin";
 
@@ -7,5 +7,8 @@ import GuestJoin from "@/components/studio/GuestJoin";
 export default function PokojOsobisty() {
   useNoIndex();
   const { slug } = useParams();
-  return <GuestJoin mode="personal" slug={slug} />;
+  const [params] = useSearchParams();
+  const z = params.get("z") || "";
+  // ?z=… — jednorazowe zaproszenie (wejście tylko do jednej rozmowy).
+  return z ? <GuestJoin mode="invite" slug={slug} z={z} /> : <GuestJoin mode="personal" slug={slug} />;
 }
