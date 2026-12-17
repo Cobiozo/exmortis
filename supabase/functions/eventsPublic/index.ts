@@ -15,7 +15,8 @@ import { issueMeetingCode } from "../_shared/meetingCode.ts";
 
 const ensureJoinColumns = (base44) => runSql(base44,
   `ALTER TABLE public.events ADD COLUMN IF NOT EXISTS open_minutes int DEFAULT 15,
-     ADD COLUMN IF NOT EXISTS zoom_faq boolean DEFAULT true, ADD COLUMN IF NOT EXISTS short_path text`);
+     ADD COLUMN IF NOT EXISTS zoom_faq boolean DEFAULT true, ADD COLUMN IF NOT EXISTS short_path text,
+     ADD COLUMN IF NOT EXISTS platform text NOT NULL DEFAULT 'exlive'`);
 
 const JOIN_CACHE = new Map();
 
@@ -241,7 +242,7 @@ const handler = async function (req) {
         if (!joinColsReady) { await ensureJoinColumns(base44); joinColsReady = true; }
         const rows = await runSql(base44,
           `SELECT id, title, slug, subtitle, format, status, start_datetime, duration_minutes, location, join_link, join_password, price,
-             recording_url, recording_until, open_minutes, short_path FROM public.events
+             recording_url, recording_until, open_minutes, short_path, platform FROM public.events
            WHERE (slug = ${escStr(key)} OR short_path = ${escStr(key)}) ORDER BY slug = ${escStr(key)} DESC LIMIT 1`, true);
         hit = { at: Date.now(), ev: rows[0] || null };
         if (!(body.preview && admin)) JOIN_CACHE.set(key, hit); // gość z ?preview= też korzysta z kopii
@@ -257,8 +258,10 @@ const handler = async function (req) {
         if (isGet) return new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="exmortis-spotkanie.ics"', "Cache-Control": "no-store" } });
         return Response.json({ ics });
       }
-      const base = { title: ev.title, slug: ev.slug, start_datetime: ev.start_datetime, duration_minutes: ev.duration_minutes, open_minutes: Number(ev.open_minutes) || 15 };
+      const base = { title: ev.title, slug: ev.slug, start_datetime: ev.start_datetime, duration_minutes: ev.duration_minutes, open_minutes: Number(ev.open_minutes) || 15, platform: ev.platform === "zoom" ? "zoom" : "exlive" };
       if (ev.format !== "Online") return Response.json({ ...base, state: "stacjonarne" });
+      // EXLIVE: wejście obsługuje funkcja studioRoom — tu tylko informacja o platformie (bez logiki i alarmów Zooma).
+      if (ev.platform !== "zoom") return Response.json({ ...base, platform: "exlive" });
       const state = admin && ["przed", "otwarte", "po"].includes(body.preview) ? body.preview : joinState(ev);
       // Link do pokoju tylko dla zapisanych: osobisty klucz z maila albo e-mail podany przy zapisie.
       // Nagranie nie wychodzi stąd nigdy — jest w koncie zapisanych (Moje konto → Spotkania), w oknie udostępnienia.
