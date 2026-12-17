@@ -1,0 +1,1 @@
+var e=`[Prośba o rozmowę]`,t=e=>`/porozmawiajmy${e?`?z=${encodeURIComponent(String(e).slice(0,120))}`:``}`;export{t as n,e as t};
