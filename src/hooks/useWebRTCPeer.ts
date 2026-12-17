@@ -93,10 +93,27 @@ export const useWebRTCPeer = ({
   const outgoing = (track: MediaStreamTrack) => {
     if (track.kind !== "video") return track;
     if (videoOverrideRef.current?.readyState === "live") return videoOverrideRef.current;
-    return (videoHoldRef.current && blackTrack()) || track;
+    if (videoHoldRef.current) { const black = blackTrack(); if (black) return black; track.enabled = false; }
+    return track;
   };
   const screenStreamRef = useRef<MediaStream | null>(null);
   const isScreenSharingRef = useRef(false);
+  const remoteScreenIds = useRef(new Map<string, string>());
+  const descriptionData = (desc: RTCSessionDescriptionInit) => ({
+    type: desc.type, sdp: desc.sdp,
+    camera_stream_id: localStreamRef.current?.id ?? null,
+    screen_stream_id: screenStreamRef.current?.id ?? null,
+  });
+  const registerRemoteStreams = (id: string, data: Record<string, any>) => {
+    if (typeof data.camera_stream_id === "string") primaryStreamIdsRef.current.set(id, data.camera_stream_id);
+    if ("screen_stream_id" in data) {
+      if (typeof data.screen_stream_id === "string") remoteScreenIds.current.set(id, data.screen_stream_id);
+      else {
+        remoteScreenIds.current.delete(id);
+        onRemoteScreenStreamRemoved?.(id);
+      }
+    }
+  };
   // Track when we're making an offer - for polite peer pattern
   const makingOfferRef = useRef<Map<string, boolean>>(new Map());
   // Queue for join signals that arrive before initialization
@@ -395,7 +412,10 @@ export const useWebRTCPeer = ({
         const streamId = event.streams[0].id;
         const existingPrimaryId = primaryStreamIdsRef.current.get(targetUserId);
 
-        if (!existingPrimaryId) {
+        if (remoteScreenIds.current.get(targetUserId) === streamId) {
+          onRemoteScreenStream?.(targetUserId, event.streams[0]);
+          event.track.addEventListener("ended", () => { if (remoteScreenIds.current.get(targetUserId) === streamId) onRemoteScreenStreamRemoved?.(targetUserId); });
+        } else if (!existingPrimaryId) {
           // First stream from this peer = camera
           primaryStreamIdsRef.current.set(targetUserId, streamId);
           onRemoteStream(targetUserId, event.streams[0]);
@@ -478,10 +498,7 @@ export const useWebRTCPeer = ({
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
-      await sendSignal("offer", {
-        sdp: offer.sdp,
-        type: offer.type,
-      }, targetUserId);
+      await sendSignal("offer", descriptionData(offer), targetUserId);
 
       console.log(`Sent offer to ${targetUserId}`);
     } catch (err) {
@@ -533,6 +550,7 @@ export const useWebRTCPeer = ({
         pc = createPeerConnection(fromUserId, streamToUse);
       }
 
+      registerRemoteStreams(fromUserId, offer as any);
       await pc.setRemoteDescription(new RTCSessionDescription(offer));
 
       // Process any pending ICE candidates
@@ -545,10 +563,7 @@ export const useWebRTCPeer = ({
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
 
-      await sendSignal("answer", {
-        sdp: answer.sdp,
-        type: answer.type,
-      }, fromUserId);
+      await sendSignal("answer", descriptionData(answer), fromUserId);
 
       console.log(`Sent answer to ${fromUserId}`);
     } catch (err) {
@@ -594,6 +609,7 @@ export const useWebRTCPeer = ({
     }
 
     try {
+      registerRemoteStreams(fromUserId, answer as any);
       await pc.setRemoteDescription(new RTCSessionDescription(answer));
       answerRetryRef.current.delete(fromUserId);
 
@@ -670,7 +686,7 @@ export const useWebRTCPeer = ({
       );
       // Keep healthy connection with active tracks (unless it's a retry/recovery)
       if (state === "connected" && hasLiveTracks
-          && !signal.signal_data?.retry && !signal.signal_data?.recovery && !signal.signal_data?.rejoin) {
+          && !signal.signal_data?.retry && !signal.signal_data?.recovery && !signal.signal_data?.rejoin && !signal.signal_data?.reconnect) {
         console.log(`[processJoinSignal] Keeping healthy connection to ${signal.from_user_id} (connected, has live tracks) — late join signal ignored`);
         return;
       }
@@ -733,6 +749,7 @@ export const useWebRTCPeer = ({
           peerConnectionsRef.current.delete(signal.from_user_id);
         }
         primaryStreamIdsRef.current.delete(signal.from_user_id);
+        remoteScreenIds.current.delete(signal.from_user_id);
         onRemoteStreamRemoved(signal.from_user_id);
         onRemoteScreenStreamRemoved?.(signal.from_user_id);
         break;
@@ -792,7 +809,7 @@ export const useWebRTCPeer = ({
               if (pc.signalingState === "stable") {
                 pc.createOffer().then(async offer => {
                   await pc.setLocalDescription(offer);
-                  await sendSignal("offer", { sdp: offer.sdp, type: offer.type }, peerId);
+                  await sendSignal("offer", descriptionData(offer), peerId);
                 }).catch(console.warn);
               }
               console.log(`[toggleMute] Added audio track to peer ${peerId}`);
@@ -848,7 +865,7 @@ export const useWebRTCPeer = ({
               if (pc.signalingState === "stable") {
                 pc.createOffer().then(async offer => {
                   await pc.setLocalDescription(offer);
-                  await sendSignal("offer", { sdp: offer.sdp, type: offer.type }, peerId);
+                  await sendSignal("offer", descriptionData(offer), peerId);
                 }).catch(console.warn);
               }
               console.log(`[toggleVideo] Added video track to peer ${peerId}`);
@@ -872,6 +889,8 @@ export const useWebRTCPeer = ({
     if (isScreenSharing) {
       // === STOP SCREEN SHARING ===
       const oldScreenStream = screenStreamRef.current;
+      screenStreamRef.current = null;
+      isScreenSharingRef.current = false;
 
       if (oldScreenStream) {
         const screenTrack = oldScreenStream.getVideoTracks()[0];
@@ -889,7 +908,7 @@ export const useWebRTCPeer = ({
             try {
               const offer = await pc.createOffer();
               await pc.setLocalDescription(offer);
-              await sendSignal('offer', { sdp: offer.sdp, type: offer.type }, peerId);
+              await sendSignal('offer', descriptionData(offer), peerId);
             } catch (err) {
               console.warn(`[toggleScreenShare:stop] Renegotiation failed for ${peerId}:`, err);
             }
@@ -915,6 +934,7 @@ export const useWebRTCPeer = ({
 
         setScreenStream(screenMediaStream);
         screenStreamRef.current = screenMediaStream;
+        isScreenSharingRef.current = true;
 
         const screenTrack = screenMediaStream.getVideoTracks()[0];
 
@@ -928,7 +948,7 @@ export const useWebRTCPeer = ({
             try {
               const offer = await pc.createOffer();
               await pc.setLocalDescription(offer);
-              await sendSignal('offer', { sdp: offer.sdp, type: offer.type }, peerId);
+              await sendSignal('offer', descriptionData(offer), peerId);
             } catch (err) {
               console.warn(`[toggleScreenShare:start] Renegotiation failed for ${peerId}:`, err);
             }
@@ -941,6 +961,8 @@ export const useWebRTCPeer = ({
           if (!isScreenSharingRef.current) return;
 
           const oldScreen = screenStreamRef.current;
+          screenStreamRef.current = null;
+          isScreenSharingRef.current = false;
 
           // Remove screen senders from all peers + renegotiate
           const promises: Promise<void>[] = [];
@@ -954,7 +976,7 @@ export const useWebRTCPeer = ({
               try {
                 const offer = await pc.createOffer();
                 await pc.setLocalDescription(offer);
-                await sendSignal('offer', { sdp: offer.sdp, type: offer.type }, peerId);
+                await sendSignal('offer', descriptionData(offer), peerId);
               } catch (err) {
                 console.warn('[screenTrack.onended] Renegotiation failed:', err);
               }
@@ -1022,6 +1044,7 @@ export const useWebRTCPeer = ({
       peerConnectionsRef.current.clear();
       pendingCandidatesRef.current.clear();
       primaryStreamIdsRef.current.clear();
+    remoteScreenIds.current.clear();
 
       setLocalStream(null);
       localStreamRef.current = null;
@@ -1312,7 +1335,7 @@ export const useWebRTCPeer = ({
       await createOffer(targetUserId, stream);
     } else {
       // Send join signal to trigger the other side to create an offer
-      await sendSignal("join", { joined: true, reconnect: true });
+      await sendSignal("join", { joined: true, reconnect: true }, targetUserId);
     }
   }, [userId, createOffer, sendSignal]);
 
@@ -1378,6 +1401,7 @@ export const useWebRTCPeer = ({
     }
     pendingCandidatesRef.current.delete(peerId);
     primaryStreamIdsRef.current.delete(peerId);
+    remoteScreenIds.current.delete(peerId);
   }, []);
 
   /** Sends a processed picture instead of the camera (or the camera again with null), without renegotiating. */

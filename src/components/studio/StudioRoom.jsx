@@ -4,6 +4,7 @@ import { useWebRTCPeer, DEFAULT_VIDEO_RESOLUTION, HD_VIDEO_RESOLUTION } from "@/
 import { useRoomSignaling } from "@/hooks/useRoomSignaling";
 import { useDeviceInfo } from "@/hooks/useDeviceInfo";
 import { useMultiVoiceActivity } from "@/hooks/useVoiceActivity";
+import { useCameraBackground } from "@/hooks/useCameraBackground";
 import { studioCall } from "@/api/studioRoom";
 
 const control="inline-flex items-center gap-2 justify-center min-h-11 rounded-md border border-white/15 bg-[#1a1a1b] px-3 py-2 text-sm text-[#F5EFE1] hover:border-[#C9A24A] disabled:opacity-40";
@@ -46,6 +47,9 @@ export default function StudioRoom({initial,onExit}){
  const deviceInfo=useDeviceInfo();
  const peer=useWebRTCPeer({roomId,userId,displayName:self?.display_name||"Ja",isHost,onRemoteStream:onStream,onRemoteStreamRemoved:onRemoved,onRemoteScreenStream:onScreen,onRemoteScreenStreamRemoved:removeScreen,sendSignal:signaling.sendSignal,deviceInfo,videoResolution:quality,iceServers:ice.iceServers});
  const peerRef=useRef(peer);peerRef.current=peer;
+ const background=useCameraBackground({stream:peer.localStream,userKey:userId,onTrack:peer.setVideoOverride});
+ const [showBackground,setShowBackground]=useState(false);
+ const ownInput=useRef(null);
  signalRef.current=async signal=>{
    if(!iceReady||!peerRef.current.isInitialized)throw new Error("Media pending");
    await peerRef.current.handleSignal(signal);
@@ -129,17 +133,30 @@ export default function StudioRoom({initial,onExit}){
    <div className="space-y-3">
     {showShare&&layout==="stage"&&<div className="grid gap-2">{peer.isScreenSharing&&<VideoTile stream={peer.screenStream} name="Mój ekran" local share/>}{stage.map(([id,s])=><VideoTile key={id} stream={s} name={members.find(p=>p.user_id===id)?.display_name} share/>)}</div>}
     <div className={`grid gap-2 ${layout==="stage"&&showShare?"grid-cols-2 md:grid-cols-3":"grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"}`}>
-      {canSpeak&&<VideoTile stream={peer.localStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted}/>}
+      {layout==="grid"&&showShare&&<>{peer.isScreenSharing&&<VideoTile stream={peer.screenStream} name="Mój ekran" local share/>}{stage.map(([id,s])=><VideoTile key={"screen"+id} stream={s} name={members.find(p=>p.user_id===id)?.display_name} share/>)}</>}
+      {canSpeak&&<VideoTile stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted}/>}
       {members.filter(p=>snap.mode!=="broadcast"||p.is_host||p.is_speaker).map(p=><VideoTile key={p.user_id} stream={streams[p.user_id]} name={p.display_name} off={p.is_video_off} muted={p.is_muted} speaking={speaking?.get?.(p.user_id)}/>)}
       {!canSpeak&&!members.some(p=>p.is_host||p.is_speaker)&&<div className="p-8 text-center">Oczekiwanie na prowadzącego.</div>}
     </div>
     <div className="flex flex-wrap gap-2 justify-center">
      {canSpeak&&<><button className={control} onClick={()=>media("mic")} disabled={busy||!!self?.force_muted}>{peer.isMuted?<MicOff size={18}/>:<Mic size={18}/>} Mikrofon</button><button className={control} onClick={()=>media("cam")} disabled={busy}>{peer.isVideoOff?<VideoOff size={18}/>:<Video size={18}/>} Kamera</button><button className={control} onClick={()=>media("screen")} disabled={busy||!navigator.mediaDevices?.getDisplayMedia}>{peer.isScreenSharing?<MonitorOff size={18}/>:<MonitorUp size={18}/>} Ekran</button></>}
+     {canSpeak&&background.supported&&<button className={control} onClick={()=>setShowBackground(v=>!v)}>Tło kamery</button>}
      {!isHost&&<button className={raised?primary:control} onClick={()=>setRaised(v=>!v)}><Hand size={18}/> {raised?"Opuść rękę":"Podnieś rękę"}</button>}
      <button className={control} onClick={()=>setLayout(v=>v==="stage"?"grid":"stage")}><Maximize2 size={18}/> Widok</button>
-     <button className={control} onClick={()=>members.forEach(p=>peerRef.current.reconnectToPeer(p.user_id))}><RefreshCw size={17}/> Ponów</button>
+     <button className={control} onClick={()=>members.filter(p=>snap.mode!=="broadcast"||canSpeak||p.is_host||p.is_speaker).forEach(p=>peerRef.current.reconnectToPeer(p.user_id))}><RefreshCw size={17}/> Ponów</button>
      <button className={danger} onClick={leave}><PhoneOff size={17}/> Wyjdź</button>
     </div>
+    {showBackground&&canSpeak&&<section className="rounded border border-white/10 p-3 space-y-3">
+      <h3 className="text-sm font-semibold">Tło kamery {background.busy?"· przygotowanie…":""}</h3>
+      <div className="flex flex-wrap gap-2">
+        {[["none","Bez tła"],["blur-light","Lekkie rozmycie"],["blur-strong","Silne rozmycie"]].map(([kind,label])=><button key={kind} className={background.choice.kind===kind?primary:control} onClick={()=>background.choose({kind})}>{label}</button>)}
+        {background.presets.map(p=><button key={p.id} className={background.choice.imageId===p.id?primary:control} onClick={()=>background.choose({kind:"image",imageId:p.id})}><img src={p.url} alt="" className="w-10 h-7 rounded object-cover"/>{p.name}</button>)}
+        <input hidden ref={ownInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)background.setOwnImage(file);e.target.value="";}}/>
+        <button className={control} onClick={()=>ownInput.current?.click()}>Własny obraz</button>
+        {background.ownUrl&&<button className={control} onClick={()=>background.choose({kind:"image",imageId:"own"})}>Użyj własnego obrazu</button>}
+        {background.ownUrl&&<button className={control} onClick={background.clearOwnImage}>Usuń obraz</button>}
+      </div>
+    </section>}
     {isHost&&<div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
      {snap.status==="waiting"&&<button className={primary} onClick={()=>run("start")}><Radio size={17}/> Rozpocznij spotkanie</button>}
      <button className={control} onClick={()=>{const q=quality.width===1280?HD_VIDEO_RESOLUTION:DEFAULT_VIDEO_RESOLUTION;setQuality(q);peerRef.current.changeVideoQuality(q);}}>Jakość: {quality.width===1280?"720p":"1080p"}</button>

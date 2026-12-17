@@ -8,9 +8,10 @@ on:
   # Pilna publikacja: Actions → Exmortis — buduj i publikuj dist → Run workflow (branch: main).
   workflow_dispatch:
   push:
-    branches: [main, webrtc-runtime]
+    branches: [main, webrtc-runtime, webrtc-runtime-v2]
     paths:
       - 'supabase/migrations/studio_webrtc_runtime.sql'
+      - 'src/hooks/useCameraBackground.ts'
 
 concurrency:
   group: exmortis-build-and-dist-main

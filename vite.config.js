@@ -10,6 +10,32 @@ import { criticalCss } from './src/config/criticalCss.js'
 import portableBuild from './src/config/portableBuild.js'
 import { PAGES as SEO_PAGES } from './src/components/seo/seoPages.js'
 
+// Original EQApp silhouette model and WASM, served locally.
+const WASM_URL = "/v2/tlo/wasm/";
+const wasmDir = path.resolve(__dirname, "node_modules/@mediapipe/tasks-vision/wasm");
+function cameraBackgroundFiles() {
+  let outDir = path.resolve(__dirname, "dist");
+  return {
+    name: "camera-background-files",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = (req.url || "").split("?")[0];
+        if (!url.startsWith(WASM_URL)) return next();
+        const file = path.join(wasmDir, path.basename(url));
+        if (!fs.existsSync(file)) return next();
+        res.setHeader("Content-Type", file.endsWith(".wasm") ? "application/wasm" : "text/javascript");
+        fs.createReadStream(file).pipe(res);
+      });
+    },
+    configResolved(config) { outDir = path.resolve(config.root, config.build.outDir); },
+    closeBundle() {
+      if (!fs.existsSync(outDir)) return;
+      if (!fs.existsSync(wasmDir)) throw new Error("Missing camera background WASM");
+      fs.cpSync(wasmDir, path.join(outDir, "v2/tlo/wasm"), { recursive: true });
+    },
+  };
+}
+
 // Tytuły i opisy stron do surowego HTML: serwer (server.js) wstawia je przed wysłaniem strony,
 // żeby podglądy linków (Facebook, WhatsApp) i roboty bez JavaScriptu widziały właściwy opis.
 function exmSeoJson() {
@@ -212,6 +238,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    cameraBackgroundFiles(),
     exmMeta(),
     exmFastStart(),
     exmInlineCss(),
