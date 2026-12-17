@@ -12,6 +12,7 @@ on:
     paths:
       - 'supabase/migrations/studio_webrtc_runtime.sql'
       - 'src/hooks/useCameraBackground.ts'
+      - 'supabase/migrations/studio_webrtc_poll.sql'
 
 concurrency:
   group: exmortis-build-and-dist-main

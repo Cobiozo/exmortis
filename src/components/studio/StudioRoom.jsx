@@ -5,6 +5,7 @@ import { useRoomSignaling } from "@/hooks/useRoomSignaling";
 import { useDeviceInfo } from "@/hooks/useDeviceInfo";
 import { useMultiVoiceActivity } from "@/hooks/useVoiceActivity";
 import { useCameraBackground } from "@/hooks/useCameraBackground";
+import StudioPoll from "./StudioPoll";
 import { studioCall } from "@/api/studioRoom";
 
 const control="inline-flex items-center gap-2 justify-center min-h-11 rounded-md border border-white/15 bg-[#1a1a1b] px-3 py-2 text-sm text-[#F5EFE1] hover:border-[#C9A24A] disabled:opacity-40";
@@ -38,6 +39,7 @@ export default function StudioRoom({initial,onExit}){
  const onClosed=useCallback(reason=>{setClosed(reason);},[]);
  const signaling=useRoomSignaling({session,enabled:!closed,onSignal,onClosed});
  const snap=signaling.snapshot, self=snap.participants?.find(p=>p.user_id===userId);
+ useEffect(()=>{if(snap.poll?.is_active)setTab("poll");},[snap.poll?.id]);
  const canSpeak=isHost||((snap.mode||initial.mode)!=="broadcast")||!!self?.is_speaker;
  const permitted=useRef(canSpeak);permitted.current=canSpeak;
  const onStream=useCallback((id,stream)=>setStreams(prev=>({...prev,[id]:stream})),[]);
@@ -165,11 +167,11 @@ export default function StudioRoom({initial,onExit}){
     </div>}
    </div>
    <aside className="min-w-0 border border-white/10 rounded-lg p-3">
-    <div className="flex gap-2 mb-3"><button className={tab==="people"?primary:control} onClick={()=>setTab("people")}><Users size={15}/> Osoby</button><button className={tab==="chat"?primary:control} onClick={()=>setTab("chat")}><MessageCircle size={15}/> Czat</button></div>
+    <div className="flex gap-2 mb-3"><button className={tab==="people"?primary:control} onClick={()=>setTab("people")}><Users size={15}/> Osoby</button><button className={tab==="chat"?primary:control} onClick={()=>setTab("chat")}><MessageCircle size={15}/> Czat</button><button className={tab==="poll"?primary:control} onClick={()=>setTab("poll")}>Ankieta</button></div>
     {tab==="people"?<div className="space-y-3 max-h-[60svh] overflow-auto">
      {isHost&&snap.lobby?.length>0&&<div className="space-y-2 border-b border-white/10 pb-3"><h3 className="font-semibold text-[#C9A24A]">Poczekalnia ({snap.lobby.length})</h3>{snap.lobby.map(p=><div key={p.user_id} className="flex flex-wrap items-center gap-2 text-sm"><span>{p.display_name}</span><button className={primary} onClick={()=>run("admit",{target:p.user_id})}>Wpuść</button><button className={danger} onClick={()=>run("kick",{target:p.user_id})}>Odrzuć</button></div>)}</div>}
      {(snap.participants||[]).map(p=><div key={p.user_id} className="border-b border-white/10 pb-2 space-y-2"><div className="flex gap-2 items-center text-sm">{p.is_host&&<Crown size={15} className="text-[#C9A24A]"/>}{p.hand_raised&&<Hand size={15} className="text-[#C9A24A]"/>}<span>{p.display_name}{p.user_id===userId?" (Ty)":""}</span>{p.is_muted?<MicOff size={15}/>:<Mic size={15}/>}</div>{isHost&&p.user_id!==userId&&<div className="flex flex-wrap gap-1"><button className={control+" !text-xs"} onClick={()=>run("speaker",{target:p.user_id,value:!p.is_speaker})}>{p.is_speaker?"Odbierz głos":"Udziel głosu"}</button><button className={control+" !text-xs"} onClick={()=>run("force_mute",{target:p.user_id,value:!p.force_muted})}>{p.force_muted?"Zezwól na mikrofon":"Wycisz"}</button><button className={control+" !text-xs"} onClick={()=>run("chat_mute",{target:p.user_id,value:!p.chat_muted})}>{p.chat_muted?"Odblokuj czat":"Wycisz czat"}</button><button className={danger+" !text-xs"} onClick={()=>run("kick",{target:p.user_id})}>Usuń</button></div>}</div>)}
-    </div>:<><div className="max-h-[45svh] min-h-44 overflow-auto space-y-3" aria-live="polite">{(snap.messages||[]).map(m=><div key={m.id} className="text-sm break-words"><span className="text-[#C9A24A]">{m.display_name}{m.message_type==="question"?" · pytanie":""}</span><p>{m.content}</p></div>)}</div><form className="mt-3 space-y-2" onSubmit={e=>{e.preventDefault();signaling.sendChat(text);setText("");}}><input className="w-full bg-black border border-white/20 p-2 rounded" aria-label="Wiadomość" placeholder="Napisz wiadomość" value={text} onChange={e=>setText(e.target.value)} maxLength={2000}/><div className="flex gap-2 flex-wrap"><button className={primary} type="submit" disabled={!text.trim()||self?.chat_muted}>Wyślij</button><button className={control} type="button" disabled={!text.trim()||self?.chat_muted} onClick={()=>{signaling.sendChat(text,"question");setText("")}}>Pytanie</button>{["👍","❤️","👏"].map(v=><button type="button" key={v} disabled={self?.chat_muted} className={control} onClick={()=>signaling.sendChat(v,"reaction")}>{v}</button>)}</div></form></>}
+    </div>:tab==="poll"?<StudioPoll poll={snap.poll} host={isHost} action={signaling.action} control={control} primary={primary}/>:<><div className="max-h-[45svh] min-h-44 overflow-auto space-y-3" aria-live="polite">{(snap.messages||[]).map(m=><div key={m.id} className="text-sm break-words"><span className="text-[#C9A24A]">{m.display_name}{m.message_type==="question"?" · pytanie":""}</span><p>{m.content}</p></div>)}</div><form className="mt-3 space-y-2" onSubmit={e=>{e.preventDefault();signaling.sendChat(text);setText("");}}><input className="w-full bg-black border border-white/20 p-2 rounded" aria-label="Wiadomość" placeholder="Napisz wiadomość" value={text} onChange={e=>setText(e.target.value)} maxLength={2000}/><div className="flex gap-2 flex-wrap"><button className={primary} type="submit" disabled={!text.trim()||self?.chat_muted}>Wyślij</button><button className={control} type="button" disabled={!text.trim()||self?.chat_muted} onClick={()=>{signaling.sendChat(text,"question");setText("")}}>Pytanie</button>{["👍","❤️","👏"].map(v=><button type="button" key={v} disabled={self?.chat_muted} className={control} onClick={()=>signaling.sendChat(v,"reaction")}>{v}</button>)}</div></form></>}
    </aside>
   </div>
  </section>;
