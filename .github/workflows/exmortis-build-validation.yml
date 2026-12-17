@@ -7,6 +7,10 @@ on:
     - cron: "17 1 * * *"
   # Pilna publikacja: Actions → Exmortis — buduj i publikuj dist → Run workflow (branch: main).
   workflow_dispatch:
+  push:
+    branches: [main, webrtc-runtime]
+    paths:
+      - 'supabase/migrations/studio_webrtc_runtime.sql'
 
 concurrency:
   group: exmortis-build-and-dist-main

@@ -2,7 +2,6 @@ import React from "react";
 import { Field, Input, Group, Chips, Toggle, inputCls } from "./ui";
 import { REG_TYPES } from "./eventForm";
 import JoinPreviewLinks from "./JoinPreviewLinks";
-import ZoomChoice from "@/components/admin/zoom/ZoomChoice";
 import RecordingField from "./RecordingField";
 
 export default function StepAccess(p) {
@@ -27,17 +26,9 @@ export default function StepAccess(p) {
           </div>
         ) : (
           <div className="space-y-5">
-            <Field id="join_link_choice" label="Link do pokoju">
-              <ZoomChoice link={f.join_link} withPassword error={p.errors?.join_link} onSet={({ link, haslo }) => set({ join_link: link, join_password: haslo })}>
-                <div className="grid md:grid-cols-2 gap-5">
-                  <Input id="join_link" type="url" inputMode="url" label="Link do Zoom (dla uczestników, z wbudowanym hasłem)" hint="Możesz dodać później, nawet w dniu spotkania. Zapisani dostają osobisty adres strony dołączenia, nie ten link." {...p} />
-                  <Input id="join_password" label="Hasło do pokoju (opcjonalnie)" hint="Gdy link nie ma wbudowanego hasła" {...p} />
-                </div>
-              </ZoomChoice>
-            </Field>
+            <div className="border hairline p-4 text-sm"><strong>Studio spotkań Exmortis</strong><p className="text-foreground/60 mt-1">Pokój WebRTC otwiera administrator w zakładce Studio spotkań. Zapisani uczestnicy otrzymają osobisty link dołączenia.</p></div>
             <Input id="open_minutes" type="number" min="0" max="120" inputMode="numeric" label="Otwarcie pokoju: minut przed startem" {...p} />
             <Input id="short_path" label="Krótki adres (opcjonalnie)" hint={f.short_path ? `Także /${f.short_path}/dolacz` : "np. 1-listopada"} {...p} />
-            <Toggle id="zoom_faq" label="Pokaż pytania o Zoom na stronie spotkania" checked={f.zoom_faq !== false} onChange={(v) => set({ zoom_faq: v })} />
             <JoinPreviewLinks slug={f.id ? f.slug : ""} />
           </div>
         )}
@@ -71,7 +62,7 @@ export default function StepAccess(p) {
                 onChange={(e) => p.set({ registration_deadline: e.target.value, deadline_manual: true })} />
               <Input id="mailing_group" label="Grupa mailingowa dla zapisanych" placeholder="np. Webinar 1.11" {...p} />
             </div>
-            <Input id="what_registered" label="Co otrzymuje uczestnik (pozycje oddziel średnikiem ;)" placeholder="np. Indywidualny link do Zoom; Zamknięta sesja pytań i odpowiedzi" {...p} />
+            <Input id="what_registered" label="Co otrzymuje uczestnik (pozycje oddziel średnikiem ;)" placeholder="np. Indywidualny link do Studia spotkań; Zamknięta sesja pytań i odpowiedzi" {...p} />
           </>
         )}
       </Group>

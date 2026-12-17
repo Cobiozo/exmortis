@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
 import { useNoIndex } from "@/lib/useNoIndex";
 import useOnlineText from "@/content/useOnlineText";
 import { plWhenFull } from "@/components/exmortis/events/time";
 import JoinBefore from "@/components/exmortis/events/join/JoinBefore";
-import JoinOpen from "@/components/exmortis/events/join/JoinOpen";
+import StudioRoom from "@/components/studio/StudioRoom";
+import { studioCall } from "@/api/studioRoom";
 import JoinGate from "@/components/exmortis/events/join/JoinGate";
 import NotFoundContent from "@/components/exmortis/NotFoundContent";
 import { joinFallback, rememberJoinEvent } from "@/content/joinFallback";
@@ -20,6 +20,9 @@ export default function JoinMeeting() {
   const t = useOnlineText();
   const preview = new URLSearchParams(window.location.search).get("stan");
   const [data, setData] = useState(undefined);
+  const [studio, setStudio] = useState(null);
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState("");
   const metaKey = `join:${slug || short}`;
   const [waiting, setWaiting] = useState(false);
   // Osobisty klucz z linku w mailu (?t=…) albo zapamiętany na tym urządzeniu; z paska adresu znika od razu.
@@ -37,7 +40,7 @@ export default function JoinMeeting() {
   credRef.current = cred;
   // Limit 3 s; brak odpowiedzi lub błąd sieci/serwera → "Łączymy…" i ponowienie co 5 s. 404 → strona nie istnieje.
   const load = useCallback(() => Promise.race([
-    base44.functions.invoke("eventsPublic", { action: "join", slug: slug || short, preview: preview || undefined, ...credRef.current }),
+    studioCall("access", { slug: slug || short, ...credRef.current }).then(data => ({data})),
     new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000)),
   ]).then((r) => {
     setData(r.data); setWaiting(false);
@@ -54,8 +57,19 @@ export default function JoinMeeting() {
   useEffect(() => { if (!waiting) return; const i = setInterval(load, 5000); return () => clearInterval(i); }, [waiting, load]);
   const knownOpen = (() => { try { const m = JSON.parse(localStorage.getItem(metaKey)); const st = new Date(m.s).getTime(), n = Date.now();
     return n >= st - (m.o || 15) * 60000 && n <= st + ((m.d || 60) + 30) * 60000; } catch { return false; } })();
-  useEffect(() => { if (data?.state !== "otwarte" || preview) return; const i = setInterval(load, 60000); return () => clearInterval(i); }, [data?.state, load, preview]);
+  useEffect(() => { if (studio || data?.state !== "otwarte" || preview) return; const i = setInterval(load, 60000); return () => clearInterval(i); }, [data?.state, load, preview, studio]);
 
+  const enterStudio = async () => {
+    setJoining(true); setJoinError("");
+    try {
+      const room = await studioCall("join", { slug: slug || short, ...credRef.current });
+      if (room.waiting) setJoinError("Prowadzący jeszcze nie otworzył studia. Spróbuj ponownie za chwilę.");
+      else if (room.session) setStudio(room);
+      else setJoinError(room.error || "Nie udało się wejść do pokoju.");
+    } catch (e) { setJoinError(e.message); }
+    finally { setJoining(false); }
+  };
+  if (studio) return <div className="pt-24 px-2 md:px-5 pb-8"><StudioRoom key={studio.session} initial={studio} onExit={()=>{setStudio(null);load();}} /></div>;
   const fb = data === undefined && waiting ? joinFallback(slug || short) : null;
   if (fb) return (
     <div className="min-h-[70svh] pt-32 pb-24 px-5">
@@ -81,8 +95,8 @@ export default function JoinMeeting() {
         <h1 className="shop-heading text-3xl md:text-4xl text-[#F5EFE1]">{data.title}</h1>
         <p className="font-mono text-sm text-[#F5EFE1]/70 mt-3">{cap(plWhenFull(data.start_datetime))}<WarsawNote iso={data.start_datetime} /></p>
         {data.state === "przed" && <JoinBefore data={data} onOpen={preview ? () => {} : load} />}
-        {(data.state === "otwarte" || data.state === "po") && data.need && <JoinGate state={data.state} error={cred.email || cred.t ? data.error : ""} onSubmit={tryEmail} />}
-        {data.state === "otwarte" && !data.need && <JoinOpen data={data} preview={!!preview} />}
+        {(data.state === "otwarte" || data.state === "po") && data.need && <JoinGate state={data.state} tokenOnly={data.token_only} error={cred.email || cred.t ? data.error : ""} onSubmit={tryEmail} />}
+        {data.state === "otwarte" && !data.need && <div className="mt-8 space-y-4"><p className="text-foreground/80">Dołącz bezpośrednio w przeglądarce do Studia spotkań Exmortis.</p><button className="btn-relic min-h-[44px]" disabled={joining} onClick={enterStudio}>{joining?"Łączenie…":"Dołącz do spotkania"}</button>{joinError&&<p role="status" className="text-[#E6C57C]">{joinError}</p>}</div>}
         {data.state === "po" && !data.need && (
           <>
             <p className="text-foreground/80 mt-8 leading-relaxed">{t("po")}</p>

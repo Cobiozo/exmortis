@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Loader2, ArrowRight } from "lucide-react";
 
 // Wejście tylko dla zapisanych: e-mail podany przy zapisie (albo osobisty link z maila).
-export default function JoinGate({ state, error, onSubmit }) {
+export default function JoinGate({ state, error, onSubmit, tokenOnly }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
@@ -12,6 +12,7 @@ export default function JoinGate({ state, error, onSubmit }) {
     await onSubmit(email.trim());
     setBusy(false);
   };
+  if (tokenOnly) return <div className="mt-8 border hairline p-5 space-y-3"><p>Otwórz osobisty link z e-maila potwierdzającego zapis lub zaloguj się na konto użyte do zakupu.</p>{error&&<p role="alert" className="text-[#E8C547]">{error}</p>}</div>;
   return (
     <form onSubmit={submit} className="mt-8 border border-[#C9A24A]/40 bg-[#0D0D0E] p-6 space-y-4">
       <p className="text-[#F5EFE1] leading-relaxed">

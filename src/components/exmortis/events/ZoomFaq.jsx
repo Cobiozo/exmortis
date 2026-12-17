@@ -1,14 +1,12 @@
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import useOnlineText from "@/content/useOnlineText";
 
 // Stałe pytania o dołączenie pod spotkaniem online (przełącznik w spotkaniu).
 // Akordeon na przyciskach: Enter i spacja działają natywnie, aria-expanded i aria-controls opisują stan.
 export default function ZoomFaq({ event }) {
-  const t = useOnlineText();
   const [open, setOpen] = useState(null);
   if (event.format !== "Online" || event.zoom_faq === false) return null;
-  const items = [["imie", t("faq.imie.q"), t("faq.imie.a")], ["zoom", t("faq.zoom.q"), t("faq.zoom.a")]];
+  const items = [["imie", "Jak dołączyć do spotkania?", "Otwórz osobisty link z e-maila lub z konta. Kliknij Dołącz do spotkania. Jeśli organizator włączył poczekalnię, poczekaj na wpuszczenie."], ["studio", "Czy muszę instalować aplikację?", "Nie. Studio Exmortis działa w aktualnej przeglądarce internetowej na komputerze i telefonie. Zezwól na mikrofon i kamerę, jeżeli chcesz zabrać głos."]];
 
   return (
     <section aria-labelledby="faq-dolaczenie" className="mt-10">

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Save, Trash2, CreditCard, Mail } from "lucide-react";
 import AppUrlSettings from "./AppUrlSettings";
+import ExpressTurnSettings from "./ExpressTurnSettings";
 import { useAuth } from "@/lib/AuthContext";
 import { ACTIVE_BACKEND } from "@/api/exmAdapter";
 import { confirmDialog } from "@/components/admin/ui/confirmDialog";
@@ -37,6 +38,7 @@ export default function IntegrationsManager() {
   const { user } = useAuth();
   // Klucze PayU zmienia wyłącznie administrator — rola „techniczna" nie widzi tego formularza.
   const isAdmin = user?.role === "admin";
+  const [integrationTab, setIntegrationTab] = useState("general");
   const [payu, setPayu] = useState(EMPTY_PAYU);
   const [smtp, setSmtp] = useState(EMPTY_SMTP);
   const [loading, setLoading] = useState(true);
@@ -132,8 +134,15 @@ export default function IntegrationsManager() {
     return <div className="h-64 border hairline animate-pulse bg-[#0F0F10]" />;
   }
 
+  if (isAdmin && integrationTab === "turn") return (
+    <div className="space-y-5">
+      <div role="tablist" className="flex gap-2"><button role="tab" aria-selected={false} className="btn-ghost" onClick={()=>setIntegrationTab("general")}>Integracje</button><button role="tab" aria-selected={true} className="btn-relic">ExpressTURN</button></div>
+      <ExpressTurnSettings />
+    </div>
+  );
   return (
     <div className="grid lg:grid-cols-2 gap-8 items-start">
+      {isAdmin && <div role="tablist" className="flex gap-2 lg:col-span-2"><button role="tab" aria-selected={true} className="btn-relic">Integracje</button><button role="tab" aria-selected={false} className="btn-ghost" onClick={()=>setIntegrationTab("turn")}>ExpressTURN</button></div>}
       <AppUrlSettings initial={appUrl} />
       {/* ===== PAYU ===== */}
       {isAdmin && (
