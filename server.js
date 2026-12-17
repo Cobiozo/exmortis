@@ -283,6 +283,40 @@ app.post("/api/media/sign", express.json({ limit: "16kb", inflate: false }), req
   return res.json({ signed_url: `${appBase(req)}/media/private/${encodeURIComponent(name)}?e=${exp}&s=${mediaSig(name, exp)}` });
 });
 
+// EXLIVE (17.12.2026): nagranie pokoju wysyłane kawałkami w trakcie nagrywania (jak w noweeqq: createRecordingUpload).
+// Plik rośnie w magazynie prywatnym; każdy kawałek dopisywany pod swoim przesunięciem (offset), więc ponowienie po błędzie
+// sieci nie dubluje danych. Długość nagrania nie jest ograniczona pamięcią przeglądarki. Tylko zespół (prowadzący).
+const REC_ID = /^\d{4}-\d{2}-\d{2}-\d{4}-[a-z0-9]{1,8}$/;
+const REC_MAX = 8 * 1024 * 1024 * 1024; // 8 GB na jedno nagranie
+app.post("/api/studio/recording/chunk", requireUser, requireStaff,
+  express.raw({ type: "application/octet-stream", limit: "12mb" }), (req, res) => {
+    const id = String(req.query.id || "");
+    const ext = req.query.ext === "mp4" ? ".mp4" : ".webm";
+    const offset = Number(req.query.offset);
+    const body = Buffer.isBuffer(req.body) ? req.body : null;
+    if (!REC_ID.test(id) || !Number.isSafeInteger(offset) || offset < 0 || !body || !body.length) {
+      return res.status(400).json({ error: "Nieprawidłowy kawałek nagrania." });
+    }
+    const name = `nagranie-${id}${ext}`;
+    const file = path.join(MEDIA_PRIVATE, name);
+    let size = 0;
+    try { size = fs.statSync(file).size; } catch { size = 0; }
+    const reply = (n) => res.json({ file_uri: `cf/private/${name}`, size: n });
+    // Ten kawałek już jest na serwerze (odpowiedź poprzedniej próby nie dotarła do przeglądarki).
+    if (offset + body.length <= size) return reply(size);
+    if (offset !== size) return res.status(409).json({ error: "Brakuje wcześniejszej części nagrania.", size });
+    if (offset === 0 && ext === ".webm" && !sniffKind(".webm", body)) return res.status(400).json({ error: "To nie jest plik WebM." });
+    if (offset === 0 && ext === ".mp4" && !sniffKind(".mp4", body)) return res.status(400).json({ error: "To nie jest plik MP4." });
+    if (size + body.length > REC_MAX) return res.status(413).json({ error: "Nagranie przekroczyło 8 GB." });
+    try {
+      fs.appendFileSync(file, body);
+    } catch (e) {
+      console.error("Nagranie EXLIVE: zapis nie powiódł się", e.message);
+      return res.status(507).json({ error: "Nie udało się zapisać nagrania na serwerze." });
+    }
+    return reply(size + body.length);
+  });
+
 const appBase = (req) => `${req.protocol}://${req.get("host")}`;
 
 // Odczyt: publiczne pliki — długi cache przeglądarki; prywatne — tylko z ważnym podpisem.
