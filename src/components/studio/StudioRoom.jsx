@@ -8,6 +8,7 @@ import { useCameraBackground } from "@/hooks/useCameraBackground";
 import StudioPoll from "./StudioPoll";
 import { useSceneBridge, SceneHostBar, SceneView, CtaHostForm, CtaView } from "./StudioScene";
 import LobbyCheck from "./LobbyCheck";
+import useLobbyAlert from "./useLobbyAlert";
 import { studioCall } from "@/api/studioRoom";
 
 const control="inline-flex items-center gap-2 justify-center min-h-11 rounded-md border border-white/15 bg-[#1a1a1b] px-3 py-2 text-sm text-[#F5EFE1] hover:border-[#C9A24A] disabled:opacity-40";
@@ -45,6 +46,7 @@ export default function StudioRoom({initial,onExit}){
  const snap=signaling.snapshot, self=snap.participants?.find(p=>p.user_id===userId);
  // Scena Studia spotkań (odliczanie, przerwa, zakończenie) — stan od prowadzącego.
  const bridge=useSceneBridge({isHost,action:signaling.action});
+ useLobbyAlert(snap.lobby,isHost);
  const scene=snap.state?.scene;
  const sceneOn=!!(scene?.on&&scene?.live?.on);
  useEffect(()=>{if(snap.poll?.is_active)setTab("poll");},[snap.poll?.id]);
