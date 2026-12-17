@@ -35,11 +35,12 @@ export default function GlosUtwor() {
       if (off) return;
       const song = d.songs.find((s) => songSlug(s) === slug) || null;
       const own = song ? [...d.albums, ...d.collections].filter((a) => a.songs.some((x) => x.id === song.id)) : [];
-      setState({ song, album: (song && d.albumOf.get(song.id)) || own[0] || null });
+      const album = (song && d.albumOf.get(song.id)) || own[0] || null;
+      setState({ song, album, songs: album?.songs || d.songs });
     }).catch(() => !off && setState({ song: null, album: null }));
     return () => { off = true; };
   }, [slug, sp]);
-  const { song, album } = state;
+  const { song, album, songs } = state;
   useEffect(() => { if (song) document.title = `${song.tytul} — Muzyka | exmortis`; }, [song]);
   usePageMeta({ canonical: song ? songPath(song) : undefined, ogImage: song?.okladka || undefined });
 
@@ -49,7 +50,11 @@ export default function GlosUtwor() {
   const audio = hasAudio(song);
   const on = p?.ep?.id === song.id;
   const live = on && p.playing;
-  const listen = () => { if (on) p.toggle(); else { p.setQueue([songItem(song)]); p.play(songItem(song), 0); } };
+  const listen = () => {
+    if (on) { p.toggle(); return; }
+    p.setQueue(songs.filter(hasAudio).map(songItem));
+    p.play(songItem(song), 0);
+  };
   const lyrics = song.tekst?.trim() || "";
   const related = album?.songs.find((entry) => entry.id !== song.id);
   // Wejście z listy (historia w obrębie strony) — cofnięcie przywraca katalog, zakładkę i miejsce na liście.

@@ -9,6 +9,7 @@ import { useGlosNote } from "./GlosShell";
 import { AlbumCard, Cover, Empty, EpisodeRow, SectionHead, Skeleton, SongList } from "./ui";
 import { VideoCard, useWideo, videoTitle } from "./GlosWideo";
 import { normalizeSearch } from "./searchText";
+import { useBiblioteka } from "./biblioteka";
 
 // Widoki centrum Głosu (2.12.2026, etap 2): start, muzyka, albumy, szukaj. Dane wspólne (useGlos), jeden odtwarzacz.
 
@@ -21,22 +22,18 @@ function usePlayEpisodes(eps) {
   return (e) => { p.setQueue?.(eps.filter((x) => x.audio)); p.play(e); };
 }
 
-function shuffled(list) {
-  const l = [...list];
-  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
-  return l;
-}
-
 export { default as GlosStart } from "./GlosStart";
 
 const albumPlural = new Intl.PluralRules("pl");
 const albumLabels = { one: "album", few: "albumy", many: "albumów", other: "albumów" };
 const VIEWS = [["utwory", "Wszystkie utwory"], ["albumy", "Albumy"], ["single", "Single"], ["kolekcje", "Kolekcje"]];
-const SORTS = [["wydawnictwo", "Według albumu"], ["popularne", "Najczęściej słuchane"], ["nowe", "Najnowsze"], ["az", "Alfabetycznie"]];
+const SORTS = [["wydawnictwo", "Według albumu"], ["nowe", "Ostatnio dodane"], ["ocena", "Najwyżej ocenione przeze mnie"], ["popularne", "Najczęściej słuchane"], ["az", "Alfabetycznie"]];
+const addedAt = (song) => Date.parse(song.data_dodania) || Date.parse(song.created_date) || 0;
 
 export function GlosMuzyka() {
   const { data, error } = useGlos();
   const note = useGlosNote();
+  const { rating, loggedIn, v: libraryVersion } = useBiblioteka();
   const p = usePodcastPlayer();
   const [sp, setSp] = useSearchParams();
   const view = VIEWS.some(([k]) => k === sp.get("widok")) ? sp.get("widok") : "utwory";
@@ -60,16 +57,23 @@ export function GlosMuzyka() {
     let l = view === "single" ? data.songs.filter((s) => !data.albumOf.has(s.id)) : [...data.songs];
     const s = normalizeSearch(q);
     if (s) l = l.filter((x) => [x.tytul, x.opis, data.albumOf.get(x.id)?.nazwa].some((v) => normalizeSearch(v).includes(s)));
-    if (sort === "nowe") l.sort((a, b) => String(b.data_dodania || "").localeCompare(String(a.data_dodania || "")));
+    if (sort === "nowe") l.sort((a, b) => addedAt(b) - addedAt(a) || a.tytul.localeCompare(b.tytul, "pl"));
+    if (sort === "ocena" && loggedIn) l.sort((a, b) => rating(b.id) - rating(a.id) || addedAt(b) - addedAt(a));
     if (sort === "az") l.sort((a, b) => a.tytul.localeCompare(b.tytul, "pl"));
     if (sort === "popularne") {
       const rank = new Map(popularSongs(data, popKeys).map((x, i) => [x.id, i]));
       l = l.map((x, i) => [x, rank.has(x.id) ? rank.get(x.id) : 1000 + i]).sort((a, b) => a[1] - b[1]).map(([x]) => x);
     }
     return l;
-  }, [data, view, q, sort, popKeys]);
+  }, [data, view, q, sort, popKeys, rating, loggedIn, libraryVersion]);
 
-  const playAll = () => { const l = shuffled((data?.songs || []).filter(hasAudio)).map(songItem); if (!l.length) return; p.setQueue(l); p.play(l[0], 0); };
+  const playAll = () => {
+    const queue = (listView ? list : data?.songs || []).filter(hasAudio).map(songItem);
+    if (!queue.length) return;
+    p.setQueue(queue);
+    p.setShuffle(true);
+    p.play(queue[Math.floor(Math.random() * queue.length)], 0);
+  };
   const listView = view === "utwory" || view === "single";
   const albumCount = data?.albums.length ?? 0;
 
@@ -96,8 +100,8 @@ export function GlosMuzyka() {
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Szukaj w muzyce" aria-label="Szukaj w muzyce" className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-exm-ivory outline-none" />
               {q && <button type="button" onClick={() => setQ("")} aria-label="Wyczyść"><X className="h-4 w-4" aria-hidden="true" /></button>}
             </label>
-            <select value={sort} onChange={(e) => pickSort(e.target.value)} aria-label="Sortowanie" className="h-[38px] rounded-full border border-exm-line bg-exm-surface px-3 text-[14px] text-exm-ivory sm:ml-auto">
-              {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            <select value={sort === "ocena" && !loggedIn ? "wydawnictwo" : sort} onChange={(e) => pickSort(e.target.value)} aria-label="Sortowanie" className="h-[38px] rounded-full border border-exm-line bg-exm-surface px-3 text-[14px] text-exm-ivory sm:ml-auto">
+              {SORTS.map(([k, l]) => <option key={k} value={k} disabled={k === "ocena" && !loggedIn}>{k === "ocena" && !loggedIn ? "Moje oceny — po zalogowaniu" : l}</option>)}
             </select>
           </>
         )}

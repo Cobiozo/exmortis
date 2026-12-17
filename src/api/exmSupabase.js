@@ -75,12 +75,26 @@ function orderExpr(sort) {
   return `${built ? field : encodeURIComponent("data->>" + field)}.${dir}`;
 }
 
+// Starsze przeglądarki TV obsługują fetch, ale nie mają AbortSignal.timeout.
+async function fetchWithTimeout(url, options, read) {
+  if (typeof AbortController !== "function") return read(await fetch(url, options));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    return await read(await fetch(url, { ...options, signal: controller.signal }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchRows(table, qs) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${qs}`, { headers: headers(), signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`Supabase ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const rows = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${table}?${qs}`, { headers: headers() }, async (res) => {
+    if (!res.ok) throw new Error(`Supabase ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return res.json();
+  });
   // Pełny kształt rekordu jak w aplikacji: pola we wnętrzu `data` + pola systemowe z kolumn.
   const row2rec = (r) => ({ ...(r.data || {}), id: r.id, created_date: r.created_date, updated_date: r.updated_date, created_by_id: r.created_by_id });
-  return (await res.json()).map(row2rec);
+  return rows.map(row2rec);
 }
 
 export function supabaseEntityOps(entityName) {
@@ -138,14 +152,14 @@ export function supabaseEntityOps(entityName) {
 
     async count(query = {}) {
       const parts = conditions(query);
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${parts.join("&") || "select=id"}&limit=0`, {
+      return fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${table}?${parts.join("&") || "select=id"}&limit=0`, {
         method: "HEAD",
         headers: { ...headers(), Prefer: "count=exact" },
-        signal: AbortSignal.timeout(15000),
+      }, (res) => {
+        if (!res.ok) throw new Error(`Supabase ${res.status}`);
+        const range = res.headers.get("Content-Range") || "/0";
+        return Number(range.split("/")[1]) || 0;
       });
-      if (!res.ok) throw new Error(`Supabase ${res.status}`);
-      const range = res.headers.get("Content-Range") || "/0";
-      return Number(range.split("/")[1]) || 0;
     },
   };
   return ops;

@@ -35,8 +35,12 @@ export default function MobileBottomNav() {
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");
     const closeOnDesktop = () => { if (desktop.matches) setDialogKey(null); };
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
+    if (desktop.addEventListener) {
+      desktop.addEventListener("change", closeOnDesktop);
+      return () => desktop.removeEventListener("change", closeOnDesktop);
+    }
+    desktop.addListener?.(closeOnDesktop);
+    return () => desktop.removeListener?.(closeOnDesktop);
   }, []);
 
   if (!visible) return null;

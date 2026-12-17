@@ -620,3 +620,10 @@ body:has(.adm) :is([role="dialog"], [role="alertdialog"]) .relic-heading {
     display: none;
   }
 }
+
+
+/* Odsunięcie pomocy o wysokość zmierzonych belek także w przeglądarkach bez CSS max(). */
+.exm-crisis-shortcut {
+  bottom: calc(var(--exm-bottom-stack, 0px) + 0.75rem);
+  bottom: calc(max(var(--exm-bottom-stack, 0px), env(safe-area-inset-bottom, 0px)) + 0.75rem);
+}

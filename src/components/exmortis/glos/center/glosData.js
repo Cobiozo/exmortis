@@ -31,7 +31,7 @@ async function load() {
   const albumOf = new Map();
   albums.forEach((a) => a.songs.forEach((s) => { if (!albumOf.has(s.id)) albumOf.set(s.id, a); }));
   // Kolejność „Według wydawnictwa”: albumy po kolei, potem utwory spoza wydawnictw (single).
-  const ordered = [...albums.flatMap((a) => a.songs.filter((s) => albumOf.get(s.id) === a)), ...songs.filter((s) => !albumOf.has(s.id))];
+  const ordered = [].concat(...albums.map((a) => a.songs.filter((s) => albumOf.get(s.id) === a)), songs.filter((s) => !albumOf.has(s.id)));
   return { songs: ordered, byId, albums, collections, albumOf, eps: eps || [] };
 }
 
