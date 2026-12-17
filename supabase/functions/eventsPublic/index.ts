@@ -385,7 +385,7 @@ const handler = async function (req) {
             AND e.start_datetime + (COALESCE(e.duration_minutes,60) * interval '1 minute') + interval '90 days' < now();
         END IF; END $t$`).catch(() => {});
       const evCols = `e.id, e.title, e.slug, e.subtitle, e.event_type, e.format,
-        e.start_datetime, e.duration_minutes, e.location, e.join_link, e.external_url, e.recording_url, e.short_path, e.recording_until`;
+        e.start_datetime, e.duration_minutes, e.location, e.join_link, e.external_url, e.recording_url, e.short_path, e.recording_until, e.platform`;
 
       // Wiersze są PRZEJMOWANE atomowo (flaga ustawiana przed wysyłką, SKIP LOCKED), więc dwa
       // równoległe przebiegi nigdy nie wyślą tego samego przypomnienia. Identyfikator zapisu idzie
