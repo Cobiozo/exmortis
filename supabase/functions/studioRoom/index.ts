@@ -99,6 +99,7 @@ Deno.serve(async(req:Request)=>{
   if(action.startsWith("share_")||action.startsWith("personal_")||action==="guest_access"||action==="guest_join"){
    const shareRow=async(evId:string)=>(await runSql(base,`select id,token,active from public.studio_share_links where kind='event' and event_id=${escStr(evId)} and active limit 1`,true))[0];
    const personal=async(where:string)=>(await runSql(base,`select l.id,l.slug,l.host_user_id,l.current_room_id,l.max_participants,l.active,r.status as room_status from public.studio_share_links l left join public.video_rooms r on r.id=l.current_room_id where l.kind='personal' and ${where} limit 1`,true))[0];
+   const endRoom=async(id:string)=>{await runSql(base,`update public.video_rooms set status='ended',ended_at=now() where id=${escStr(id)}`);await runSql(base,`update public.studio_room_sessions set revoked=true where room_id=${escStr(id)}`);};
    const slugOk=(v:string)=>/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(v);
    const hostSession=async(room:any)=>{
     const secret=token(),uid=crypto.randomUUID();
@@ -150,13 +151,14 @@ Deno.serve(async(req:Request)=>{
      p=await personal(`l.host_user_id=${escStr(me.id)}`);
     }
     if(action==="personal_close"&&p?.current_room_id){
-     await runSql(base,`update public.video_rooms set status='ended',ended_at=now() where id=${escStr(p.current_room_id)};update public.studio_room_sessions set revoked=true where room_id=${escStr(p.current_room_id)};update public.studio_share_links set current_room_id=null,updated_at=now() where id=${escStr(p.id)}`);
+     await endRoom(p.current_room_id);
+     await runSql(base,`update public.studio_share_links set current_room_id=null,updated_at=now() where id=${escStr(p.id)}`);
      p=await personal(`l.host_user_id=${escStr(me.id)}`);
     }
     if(action==="personal_open"){
      if(!p||!p.active)return json({error:"Najpierw zapisz adres pokoju."},400);
      // Każda rozmowa to nowa sesja techniczna: poprzednia jest zamykana razem z jej czatem i uczestnikami.
-     if(p.current_room_id)await runSql(base,`update public.video_rooms set status='ended',ended_at=now() where id=${escStr(p.current_room_id)};update public.studio_room_sessions set revoked=true where room_id=${escStr(p.current_room_id)}`);
+     if(p.current_room_id)await endRoom(p.current_room_id);
      const name="Pokój "+p.slug+" · "+crypto.randomUUID().slice(0,8);
      const room=(await runSql(base,`insert into public.video_rooms(room_name,host_user_id,room_type,max_participants,enable_lobby,enable_recording,status,started_at,personal_slug) values(${escStr(name)},${escStr(me.id)},'webinar',${Number(p.max_participants)||2},true,false,'live',now(),${escStr(p.slug)}) returning id,room_name`))[0];
      await runSql(base,`update public.studio_share_links set current_room_id=${escStr(room.id)},updated_at=now() where id=${escStr(p.id)}`);
