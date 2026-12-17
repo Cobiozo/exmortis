@@ -6,7 +6,7 @@ import { useDeviceInfo } from "@/hooks/useDeviceInfo";
 import { useMultiVoiceActivity } from "@/hooks/useVoiceActivity";
 import { useCameraBackground } from "@/hooks/useCameraBackground";
 import StudioPoll from "./StudioPoll";
-import { useSceneBridge, SceneHostBar, SceneView, CtaHostForm, CtaView } from "./StudioScene";
+import { useSceneBridge, SceneHostBar, SceneView, CtaHostForm, CtaView, RecBanner } from "./StudioScene";
 import LobbyCheck from "./LobbyCheck";
 import useLobbyAlert from "./useLobbyAlert";
 import { studioCall } from "@/api/studioRoom";
@@ -79,6 +79,7 @@ export default function StudioRoom({initial,onExit}){
  const [showBackground,setShowBackground]=useState(false);
  const ownInput=useRef(null);
  const recording=useRoomRecording({micStream:peer.localStream});
+ useEffect(()=>{if(isHost)bridge.setRec(!!recording.on);},[isHost,recording.on]);// eslint-disable-line react-hooks/exhaustive-deps
  signalRef.current=async signal=>{
    if(!iceReady||!peerRef.current.isInitialized)throw new Error("Media pending");
    await peerRef.current.handleSignal(signal);
@@ -157,7 +158,7 @@ export default function StudioRoom({initial,onExit}){
   <div className="text-xs uppercase tracking-[0.2em] text-[#C9A24A]">Poczekalnia</div>
   <h2 className="text-2xl md:text-3xl font-semibold">{title}</h2>
   <p className="text-[#F5EFE1]/75">{snap.status==="waiting"?"Prowadzący jeszcze nie rozpoczął spotkania.":"Prowadzący zaraz Cię wpuści."}</p>
-  {!isHost&&<LobbyCheck/>}
+  {!isHost&&<RecBanner on={!!snap.state?.rec}/>}{!isHost&&<LobbyCheck/>}
   {signaling.error&&<p role="alert" className="text-amber-200">{signaling.error}</p>}
   <button className={ui.control+" mx-auto"} onClick={leave}>Opuść poczekalnię</button>
  </section>;
@@ -213,6 +214,7 @@ export default function StudioRoom({initial,onExit}){
 
   <div className="grid lg:grid-cols-[minmax(0,1fr)_360px]">
    <div className="min-w-0 space-y-3 p-3 md:p-4">
+    {!isHost&&<RecBanner on={!!snap.state?.rec}/>}
     {!isHost&&<CtaView cta={snap.state?.cta}/>}
     <PinnedQuestion pinned={snap.pinned}/>
     <div className="relative">

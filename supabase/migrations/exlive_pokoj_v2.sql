@@ -151,7 +151,8 @@ begin
    from video_room_messages where room_id=r.id and message_type='question'
    and (r.room_type<>'broadcast' or host or user_id=s.user_id)
    order by created_at desc,id desc limit 200) v;
- select jsonb_build_object('id',id,'display_name',display_name,'content',content,'answer',answer) into v_pinned
+ -- Prywatność webinaru: w trybie broadcast widz nie dostaje imienia autora pokazanego pytania.
+ select jsonb_build_object('id',id,'display_name',case when r.room_type='broadcast' and not host then null else display_name end,'content',content,'answer',answer) into v_pinned
   from video_room_messages where room_id=r.id and message_type='question' and pinned limit 1;
  select coalesce(jsonb_agg(jsonb_build_object('id',v.id,'content',v.content)),'[]') into v_reactions from
  (select id,content from video_room_messages where room_id=r.id and message_type='reaction' and created_at>now()-interval '8 seconds'

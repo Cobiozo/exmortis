@@ -190,7 +190,7 @@ export function PinnedQuestion({ pinned }) {
   if (!pinned) return null;
   return (
     <div className="rounded-xl border border-[#C9A24A]/60 bg-[#14110c] p-3 text-sm" role="status">
-      <div className="text-xs uppercase tracking-wider text-[#C9A24A]">Pytanie · {pinned.display_name}</div>
+      <div className="text-xs uppercase tracking-wider text-[#C9A24A]">Pytanie{pinned.display_name ? ` · ${pinned.display_name}` : ""}</div>
       <p className="mt-1 text-base">{pinned.content}</p>
       {pinned.answer && <p className="mt-2 border-l-2 border-[#C9A24A] pl-3 text-[#F5EFE1]/85">{pinned.answer}</p>}
     </div>

@@ -33,6 +33,7 @@ export function useSceneBridge({ isHost, action }) {
   const sent = useRef("");
   const [error, setError] = useState("");
   const [cta, setCta] = useState(null); // Akcja: przycisk dla uczestników {label, url, on}
+  const [rec, setRec] = useState(false); // Nagrywanie: uczestnicy widzą znacznik „Trwa nagrywanie”
 
   useEffect(() => {
     if (!isHost) return undefined;
@@ -51,7 +52,7 @@ export function useSceneBridge({ isHost, action }) {
     if (!isHost) return undefined;
     const send = (force = false) => {
       const base = shown && studio.live ? packScene(true, studio.cfg, studio.live, audio.current) : { scene: { on: false } };
-      const state = base ? { ...base, cta: cta?.on ? cta : null } : null;
+      const state = base ? { ...base, cta: cta?.on ? cta : null, ...(rec ? { rec: true } : {}) } : null;
       if (!state) { setError("Stan Studia jest za duży do przesłania — skróć ogłoszenia lub tekst napisów."); return; }
       const key = JSON.stringify({ ...state, scene: { ...state.scene, at: 0, audio: undefined } });
       if (!force && key === sent.current) return;
@@ -62,10 +63,10 @@ export function useSceneBridge({ isHost, action }) {
     send();
     const id = shown ? setInterval(() => send(true), 20000) : null;
     return () => { if (id) clearInterval(id); };
-  }, [isHost, shown, studio, action, cta]);
+  }, [isHost, shown, studio, action, cta, rec]);
 
   const studioOpen = Date.now() - studio.seen < 15000 || !!studio.live;
-  return { shown, setShown, live: studio.live, cfg: studio.cfg, studioOpen, error, cta, setCta };
+  return { shown, setShown, live: studio.live, cfg: studio.cfg, studioOpen, error, cta, setCta, rec, setRec };
 }
 
 // Pasek prowadzącego w pokoju.
@@ -151,6 +152,17 @@ export function CtaHostForm({ bridge, control, primary, title }) {
         {presets.map(([l, u]) => <button key={u} type="button" className={control + " !text-xs"} onClick={() => { setLabel(l); setUrl(u); }}>{l}</button>)}
       </div>
       {url && !safeCtaUrl(url) && <span role="alert" className="text-amber-200 w-full">Adres musi zaczynać się od https:// albo od „/”.</span>}
+    </div>
+  );
+}
+
+// Znacznik nagrywania u uczestników (prowadzący włącza nagrywanie w pokoju).
+export function RecBanner({ on }) {
+  if (!on) return null;
+  return (
+    <div role="status" className="flex items-center justify-center gap-2 rounded-md border border-red-500/60 bg-red-950/40 px-3 py-2 text-sm text-[#F5EFE1]">
+      <span className="h-2.5 w-2.5 rounded-full bg-red-500 motion-safe:animate-pulse" aria-hidden="true" />
+      <span><b>REC</b> · Trwa nagrywanie spotkania</span>
     </div>
   );
 }
