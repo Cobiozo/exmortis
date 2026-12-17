@@ -122,7 +122,7 @@ export default function FullPlayer({ onClose }) {
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-0.5 sm:gap-2">
               {music ? (
-                <button type="button" onClick={() => p.setShuffle(!p.shuffle)} aria-pressed={p.shuffle} aria-label="Losowo" className={`${btn} ${p.shuffle ? "!text-exm-gold" : "text-exm-muted"}`}><Shuffle className="h-5 w-5" /></button>
+                <button type="button" onClick={() => p.setShuffle(!p.shuffle)} aria-pressed={p.shuffle && p.canShuffle} disabled={!p.canShuffle} aria-label={p.shuffle && p.canShuffle ? "Losowo: włączone" : "Losowo: wyłączone"} className={`${btn} ${p.shuffle && p.canShuffle ? "!text-exm-gold" : "text-exm-muted"}`}><Shuffle className="h-5 w-5" /></button>
               ) : (
                 <button type="button" onClick={() => p.setRate(RATES[(RATES.indexOf(p.rate) + 1) % RATES.length] || 1)} aria-label={`Prędkość: ${pl(p.rate)}`} className="h-10 min-w-[52px] rounded-full border border-exm-line-strong px-2 text-[13px] font-semibold">{pl(p.rate)}</button>
               )}
@@ -141,6 +141,12 @@ export default function FullPlayer({ onClose }) {
                 ? <button type="button" onClick={p.cycleRepeat} aria-pressed={p.repeat !== "off"} aria-label={`Powtarzanie: ${{ off: "wyłączone", all: "cała kolejka", one: "ten utwór" }[p.repeat]}`} className={`${btn} ${p.repeat !== "off" ? "!text-exm-gold" : "text-exm-muted"}`}><RepeatIcon className="h-5 w-5" /></button>
                 : <button type="button" onClick={p.next} disabled={!p.hasNext} aria-label="Następny odcinek" className={btn}><SkipForward className="h-5 w-5" /></button>}
             </div>
+            {music && (
+              <p className="mt-2 text-center text-xs text-exm-muted" role="status">
+                {p.canShuffle ? (p.shuffle ? "Losowo włączone" : "Losowo wyłączone") : "Kolejka z jednym utworem"}
+                {" · "}{({ off: "Bez powtarzania", all: "Powtarzanie kolejki", one: "Powtarzanie utworu" })[p.repeat]}
+              </p>
+            )}
             {music && <Stars id={ep.id} className="mt-3 justify-center" />}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               {music && <PlaylistMenu songId={ep.id} />}

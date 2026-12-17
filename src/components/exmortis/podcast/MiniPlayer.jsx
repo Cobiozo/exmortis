@@ -71,7 +71,7 @@ export default function MiniPlayer() {
           </div>
           {p.dur > 0 && <span className="hidden shrink-0 font-mono text-[12px] text-exm-muted digits md:inline">{fmtT(p.t)} / {fmtT(p.dur)}</span>}
           {music
-            ? <button type="button" onClick={() => p.setShuffle(!p.shuffle)} aria-pressed={p.shuffle} aria-label="Losowo" title="Losowo" className={`${side} ${p.shuffle ? "!text-exm-gold" : "!text-exm-muted"}`}><Shuffle className="h-[18px] w-[18px]" /></button>
+            ? <button type="button" onClick={() => p.setShuffle(!p.shuffle)} aria-pressed={p.shuffle && p.canShuffle} disabled={!p.canShuffle} aria-label={p.shuffle && p.canShuffle ? "Losowo: włączone" : "Losowo: wyłączone"} title="Losowo" className={`${side} ${p.shuffle && p.canShuffle ? "!text-exm-gold" : "!text-exm-muted"}`}><Shuffle className="h-[18px] w-[18px]" /></button>
             : <button type="button" onClick={() => p.skip(-15)} aria-label="Cofnij 15 sekund" title="Cofnij 15 s" className={side}><RotateCcw className="h-5 w-5" /></button>}
           <button type="button" onClick={p.prev} disabled={!p.hasPrev && !p.t} aria-label="Poprzednie nagranie" className={`${icon} hidden sm:grid`}><SkipBack className="h-5 w-5" /></button>
           {p.error ? (

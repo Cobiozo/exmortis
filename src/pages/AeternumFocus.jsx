@@ -28,6 +28,7 @@ export default function AeternumFocus() {
   const p = usePodcastPlayer();
   const root = useRef(null);
   const lyricsBox = useRef(null);
+  const focusContent = useRef(null);
   const [full, setFull] = useState(false);
   const [hideImg, setHideImg] = useState(false);
   const [follow, setFollow] = useState(true);
@@ -48,7 +49,7 @@ export default function AeternumFocus() {
 
   usePageMeta({ canonical: song ? `/cisza/coram-deo/aeternum/${song.slug}` : undefined, ogImage: song?.okladka || undefined });
   useEffect(() => { if (song) document.title = `${song.tytul} — tryb skupienia | Coram Deo`; }, [song]);
-  useEffect(() => { setEnded(false); setChoice(null); }, [slug]);
+  useEffect(() => { setEnded(false); setChoice(null); if (focusContent.current) focusContent.current.scrollTop = 0; }, [slug]);
   useEffect(() => {
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
     const h = () => setFull(document.fullscreenElement === root.current);
@@ -71,10 +72,22 @@ export default function AeternumFocus() {
   useEffect(() => {
     if (!follow || activeLine < 0) return;
     const el = lyricsBox.current?.querySelector(`[data-l="${activeLine}"]`);
-    if (el) el.scrollIntoView({ block: "center", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const scroller = window.matchMedia("(min-width: 1024px)").matches ? lyricsBox.current : focusContent.current;
+    if (!el || !scroller) return;
+    const rect = el.getBoundingClientRect();
+    const frame = scroller.getBoundingClientRect();
+    const top = scroller.scrollTop + rect.top - frame.top - (frame.height - rect.height) / 2;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (scroller.scrollTo) scroller.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
+    else scroller.scrollTop = top;
   }, [activeLine, follow]);
 
-  const start = (from = null) => { setEnded(false); if (mine && from === null) { p.toggle(); return; } p.setQueue([item]); p.play(item, from || 0); };
+  const start = (from = null) => {
+    setEnded(false);
+    p.setQueue([item], { focus: true });
+    if (mine && from === null) p.toggle();
+    else p.play(item, from || 0);
+  };
   const toggleFull = () => { if (!document.fullscreenElement) root.current?.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); };
   // Powrót zawsze do sekcji AETERNUM w Coram Deo, z zastąpieniem wpisu historii (bez pętli „Wróć” → pieśń).
   const close = () => { if (document.fullscreenElement) document.exitFullscreen?.(); navigate("/cisza/coram-deo#aeternum", { replace: true }); };
@@ -104,14 +117,14 @@ export default function AeternumFocus() {
   const prevS = idx > 0 ? ae.songs[idx - 1] : null;
   const nextS = idx < ae.songs.length - 1 ? ae.songs[idx + 1] : null;
   const lyrics = String(song.tekst || "").trim();
-  const thumb = (o) => `relative h-16 w-12 shrink-0 overflow-hidden rounded-md border-2 transition sm:h-20 sm:w-16 ${o.id === img?.id ? "border-exm-gold" : "border-transparent opacity-70 hover:opacity-100"}`;
+  const thumb = (o) => `relative h-11 w-11 shrink-0 lg:h-16 lg:w-12 overflow-hidden rounded-md border-2 transition lg:h-20 lg:w-16 ${o.id === img?.id ? "border-exm-gold" : "border-transparent opacity-70 hover:opacity-100"}`;
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div ref={root} role="dialog" aria-modal="true" aria-label={`Tryb skupienia: ${song.tytul}`} className="fixed inset-0 z-[75] overflow-y-auto bg-[#070707] text-exm-text">
-        <div className="mx-auto flex min-h-full max-w-[1280px] flex-col px-4 pb-[calc(16px+env(safe-area-inset-bottom))] pt-[calc(10px+env(safe-area-inset-top))] sm:px-8">
+      <div ref={root} role="dialog" aria-modal="true" aria-label={`Tryb skupienia: ${song.tytul}`} className="fixed inset-0 z-[75] overflow-hidden bg-[#070707] text-exm-text lg:overflow-y-auto">
+        <div className="mx-auto flex h-full min-h-0 max-w-[1280px] flex-col px-4 pb-[calc(16px+env(safe-area-inset-bottom))] pt-[calc(10px+env(safe-area-inset-top))] sm:px-8 lg:h-auto lg:min-h-full">
           {/* Górny pasek */}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex shrink-0 items-center justify-between gap-2">
             <button type="button" data-autofocus onClick={close} className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[14px] text-exm-muted hover:text-exm-ivory"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Wróć do Coram Deo</button>
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => setHideImg((v) => !v)} aria-pressed={hideImg} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[13px] text-exm-muted hover:text-exm-ivory lg:hidden">
@@ -123,15 +136,15 @@ export default function AeternumFocus() {
             </div>
           </div>
 
-          <div className="mt-3 grid flex-1 items-start gap-6 lg:grid-cols-2 lg:gap-12">
+          <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
             {/* Obraz + „Wybierz obraz” */}
-            <div className={`${hideImg ? "hidden lg:block" : ""} lg:sticky lg:top-4`}>
-              <div className="relative mx-auto aspect-[3/4] w-full max-w-[min(100%,52vh)] overflow-hidden rounded-xl bg-[#0d0d0e] shadow-[0_30px_80px_rgba(0,0,0,.8)] lg:max-w-[min(100%,52vh)]">
+            <div className={`${hideImg ? "hidden lg:block" : ""} shrink-0 lg:sticky lg:top-4`}>
+              <div className="relative mx-auto aspect-[3/4] w-full max-w-[min(100%,22vh)] overflow-hidden rounded-xl bg-[#0d0d0e] shadow-[0_30px_80px_rgba(0,0,0,.8)] lg:max-w-[min(100%,52vh)]">
                 {img ? <img key={img.id} src={img.obraz} alt={img.alt} onError={() => setImgFailed((f) => ({ ...f, [img.id]: true }))}
                   className="h-full w-full object-cover motion-safe:animate-[fadeIn_.6s_ease]" /> : <span className="absolute inset-0 bg-gradient-to-b from-[#141416] to-[#070707]" aria-hidden="true" />}
               </div>
               {options.length > 1 && (
-                <div className="mx-auto mt-3 max-w-[min(100%,52vh)]">
+                <div className="mx-auto mt-2 max-w-[min(100%,52vh)] lg:mt-3">
                   <p id="wybierz-obraz" className="mb-2 text-[13px] text-exm-muted">Wybierz obraz</p>
                   <div role="radiogroup" aria-labelledby="wybierz-obraz" className="flex gap-2 overflow-x-auto pb-1">
                     {options.map((o) => (
@@ -145,7 +158,7 @@ export default function AeternumFocus() {
             </div>
 
             {/* Tytuł, tekst, sterowanie */}
-            <div className="flex min-w-0 flex-col gap-5">
+            <div ref={focusContent} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain pb-2 lg:overflow-visible" tabIndex={0} aria-label="Odtwarzanie i tekst pieśni">
               <div>
                 <p className="exm-eyebrow">AETERNUM · {String(idx + 1).padStart(2, "0")}/{String(ae.songs.length).padStart(2, "0")}</p>
                 <h1 className="mt-2 font-exm-serif text-[32px] leading-tight text-exm-ivory sm:text-[40px]">{song.tytul}</h1>
@@ -153,7 +166,7 @@ export default function AeternumFocus() {
               </div>
 
               <div className="rounded-[var(--exm-r-card)] border border-white/10 bg-black/40 p-4">
-                <SeekBar t={t} dur={dur} buffered={mine ? p.buffered : 0} onSeek={(s) => (mine ? p.seek(s) : (p.setQueue([item]), p.play(item, s)))} thick />
+                <SeekBar t={t} dur={dur} buffered={mine ? p.buffered : 0} onSeek={(s) => (mine ? p.seek(s) : (start(s)))} thick />
                 <div className="mt-1.5 flex justify-between text-[12px] text-exm-muted digits"><span>{fmt(t)}</span><span>{dur ? fmt(dur) : "--:--"}</span></div>
                 <div className="mt-2 flex items-center justify-between gap-3">
                   {prevS ? <Link to={`/cisza/coram-deo/aeternum/${prevS.slug}`} aria-label={`Poprzednia pieśń: ${prevS.tytul}`} title={prevS.tytul} className="grid h-11 w-11 place-items-center rounded-full text-exm-ivory hover:text-exm-gold"><ChevronLeft className="h-6 w-6" /></Link> : <span className="w-11" />}
@@ -194,12 +207,12 @@ export default function AeternumFocus() {
                     </label>
                   )}
                 </div>
-                <div ref={lyricsBox} className="max-h-[60vh] overflow-y-auto rounded-[var(--exm-r-card)] border border-white/5 bg-black/30 px-4 py-5 lg:max-h-[52vh]" tabIndex={0} aria-label="Tekst pieśni">
+                <div ref={lyricsBox} className="rounded-[var(--exm-r-card)] border border-white/5 bg-black/30 px-4 py-5 lg:max-h-[52vh] lg:overflow-y-auto" tabIndex={0} aria-label="Tekst pieśni">
                   {lrc.length ? (
                     <ol className="space-y-2">
                       {lrc.map((l, i) => (
                         <li key={`${l.t}-${i}`} data-l={i}>
-                          <button type="button" onClick={() => (mine ? p.seek(l.t) : (p.setQueue([item]), p.play(item, l.t)))}
+                          <button type="button" onClick={() => (mine ? p.seek(l.t) : (start(l.t)))}
                             className={`w-full text-left font-exm-serif text-[19px] leading-relaxed transition-colors sm:text-[21px] ${i === activeLine ? "text-exm-gold" : i < activeLine ? "text-exm-muted" : "text-[#efe7d6]"}`}>{l.text}</button>
                         </li>
                       ))}

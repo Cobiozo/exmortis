@@ -69,7 +69,6 @@ export function PodcastPlayerProvider({ children }) {
   const sleepRef = useRef(0);
   sleepRef.current = sleep;
   const modeRef = useRef(mode);
-  modeRef.current = mode;
   const shufRef = useRef({ key: "", list: [] }); // kolejność losowa dla bieżącej kolejki
   const location = useLocation();
   const { pathname } = location;
@@ -100,9 +99,11 @@ export function PodcastPlayerProvider({ children }) {
   }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const R = useRef({});
   const queueRef = useRef([]);
+  const focusQueue = useRef(false);
   const pending = useRef(null);
   R.current = { ep, restored, error, rate, t };
 
+  const hasMusicModes = (item) => isMusic(item) && !focusQueue.current;
   const want = (item) => (isMusic(item) ? 1 : R.current.rate);
   const load = (item, from) => {
     const el = a.current;
@@ -117,13 +118,14 @@ export function PodcastPlayerProvider({ children }) {
     const el = a.current;
     const cur = R.current;
     if (cur.ep?.id !== item.id) {
+      R.current = { ...cur, ep: item, restored: false, error: false, t: from || 0 };
       setEp(item); setT(from || 0); setDur(item.dlugosc_s || 0);
       load(item, from);
       // Licznik odtworzeń — tylko start nowego nagrania (wznowienie nie liczy się drugi raz).
       if (kindOf(item) === "podcast") { try { base44.functions.invoke("podcastPlay", { id: item.id }).catch(() => {}); } catch { /* */ } countPlay("pod", item.slug || item.tytul); }
       if (isMusic(item)) countPlay("muz", item.tytul);
       if (isMusic(item) || kindOf(item) === "podcast") emitLib("exm:play-start", { kind: kindOf(item), id: item.id });
-    } else if (cur.restored || cur.error) {
+    } else if (cur.restored || cur.error || !el.getAttribute("src")) {
       load(item, from ?? cur.t);
     } else if (from != null) {
       el.currentTime = from;
@@ -134,7 +136,7 @@ export function PodcastPlayerProvider({ children }) {
   // Kolejka do przechodzenia: zwykła albo (muzyka + losowo) wylosowana raz dla tej kolejki, z bieżącym utworem na początku.
   const order = () => {
     const q = queueRef.current, ep = R.current.ep;
-    if (!isMusic(ep) || !modeRef.current.shuffle) return q;
+    if (!hasMusicModes(ep) || !modeRef.current.shuffle) return q;
     const key = q.map((x) => x.id).join(",");
     if (shufRef.current.key !== key || !shufRef.current.list.some((x) => String(x.id) === String(ep?.id))) {
       shufRef.current = { key, list: shuffled(q, ep?.id) };
@@ -148,7 +150,7 @@ export function PodcastPlayerProvider({ children }) {
     const n = dir > 0 ? q.slice(i + 1).find((x) => x.audio) : q.slice(0, i).reverse().find((x) => x.audio);
     if (n) return n;
     // Powtarzanie wszystkich: po ostatnim pierwszy (i odwrotnie) — tylko muzyka.
-    if (isMusic(R.current.ep) && modeRef.current.repeat === "all") return dir > 0 ? q.find((x) => x.audio) : [...q].reverse().find((x) => x.audio);
+    if (hasMusicModes(R.current.ep) && modeRef.current.repeat === "all") return dir > 0 ? q.find((x) => x.audio) : [...q].reverse().find((x) => x.audio);
     return null;
   };
   const saveMode = (m) => { setModeS(m); modeRef.current = m; try { localStorage.setItem(MODE_KEY, JSON.stringify(m)); } catch { /* bez pamięci */ } };
@@ -195,14 +197,13 @@ export function PodcastPlayerProvider({ children }) {
       if (pending.current) { el.currentTime = pending.current; pending.current = null; }
     };
     const onEnd = () => {
-      localStorage.removeItem(`pod_pos_${el.dataset.id}`);
+      try { localStorage.removeItem(`pod_pos_${el.dataset.id}`); } catch { /* bez pamięci */ }
       progress(el, true, true);
       // Odsłuchany odcinek (etap 4): znacznik w tej przeglądarce — lista odcinków pokazuje „Odsłuchany”.
       if (kindOf(R.current.ep) === "podcast") { try { localStorage.setItem(`pod_done_${el.dataset.id}`, "1"); } catch { /* */ } }
-      // Powtarzanie utworu: ten sam od początku.
-      if (isMusic(R.current.ep) && modeRef.current.repeat === "one") { el.currentTime = 0; el.play().catch(() => {}); return; }
       setPlaying(false);
-      if (sleepRef.current === "end") { setSleepS(0); return; } // timer „po tym nagraniu”
+      if (sleepRef.current === "end") { sleepRef.current = 0; setSleepS(0); return; }
+      if (hasMusicModes(R.current.ep) && modeRef.current.repeat === "one") { play(R.current.ep, 0); return; }
       const n = step(1);
       if (n) play(n, 0); // koniec kolejki — odtwarzanie się zatrzymuje
     };
@@ -221,6 +222,7 @@ export function PodcastPlayerProvider({ children }) {
       if (R.current.ep) return;
       if (!fresh) { clearState(); return; }
       queueRef.current = s.queue || []; setQueueS(queueRef.current);
+      R.current = { ...R.current, ep: fresh, restored: true, t: s.pos || 0 };
       setEp(fresh); setT(s.pos || 0); setDur(fresh.dlugosc_s || 0); setRestored(true);
     });
   }, []);
@@ -232,17 +234,24 @@ export function PodcastPlayerProvider({ children }) {
     rate: isMusic(ep) ? 1 : rate,
     hasNext: !!step(1), hasPrev: !!step(-1),
     shuffle: mode.shuffle, repeat: mode.repeat,
+    canShuffle: queue.filter((item) => item.audio).length > 1,
     // Losowo: nowa kolejność od bieżącego utworu przy każdym włączeniu.
     setShuffle: (on) => { shufRef.current = { key: "", list: [] }; saveMode({ ...modeRef.current, shuffle: !!on }); },
     // Powtarzanie: wył. → wszystkich → utworu → wył.
     cycleRepeat: () => saveMode({ ...modeRef.current, repeat: REPEATS[(REPEATS.indexOf(modeRef.current.repeat) + 1) % REPEATS.length] }),
-    setQueue: (list) => { queueRef.current = Array.isArray(list) ? list : []; setQueueS(queueRef.current); markSource(); },
+    setQueue: (list, { focus = false } = {}) => {
+      focusQueue.current = focus;
+      queueRef.current = Array.isArray(list) ? list : [];
+      shufRef.current = { key: "", list: [] };
+      setQueueS(queueRef.current);
+      markSource();
+    },
     // Lista, z której gra muzyka (albo zastępcza: Muzyka / Podcast).
     source: source || fallbackSource(ep),
     // Kolejka (etap 3): „Odtwórz jako następny”, „Dodaj do kolejki”, usunięcie pozycji.
     enqueue: (item, next = false) => {
       if (!item?.audio) return;
-      if (!R.current.ep) { queueRef.current = [item]; setQueueS([item]); markSource(); play(item, 0); return; }
+      if (!R.current.ep) { focusQueue.current = false; queueRef.current = [item]; setQueueS([item]); markSource(); play(item, 0); return; }
       const q = queueRef.current.filter((x) => String(x.id) !== String(item.id));
       const at = q.findIndex((x) => String(x.id) === String(R.current.ep?.id));
       if (next && at >= 0) q.splice(at + 1, 0, item); else q.push(item);
@@ -258,7 +267,7 @@ export function PodcastPlayerProvider({ children }) {
     setRate: (r) => { setRateS(r); savePodRate(r); R.current.rate = r; if (!isMusic(R.current.ep)) a.current.playbackRate = r; },
     setVolume: (v) => { a.current.volume = v; setVolumeS(v); },
     // Belka znika, dźwięk staje; pozycja zostaje przy nagraniu („Kontynuuj od” na stronie odcinka).
-    close: () => { a.current.pause(); clearState(); setEp(null); setRestored(false); setError(false); },
+    close: () => { a.current.pause(); R.current.ep = null; focusQueue.current = false; clearState(); setEp(null); setRestored(false); setError(false); },
     // Np. sesja Ciszy: wstrzymuje dźwięk i chowa belkę na czas sesji.
     hold: (on) => setHolds((n) => Math.max(0, n + (on ? 1 : -1))),
   };
