@@ -152,6 +152,16 @@ function EventStats({ ev }) {
   );
 }
 
+// Zgoda na powiadomienia systemowe o poczekalni (pokój w tle). Dźwięk i licznik w tytule karty działają bez zgody.
+function NotifyToggle() {
+  const has = typeof window !== "undefined" && "Notification" in window;
+  const [perm, setPerm] = useState(has ? Notification.permission : "unsupported");
+  if (!has) return null;
+  if (perm === "granted") return <p className="text-xs text-foreground/55">Powiadomienia o poczekalni: włączone (gdy karta z pokojem jest w tle).</p>;
+  if (perm === "denied") return <p className="text-xs text-foreground/55">Powiadomienia są zablokowane w przeglądarce. Zostały dźwięk i licznik w tytule karty.</p>;
+  return <button type="button" className="btn-ghost text-[11px]" onClick={() => Notification.requestPermission().then(setPerm).catch(() => {})}>Włącz powiadomienia o osobach w poczekalni</button>;
+}
+
 // Prośby o rozmowę z przycisku „Porozmawiajmy” — wiadomości ze Skrzynki z oznaczeniem; obsługa (status, odpowiedź) w Skrzynce.
 const ST = { nowa: "Nowa", w_toku: "W toku", odpowiedziana: "Odpowiedziana", zamknieta: "Zamknięta" };
 function ContactRequests() {
@@ -309,6 +319,7 @@ export default function ExlivePanel() {
         ))}
         <Link to="/admin/spotkania" className="btn-ghost ml-auto">+ Nowe spotkanie</Link>
       </div>
+      <NotifyToggle />
       {error && <p role="alert" className="text-red-400">{error}</p>}
       {tab === "rozmowy" ? <ContactRequests /> : tab === "pokoj" ? <PersonalRoom onEnter={enterPersonal} busy={busy} /> : events === null ? <p className="technical text-xs gold-text">WCZYTUJĘ…</p>
         : list.length === 0 ? <p className="text-foreground/60">{tab === "zakonczone" ? "Brak zakończonych spotkań online." : "Brak nadchodzących spotkań online. Dodaj je w Spotkaniach (forma: Online)."}</p>
