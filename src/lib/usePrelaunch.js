@@ -16,7 +16,7 @@ const OPEN = ["/kontakt", "/regulamin", "/polityka-prywatnosci", "/polityka-cook
   "/listy/potwierdz", "/listy/wypis", "/zmiana-adresu", "/karta", "/bilet", "/rezerwacja/termin", "/rezerwacja/zarzadzaj", "/pobierz"];
 export const isOpenPath = (pathname, search = "") => {
   const p = pathname.replace(/\/+$/, "") || "/";
-  if (OPEN.includes(p) || p.endsWith("/dolacz")) return true;
+  if (OPEN.includes(p) || p.endsWith("/dolacz") || p.startsWith("/pokoj/")) return true;
   // Powrót z PayU (/kasa?payu=done) — klient, który zapłacił przed przerwą, widzi stan zamówienia.
   if (p === "/kasa" && /[?&]payu=/.test(search)) return true;
   return false;

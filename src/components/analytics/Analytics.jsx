@@ -15,7 +15,7 @@ export default function Analytics() {
   // /cisza (9.12.2026, CISZA 2.0 / CORAM DEO) — bez Meta Pixel i GA: żadnego profilowania na podstawie modlitwy
   // ani wyborów religijnych. Jeśli skrypty były już wczytane, na czas pobytu w CISZY są wyłączane (jak na /test).
   const cisza = /^\/cisza(\/|$)/.test(loc.pathname);
-  const skip = cisza || /^\/(admin|skaner|listy|zmiana-adresu|rezerwacja|karta|bilet|konto|test|login|register|forgot-password|reset-password|ankieta)(\/|$)/.test(loc.pathname) || /^\/powrot\/(ankieta|platnosc)(\/|$)/.test(loc.pathname) || /\/dolacz\/?$/.test(loc.pathname);
+  const skip = cisza || /^\/(admin|skaner|listy|zmiana-adresu|rezerwacja|karta|bilet|konto|test|login|register|forgot-password|reset-password|ankieta|pokoj)(\/|$)/.test(loc.pathname) || /^\/powrot\/(ankieta|platnosc)(\/|$)/.test(loc.pathname) || /\/dolacz\/?$/.test(loc.pathname);
   useEffect(() => { setTrackingQuiet(skip); }, [skip]);
 
   useEffect(() => { setTrackSettings(pomiar); applyConsent(); }, [pomiar, skip]);
