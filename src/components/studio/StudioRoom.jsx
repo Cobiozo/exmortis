@@ -9,6 +9,7 @@ import StudioPoll from "./StudioPoll";
 import { useSceneBridge, SceneHostBar, SceneView, CtaHostForm, CtaView, RecBanner } from "./StudioScene";
 import LobbyCheck from "./LobbyCheck";
 import useLobbyAlert from "./useLobbyAlert";
+import useSpeakerSink from "./useSpeakerSink";
 import { studioCall } from "@/api/studioRoom";
 import { ui, initials } from "./room/roomKit";
 import RoomStage from "./room/RoomStage";
@@ -60,6 +61,7 @@ export default function StudioRoom({initial,onExit}){
  // Scena Studia spotkań (odliczanie, przerwa, zakończenie) — stan od prowadzącego.
  const bridge=useSceneBridge({isHost,action:signaling.action});
  useLobbyAlert(snap.lobby,isHost);
+ useSpeakerSink();
  const scene=snap.state?.scene;
  const sceneOn=!!(scene?.on&&scene?.live?.on);
  // Treść sceny: slajdy, film YouTube, tablica.
