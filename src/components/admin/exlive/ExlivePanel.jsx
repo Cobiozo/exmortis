@@ -198,7 +198,7 @@ function EventMails({ ev }) {
               {d.problems.map((p, i) => (
                 <p key={i} className="text-xs text-foreground/70">{p.email} · {MAIL_KINDS[p.kind] || p.kind} · {MAIL_ST[p.status] || p.status}{p.blad ? ` — ${p.blad}` : ""}</p>
               ))}
-              <p className="text-xs text-foreground/55">Maile w kolejce wychodzą same przy kolejnym przebiegu. Pełny dziennik: Ustawienia → Poczta.</p>
+              <p className="text-xs text-foreground/55">Maile w kolejce wychodzą same przy kolejnym przebiegu. Pełny dziennik: Ustawienia strony → Dziennik wysyłek.</p>
             </div>
           )}
           {d && <button type="button" className="btn-ghost text-[11px]" onClick={load}><RefreshCw size={14} /> Odśwież</button>}
