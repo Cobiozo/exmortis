@@ -4,7 +4,7 @@
 -- • próby wejścia (ograniczanie): 30 dni; zużyte/wygasłe/odwołane zaproszenia: 90 dni;
 -- • obecność minutowa (studio_presence, bez danych osób): 365 dni — do statystyk.
 -- Pokoje (video_rooms) zostają: statystyki zakończonych spotkań liczą się z ich numerów.
-create or replace function public.exlive_cleanup(p_days int default 30)
+create or replace function public.exlive_cleanup(p_days int default 90)
 returns jsonb
 language plpgsql
 security definer
@@ -38,4 +38,4 @@ end $$;
 revoke all on function public.exlive_cleanup(int) from public, anon, authenticated;
 
 select cron.unschedule('exlive_cleanup') where exists (select 1 from cron.job where jobname = 'exlive_cleanup');
-select cron.schedule('exlive_cleanup', '23 * * * *', 'select public.exlive_cleanup(30)');
+select cron.schedule('exlive_cleanup', '23 * * * *', 'select public.exlive_cleanup(90)');
