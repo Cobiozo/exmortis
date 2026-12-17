@@ -18,6 +18,7 @@ import useRoomContent from "./room/useRoomContent";
 import { PeoplePanel, ChatPanel, QuestionsPanel, PinnedQuestion } from "./room/RoomPanels";
 import { useRoomReactions, ReactionsOverlay, ReactionPicker } from "./room/RoomReactions";
 import useRoomRecording from "./room/useRoomRecording";
+import useCleanRecording from "./room/useCleanRecording";
 
 // EXLIVE v2 (17.12.2026): układ pokoju jak w noweeqq (scena + kolumna boczna z zakładkami, okrągły pasek sterowania,
 // pytania, reakcje, treści sceny, nagrywanie na hosting) w kolorach Exmortis. Silnik połączeń bez zmian.
@@ -81,7 +82,10 @@ export default function StudioRoom({initial,onExit}){
  const [showBackground,setShowBackground]=useState(false);
  const ownInput=useRef(null);
  const recording=useRoomRecording({micStream:peer.localStream});
- useEffect(()=>{if(isHost)bridge.setRec(!!recording.on);},[isHost,recording.on]);
+ // Nagranie na komputer: tylko kamery prowadzącego i osób na scenie (źródła ustawiane niżej, po wyliczeniu uczestników).
+ const cleanSrc=useRef(()=>[]);
+ const clean=useCleanRecording(()=>cleanSrc.current());
+ useEffect(()=>{if(isHost)bridge.setRec(!!(recording.on||clean.on));},[isHost,recording.on,clean.on]);
  signalRef.current=async signal=>{
    if(!iceReady||!peerRef.current.isInitialized)throw new Error("Media pending");
    await peerRef.current.handleSignal(signal);
@@ -147,6 +151,11 @@ export default function StudioRoom({initial,onExit}){
  const shared=Object.entries(screens).filter(([id])=>members.some(p=>p.user_id===id&&p.is_screen_sharing));
  const showShare=peer.isScreenSharing||shared.length>0;
  const visible=members.filter(p=>mode!=="broadcast"||p.is_host||p.is_speaker);
+ cleanSrc.current=()=>{
+  const me=background.viewStream||peer.localStream;
+  const mine=me?[{id:"me",stream:new MediaStream([...me.getVideoTracks(),...(peer.localStream?.getAudioTracks()||[])])}]:[];
+  return [...mine,...members.filter(p=>p.is_host||p.is_speaker).map(p=>({id:p.user_id,stream:streams[p.user_id]})).filter(x=>x.stream)];
+ };
  const questions=snap.questions||[];
  const openQuestions=isHost?questions.filter(q=>!q.answered_at).length:0;
  const chatCount=(snap.messages||[]).filter(m=>!m.message_type||m.message_type==="chat").length;
@@ -270,6 +279,12 @@ export default function StudioRoom({initial,onExit}){
       <RoomContentMenu content={content} publish={stage.publish} onDone={()=>setStageMenu(false)}/>
     </section>}
 
+    {isHost&&(clean.note||clean.on)&&<section className={ui.panel+" p-3 text-sm space-y-2"} aria-live="polite">
+      {clean.on&&<p>Nagrywanie na komputer trwa · {clean.mb} MB{clean.toDisk?" zapisane na dysku":""}. Nagrywany jest tylko obraz i głos Twój oraz osób na scenie — bez czatu i paneli. Nie zamykaj tej karty do końca nagrania.</p>}
+      {clean.note&&<p>{clean.note}</p>}
+      {clean.on&&<button className={ui.danger} onClick={clean.stop}><Square size={14}/> Zakończ nagrywanie na komputer</button>}
+    </section>}
+
     {isHost&&(recording.note||recording.on)&&<section className={ui.panel+" p-3 text-sm space-y-2"} aria-live="polite">
       {recording.on&&<p>Nagrywanie trwa · na serwerze: {Math.round(recording.sent/1048576)} MB. Nagrywana jest wybrana karta lub ekran razem z Twoim mikrofonem.</p>}
       {recording.note&&<p>{recording.note}</p>}
@@ -281,6 +296,7 @@ export default function StudioRoom({initial,onExit}){
       {snap.status==="waiting"&&<button className={ui.primary} onClick={()=>run("start")}><Radio size={17}/> Rozpocznij spotkanie</button>}
       <button className={ui.control} onClick={()=>{const q=quality.width===1280?HD_VIDEO_RESOLUTION:DEFAULT_VIDEO_RESOLUTION;setQuality(q);peerRef.current.changeVideoQuality(q);}}>Jakość obrazu: {quality.width===1280?"720p":"1080p"}</button>
       <button className={ui.control+" sm:hidden"} onClick={recording.on?recording.stop:recording.start}>{recording.on?"Zakończ nagranie":"Nagraj"}</button>
+      <button className={clean.on?ui.danger:ui.control} onClick={clean.on?clean.stop:clean.start} title="Tylko Ty i osoby na scenie, plik na Twoim komputerze — do obróbki">{clean.on?<><Square size={14}/> Zakończ nagrywanie na komputer</>:<><CircleDot size={14}/> Nagraj na komputer (Ty i prelegenci)</>}</button>
       <button className={ui.danger} onClick={()=>{if(window.confirm("Zakończyć spotkanie dla wszystkich?"))run("end")}}>Zakończ dla wszystkich</button>
      </div>
      <SceneHostBar bridge={bridge} control={ui.control} primary={ui.primary} onSceneShown={()=>{if(!peerRef.current.isMuted)peerRef.current.toggleMute().catch(console.warn);setNote("Mikrofon wyciszony na czas sceny Studia. Włącz go, gdy zaczniesz mówić.");}}/>
