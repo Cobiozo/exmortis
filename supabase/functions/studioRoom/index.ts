@@ -95,6 +95,92 @@ Deno.serve(async(req:Request)=>{
    if(!admin)return json({error:"Brak uprawnień"},403);
    return json({items:await runSql(base,"select e.id,e.title,e.slug,e.start_datetime,e.status,r.status as room_status,r.room_type as mode from public.events e left join public.video_rooms r on r.event_id=e.id where e.format='Online' and e.status<>'Odwołane' order by e.start_datetime desc limit 150",true)});
   }
+  // --- EXLIVE (17.12.2026): link udostępnienia spotkania i stały pokój („Mój pokój”). Goście zawsze czekają w poczekalni. ---
+  if(action.startsWith("share_")||action.startsWith("personal_")||action==="guest_access"||action==="guest_join"){
+   const shareRow=async(evId:string)=>(await runSql(base,`select id,token,active from public.studio_share_links where kind='event' and event_id=${escStr(evId)} and active limit 1`,true))[0];
+   const personal=async(where:string)=>(await runSql(base,`select l.id,l.slug,l.host_user_id,l.current_room_id,l.max_participants,l.active,r.status as room_status from public.studio_share_links l left join public.video_rooms r on r.id=l.current_room_id where l.kind='personal' and ${where} limit 1`,true))[0];
+   const slugOk=(v:string)=>/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(v);
+   const hostSession=async(room:any)=>{
+    const secret=token(),uid=crypto.randomUUID();
+    const result=await rpc(base,"studio_join_session",{p_room:room.id,p_user:uid,p_hash:await sha(secret),p_reg:null,p_admin:me.id,p_name:str(me.full_name,100)||"Prowadzący"});
+    return {...result,title:room.title||room.room_name,session:secret,...await ice(base,uid)};
+   };
+   const guestSession=async(roomId:string,title:string,guestId:string,name:string)=>{
+    const secret=token(),uid=crypto.randomUUID();
+    const result=await rpc(base,"studio_join_guest",{p_room:roomId,p_user:uid,p_hash:await sha(secret),p_guest:guestId,p_name:name});
+    return {...result,title,session:secret,iceServers:STUN,turnEnabled:false};
+   };
+   // Panel: link udostępnienia konkretnego spotkania.
+   if(action==="share_get"||action==="share_create"||action==="share_off"){
+    if(!admin)return json({error:"Brak uprawnień administratora"},403);
+    const ev=await eventBySlug(base,str(b.slug));if(!ev)return json({error:"Nie znaleziono spotkania"},404);
+    let row=await shareRow(ev.id);
+    if(action==="share_off"){if(row)await runSql(base,`update public.studio_share_links set active=false,updated_at=now() where id=${escStr(row.id)}`);return json({active:false});}
+    if(action==="share_create"){
+     if(row)await runSql(base,`update public.studio_share_links set active=false,updated_at=now() where id=${escStr(row.id)}`);
+     const t=token().slice(0,32);
+     await runSql(base,`insert into public.studio_share_links(kind,event_id,token,host_user_id) values('event',${escStr(ev.id)},${escStr(t)},${escStr(me.id)})`);
+     row=await shareRow(ev.id);
+    }
+    return json(row?{active:true,token:row.token,slug:ev.slug}:{active:false,slug:ev.slug});
+   }
+   // Strona dołączenia z linkiem udostępnienia (?g=…).
+   if(action==="guest_access"||action==="guest_join"){
+    const ev=await eventBySlug(base,str(b.slug));
+    if(!ev||!["Opublikowane"].includes(ev.status)||ev.format!=="Online")return json({error:"Nie znaleziono spotkania"},404);
+    if(!await limitAccess(base,req,"g:"+ev.id))return json({error:"Zbyt wiele prób, spróbuj za kilka minut."},429);
+    const g=str(b.g,64);const row=await shareRow(ev.id);
+    if(!row||!/^[a-f0-9]{32}$/.test(g)||row.token!==g)return json({error:"Ten link do spotkania jest nieaktualny. Poproś o nowy."},403);
+    const room=(await runSql(base,`select id,status from public.video_rooms where event_id=${escStr(ev.id)}`,true))[0];
+    const info={title:ev.title,slug:ev.slug,start_datetime:ev.start_datetime,duration_minutes:ev.duration_minutes,room_open:!!room&&room.status!=="ended",ended:room?.status==="ended"};
+    if(action==="guest_access")return json(info);
+    if(!info.room_open)return json({...info,error:"Prowadzący jeszcze nie otworzył pokoju. Spróbuj za chwilę."},409);
+    return json(await guestSession(room.id,ev.title,"share:"+row.id+":"+crypto.randomUUID(),str(b.name,100)));
+   }
+   // Panel: Mój pokój.
+   if(action==="personal_get"||action==="personal_save"||action==="personal_open"||action==="personal_host"||action==="personal_close"){
+    if(!admin||!uuid(me?.id))return json({error:"Brak uprawnień administratora"},403);
+    let p=await personal(`l.host_user_id=${escStr(me.id)}`);
+    if(action==="personal_save"){
+     const slug=str(b.slug,40).toLowerCase();if(!slugOk(slug))return json({error:"Adres: 3–40 znaków, małe litery, cyfry i myślniki."},400);
+     const max=Math.min(100,Math.max(2,Number(b.max_participants)||2));
+     const taken=await personal(`l.slug=${escStr(slug)} and l.host_user_id<>${escStr(me.id)}`);if(taken)return json({error:"Ten adres jest zajęty."},409);
+     if(p)await runSql(base,`update public.studio_share_links set slug=${escStr(slug)},max_participants=${max},active=${b.active===false?"false":"true"},updated_at=now() where id=${escStr(p.id)}`);
+     else await runSql(base,`insert into public.studio_share_links(kind,slug,host_user_id,max_participants) values('personal',${escStr(slug)},${escStr(me.id)},${max})`);
+     p=await personal(`l.host_user_id=${escStr(me.id)}`);
+    }
+    if(action==="personal_close"&&p?.current_room_id){
+     await runSql(base,`update public.video_rooms set status='ended',ended_at=now() where id=${escStr(p.current_room_id)};update public.studio_room_sessions set revoked=true where room_id=${escStr(p.current_room_id)};update public.studio_share_links set current_room_id=null,updated_at=now() where id=${escStr(p.id)}`);
+     p=await personal(`l.host_user_id=${escStr(me.id)}`);
+    }
+    if(action==="personal_open"){
+     if(!p||!p.active)return json({error:"Najpierw zapisz adres pokoju."},400);
+     // Każda rozmowa to nowa sesja techniczna: poprzednia jest zamykana razem z jej czatem i uczestnikami.
+     if(p.current_room_id)await runSql(base,`update public.video_rooms set status='ended',ended_at=now() where id=${escStr(p.current_room_id)};update public.studio_room_sessions set revoked=true where room_id=${escStr(p.current_room_id)}`);
+     const name="Pokój "+p.slug+" · "+crypto.randomUUID().slice(0,8);
+     const room=(await runSql(base,`insert into public.video_rooms(room_name,host_user_id,room_type,max_participants,enable_lobby,enable_recording,status,started_at,personal_slug) values(${escStr(name)},${escStr(me.id)},'webinar',${Number(p.max_participants)||2},true,false,'live',now(),${escStr(p.slug)}) returning id,room_name`))[0];
+     await runSql(base,`update public.studio_share_links set current_room_id=${escStr(room.id)},updated_at=now() where id=${escStr(p.id)}`);
+     return json(await hostSession({...room,title:"Mój pokój"}));
+    }
+    if(action==="personal_host"){
+     if(!p?.current_room_id||p.room_status==="ended")return json({error:"Pokój jest zamknięty."},409);
+     return json(await hostSession({id:p.current_room_id,title:"Mój pokój"}));
+    }
+    return json(p?{slug:p.slug,max_participants:p.max_participants,active:p.active,open:!!p.current_room_id&&p.room_status!=="ended"}:{slug:"",max_participants:2,active:false,open:false});
+   }
+   // Strona /pokoj/:slug — gość.
+   if(action==="personal_access"||action==="personal_join"){
+    const slug=str(b.slug,40).toLowerCase();
+    if(!await limitAccess(base,req,"p:"+slug))return json({error:"Zbyt wiele prób, spróbuj za kilka minut."},429);
+    const p=slugOk(slug)?await personal(`l.slug=${escStr(slug)} and l.active`):null;
+    if(!p)return json({error:"Nie ma takiego pokoju."},404);
+    const open=!!p.current_room_id&&p.room_status!=="ended";
+    if(action==="personal_access")return json({slug:p.slug,open});
+    if(!open)return json({slug:p.slug,open:false,error:"Pokój jest teraz zamknięty. Spróbuj, gdy prowadzący go otworzy."},409);
+    return json(await guestSession(p.current_room_id,"Rozmowa","pokoj:"+p.id+":"+crypto.randomUUID(),str(b.name,100)));
+   }
+   return json({error:"Nieznana operacja"},400);
+  }
   if(!["access","join","host"].includes(action))return json({error:"Nieznana operacja"},400);
   const ev=await eventBySlug(base,str(b.slug));
   if(!ev||(!admin&&!["Opublikowane","Odwołane"].includes(ev.status)))return json({error:"Nie znaleziono spotkania"},404);
