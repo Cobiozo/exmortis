@@ -193,6 +193,35 @@ const handler = async function (req) {
       return Response.json({ events: rows || [] });
     }
 
+    // --- EXLIVE (17.12.2026): statystyki spotkania — same liczby, bez treści rozmów i bez danych osób ---
+    if (body.action === "exliveStats") {
+      const id = String(body.id || "");
+      if (!id) return Response.json({ error: "Brak id" }, { status: 400 });
+      const q = (sql: string) => runSql(base44, sql, true).then((r) => r?.[0] || {}).catch(() => ({}));
+      const ev = escStr(id);
+      const rooms = `(SELECT id FROM public.video_rooms WHERE event_id = ${ev})`;
+      const [reg, room, ses, msg, poll] = await Promise.all([
+        q(`SELECT COUNT(*) FILTER (WHERE r.status IN ('Zapisany','Obecny'))::int AS registered,
+             COUNT(*) FILTER (WHERE r.joined_at IS NOT NULL OR r.status = 'Obecny')::int AS attended,
+             COUNT(*) FILTER (WHERE r.joined_at IS NOT NULL AND r.joined_at < e.start_datetime)::int AS j_before,
+             COUNT(*) FILTER (WHERE r.joined_at >= e.start_datetime AND r.joined_at < e.start_datetime + interval '10 minutes')::int AS j_0_10,
+             COUNT(*) FILTER (WHERE r.joined_at >= e.start_datetime + interval '10 minutes' AND r.joined_at < e.start_datetime + interval '30 minutes')::int AS j_10_30,
+             COUNT(*) FILTER (WHERE r.joined_at >= e.start_datetime + interval '30 minutes')::int AS j_after_30
+           FROM public.events e LEFT JOIN public.registrations r ON r.event_id = e.id WHERE e.id = ${ev}`),
+        q(`SELECT MIN(started_at) AS started_at, MAX(ended_at) AS ended_at, COUNT(*)::int AS rooms FROM public.video_rooms WHERE event_id = ${ev}`),
+        q(`SELECT COUNT(DISTINCT registration_id) FILTER (WHERE admitted)::int AS reg_in,
+             COUNT(DISTINCT guest_id) FILTER (WHERE admitted)::int AS guests_in,
+             COUNT(*) FILTER (WHERE kicked)::int AS removed
+           FROM public.studio_room_sessions WHERE room_id IN ${rooms} AND admin_user_id IS NULL`),
+        q(`SELECT COUNT(*) FILTER (WHERE message_type = 'chat')::int AS chat, COUNT(*) FILTER (WHERE message_type = 'question')::int AS questions,
+             COUNT(*) FILTER (WHERE message_type = 'reaction')::int AS reactions, COUNT(DISTINCT user_id)::int AS writers
+           FROM public.video_room_messages WHERE room_id IN ${rooms}`),
+        q(`SELECT COUNT(DISTINCT p.id)::int AS polls, COUNT(v.voter)::int AS votes, COUNT(DISTINCT v.voter)::int AS voters
+           FROM public.studio_polls p LEFT JOIN public.studio_poll_votes v ON v.poll_id = p.id WHERE p.room_id IN ${rooms}`),
+      ]);
+      return Response.json({ stats: { ...reg, ...room, ...ses, ...msg, ...poll } });
+    }
+
     // --- Szczegóły wydarzenia + uczestnicy ---
     if (body.action === "get") {
       const id = String(body.id || "");
