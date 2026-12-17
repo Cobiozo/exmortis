@@ -4,8 +4,9 @@ import { base44 } from "@/api/base44Client";
 import { studioCall } from "@/api/studioRoom";
 import StudioRoom from "@/components/studio/StudioRoom";
 import { ROZMOWA_TAG } from "@/components/studio/rozmowa";
+import { MAIL_KINDS } from "@/lib/useMailStatus";
 import { useAuth } from "@/lib/AuthContext";
-import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil, Share2, BarChart3 } from "lucide-react";
+import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil, Share2, BarChart3, Mail } from "lucide-react";
 
 // EXLIVE — webinary i spotkania online (17.12.2026). Lista spotkań online z ich stanem, zapisami, obecnością
 // i linkiem dla uczestników; pokój otwiera się z karty (silnik pokoju: studioRoom, informatyk).
@@ -159,6 +160,54 @@ const STAT_ROWS = [
   ["chat", "Wiadomości na czacie"], ["questions", "Pytania"], ["reactions", "Reakcje"], ["writers", "Osoby piszące"],
   ["polls", "Ankiety"], ["voters", "Osoby głosujące"], ["cta_clicks", "Kliknięcia w przycisk akcji (w dniu spotkania)"], ["contact_requests", "Prośby o rozmowę (do 2 dni po)"], ["removed", "Usunięci z pokoju"],
 ];
+// Wysyłki spotkania (eventsAdmin exliveMails): potwierdzenia, przypomnienia, nagrania — ile wysłanych, w kolejce, z błędem.
+const MAIL_ST = { wyslany: "wysłane", kolejka: "w kolejce", blad: "błąd", pominiety: "pominięte" };
+function EventMails({ ev }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const [open, setOpen] = useState(false);
+  const load = () => base44.functions.invoke("eventsAdmin", { action: "exliveMails", id: ev.id })
+    .then((r) => { if (r.data?.error) throw new Error(r.data.error); setD(r.data); setErr(""); })
+    .catch((e) => setErr(e.response?.data?.error || e.message));
+  const toggle = () => { if (!open && !d) load(); setOpen((v) => !v); };
+  const kinds = d ? [...new Set(d.summary.map((r) => r.kind))] : [];
+  const bad = d ? d.summary.filter((r) => r.status === "blad").reduce((a, r) => a + r.n, 0) : 0;
+  return (
+    <div className="space-y-3">
+      <button type="button" className="btn-ghost" onClick={toggle}><Mail size={16} /> {open ? "Zwiń wysyłki" : "Wysyłki"}{bad ? ` · błędy: ${bad}` : ""}</button>
+      {open && (
+        <div className="border hairline p-4 space-y-3 text-sm">
+          {!d && !err && <p className="technical text-xs gold-text">WCZYTUJĘ…</p>}
+          {err && <p role="alert" className="text-red-400">{err}</p>}
+          {d && kinds.length === 0 && <p className="text-foreground/60">Jeszcze nic nie wysłano.</p>}
+          {d && kinds.length > 0 && (
+            <ul className="space-y-1">
+              {kinds.map((k) => (
+                <li key={k} className="flex flex-wrap gap-x-4">
+                  <span className="text-[#F5EFE1] w-56">{MAIL_KINDS[k] || k}</span>
+                  {d.summary.filter((r) => r.kind === k).map((r) => (
+                    <span key={r.status} className={r.status === "blad" ? "text-red-300" : "text-foreground/70"}>{MAIL_ST[r.status] || r.status}: {r.n}</span>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
+          {d?.problems?.length > 0 && (
+            <div className="space-y-1">
+              <p className="technical text-[10px] text-foreground/50">DO SPRAWDZENIA</p>
+              {d.problems.map((p, i) => (
+                <p key={i} className="text-xs text-foreground/70">{p.email} · {MAIL_KINDS[p.kind] || p.kind} · {MAIL_ST[p.status] || p.status}{p.blad ? ` — ${p.blad}` : ""}</p>
+              ))}
+              <p className="text-xs text-foreground/55">Maile w kolejce wychodzą same przy kolejnym przebiegu. Pełny dziennik: Ustawienia → Poczta.</p>
+            </div>
+          )}
+          {d && <button type="button" className="btn-ghost text-[11px]" onClick={load}><RefreshCw size={14} /> Odśwież</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function EventStats({ ev }) {
   const [s, setS] = useState(null);
   const [err, setErr] = useState("");
@@ -293,6 +342,7 @@ function EventCard({ ev, onOpen, busy }) {
         <Link to="/admin/spotkania" className="btn-ghost"><Pencil size={16} /> Edytuj w Spotkaniach</Link>
       </div>
       {!zoom && (ev.past || ev.room_status) && <EventStats ev={ev} />}
+      {ev.status !== "Szkic" && <EventMails ev={ev} />}
       {open && !ev.room_status && (
         <div className="border hairline p-4 space-y-3">
           <fieldset className="space-y-2">
