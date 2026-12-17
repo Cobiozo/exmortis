@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { rozmowaUrl } from "./rozmowa";
+import { countEvent } from "@/lib/siteStats";
 import StudioStage from "@/components/admin/studio/StudioStage";
 import useStudioAudio from "@/components/admin/studio/useStudioAudio";
 import useStudioLibrary from "@/components/admin/studio/useStudioLibrary";
@@ -159,7 +160,7 @@ export function CtaView({ cta }) {
   if (!cta?.on || !url || !cta.label) return null;
   return (
     <div className="flex justify-center">
-      <a href={url} target="_blank" rel="noopener noreferrer"
+      <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => countEvent(url.startsWith("/porozmawiajmy") ? "exlive_akcja_rozmowa" : "exlive_akcja")}
         className="inline-flex items-center justify-center min-h-12 rounded-full bg-[#C9A24A] px-6 py-3 text-base font-semibold text-[#0A0A0B] hover:bg-[#E2C27A]">
         {String(cta.label).slice(0, 60)}
       </a>

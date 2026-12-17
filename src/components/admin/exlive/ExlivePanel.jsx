@@ -101,7 +101,7 @@ const STAT_ROWS = [
   ["unique_in", "Uczestnicy w pokoju (bez prowadzącego)"], ["max_concurrent", "Najwięcej osób naraz"], ["avg_minutes", "Średni czas obecności (min)"],
   ["j_before", "Weszli przed startem"], ["j_0_10", "Weszli w pierwszych 10 min"], ["j_10_30", "Weszli 10–30 min po starcie"], ["j_after_30", "Weszli po 30 min"],
   ["chat", "Wiadomości na czacie"], ["questions", "Pytania"], ["reactions", "Reakcje"], ["writers", "Osoby piszące"],
-  ["polls", "Ankiety"], ["voters", "Osoby głosujące"], ["removed", "Usunięci z pokoju"],
+  ["polls", "Ankiety"], ["voters", "Osoby głosujące"], ["cta_clicks", "Kliknięcia w przycisk akcji (w dniu spotkania)"], ["contact_requests", "Prośby o rozmowę (do 2 dni po)"], ["removed", "Usunięci z pokoju"],
 ];
 function EventStats({ ev }) {
   const [s, setS] = useState(null);
