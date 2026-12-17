@@ -205,7 +205,7 @@ Deno.serve(async(req:Request)=>{
     if(action==="invite_access")return json({slug:p.slug,open,invited:true});
     if(!open)return json({slug:p.slug,open:false,error:"Pokój jest teraz zamknięty. Spróbuj, gdy prowadzący go otworzy."},409);
     if(!inv.used_at){
-     const took=await runSql(base,`update public.studio_share_links set used_at=now(),current_room_id=${escStr(p.current_room_id)},updated_at=now() where id=${escStr(inv.id)} and used_at is null and active returning id`,true);
+     const took=await runSql(base,`update public.studio_share_links set used_at=now(),current_room_id=${escStr(p.current_room_id)},updated_at=now() where id=${escStr(inv.id)} and used_at is null and active returning id`);
      if(!took?.length)return bad("To zaproszenie zostało już wykorzystane. Poproś o nowe.");
     }
     const name=str(b.name,60)||"Gość";
