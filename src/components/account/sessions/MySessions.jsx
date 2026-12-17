@@ -95,6 +95,9 @@ export default function MySessions() {
                 <div key={p.id} className="border hairline p-5 space-y-3">
                   <p className="relic-heading text-lg gold-text">{p.type}</p>
                   <p className="text-sm text-foreground/70">Zostało spotkań: {p.sessions_left} z {p.sessions_total}</p>
+                  {p.done_count != null && (
+                    <p className="text-xs text-foreground/60">Odbyte: {p.done_count} · zarezerwowane: {p.booked_count}</p>
+                  )}
                   <p className="text-xs text-foreground/55">
                     Dostęp do {day(p.valid_until)}
                     {p.min_gap_days ? ` · spotkania nie częściej niż co ${p.min_gap_days} dni` : ""}

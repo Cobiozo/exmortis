@@ -136,7 +136,7 @@ function Row({ p, onChanged }) {
         <div className="min-w-0">
           <p className="text-sm break-all">{p.email || "—"} <span className={`technical text-[9px] ml-2 ${cls}`}>{label.toUpperCase()}</span></p>
           <p className="text-xs text-foreground/50">
-            {p.type} · wykorzystane {p.sessions_used} / {p.sessions_total} · co {p.min_gap_days} dni · do {plDate(p.valid_until)}
+            {p.type} · {p.done_count ?? 0} odbyte · {p.booked_count ?? 0} zarezerwowane{p.noshow_count ? ` · ${p.noshow_count} nieobecności` : ""} · {Math.max(0, p.sessions_total - p.sessions_used)} wolne z {p.sessions_total} · co {p.min_gap_days} dni · do {plDate(p.valid_until)}
             {p.source === "zamowienie" ? " · z zamówienia" : " · nadany ręcznie"}
           </p>
           {active && next && next.getTime() > Date.now() && <p className="text-xs text-foreground/40">Kolejne spotkanie najwcześniej {plDate(next)}</p>}
