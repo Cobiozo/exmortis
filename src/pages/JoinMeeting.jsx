@@ -5,6 +5,7 @@ import useOnlineText from "@/content/useOnlineText";
 import { plWhenFull } from "@/components/exmortis/events/time";
 import JoinBefore from "@/components/exmortis/events/join/JoinBefore";
 import StudioRoom from "@/components/studio/StudioRoom";
+import GuestJoin from "@/components/studio/GuestJoin";
 import { studioCall } from "@/api/studioRoom";
 import { base44 } from "@/api/base44Client";
 import JoinOpen from "@/components/exmortis/events/join/JoinOpen";
@@ -16,7 +17,15 @@ import WarsawNote from "@/components/exmortis/events/WarsawNote";
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // /spotkania/:slug/dolacz i /:short/dolacz — stan pokoju liczy serwer; link przychodzi dopiero w oknie czasowym.
+// Link udostępnienia (?g=…) — wejście gościa bez zapisu, przez poczekalnię (EXLIVE, 17.12.2026).
 export default function JoinMeeting() {
+  const { slug, short } = useParams();
+  const g = new URLSearchParams(window.location.search).get("g");
+  if (g) return <GuestJoin mode="event" slug={slug || short} g={g} />;
+  return <JoinMeetingRegistered />;
+}
+
+function JoinMeetingRegistered() {
   useNoIndex();
   const { slug, short } = useParams();
   const t = useOnlineText();
