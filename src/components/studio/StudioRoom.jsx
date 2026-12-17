@@ -173,7 +173,7 @@ export default function StudioRoom({initial,onExit}){
       </div>
     </section>}
     {isHost&&<SceneHostBar bridge={bridge} control={control} primary={primary} onSceneShown={()=>{if(!peerRef.current.isMuted)peerRef.current.toggleMute().catch(console.warn);setNote("Mikrofon wyciszony na czas sceny Studia. Włącz go, gdy zaczniesz mówić.");}}/>}
-    {isHost&&<CtaHostForm bridge={bridge} control={control} primary={primary}/>}
+    {isHost&&<CtaHostForm bridge={bridge} control={control} primary={primary} title={title}/>}
     {isHost&&<div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
      {snap.status==="waiting"&&<button className={primary} onClick={()=>run("start")}><Radio size={17}/> Rozpocznij spotkanie</button>}
      <button className={control} onClick={()=>{const q=quality.width===1280?HD_VIDEO_RESOLUTION:DEFAULT_VIDEO_RESOLUTION;setQuality(q);peerRef.current.changeVideoQuality(q);}}>Jakość: {quality.width===1280?"720p":"1080p"}</button>

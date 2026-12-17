@@ -64,7 +64,7 @@ export default function SitePopup() {
     if (!list.length) return null;
     if (preview) return list.find((k) => k.id === previewId) || list[0] || null;
     if (visitDone()) return null;
-    if (SKIP.some((x) => pathname.startsWith(x)) || pathname.endsWith("/dolacz") || pathname.startsWith("/pokoj/")) return null;
+    if (SKIP.some((x) => pathname.startsWith(x)) || pathname.endsWith("/dolacz") || pathname.startsWith("/pokoj/") || pathname.startsWith("/porozmawiajmy")) return null;
     const now = Date.now() + (s?.offset || 0);
     const mem = readMem();
     const here = norm(pathname);

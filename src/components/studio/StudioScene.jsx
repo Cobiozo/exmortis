@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { rozmowaUrl } from "./rozmowa";
 import StudioStage from "@/components/admin/studio/StudioStage";
 import useStudioAudio from "@/components/admin/studio/useStudioAudio";
 import useStudioLibrary from "@/components/admin/studio/useStudioLibrary";
@@ -127,7 +128,8 @@ const CTA_PRESETS = [
   ["Posłuchaj w Głosie", "/glos"],
 ];
 
-export function CtaHostForm({ bridge, control, primary }) {
+export function CtaHostForm({ bridge, control, primary, title }) {
+  const presets = [...CTA_PRESETS, ["Porozmawiajmy", rozmowaUrl(title)]];
   const [label, setLabel] = useState(bridge.cta?.label || "");
   const [url, setUrl] = useState(bridge.cta?.url || "");
   const ok = label.trim() && safeCtaUrl(url);
@@ -145,7 +147,7 @@ export function CtaHostForm({ bridge, control, primary }) {
         ? <button className={primary} onClick={() => bridge.setCta({ ...bridge.cta, on: false })}>Ukryj przycisk</button>
         : <button className={control} disabled={!ok} onClick={() => bridge.setCta({ label: label.trim().slice(0, 60), url: safeCtaUrl(url), on: true })}>Pokaż uczestnikom</button>}
       <div className="flex flex-wrap gap-1 w-full">
-        {CTA_PRESETS.map(([l, u]) => <button key={u} type="button" className={control + " !text-xs"} onClick={() => { setLabel(l); setUrl(u); }}>{l}</button>)}
+        {presets.map(([l, u]) => <button key={u} type="button" className={control + " !text-xs"} onClick={() => { setLabel(l); setUrl(u); }}>{l}</button>)}
       </div>
       {url && !safeCtaUrl(url) && <span role="alert" className="text-amber-200 w-full">Adres musi zaczynać się od https:// albo od „/”.</span>}
     </div>
