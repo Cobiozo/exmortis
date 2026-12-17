@@ -71,7 +71,7 @@ export default function LobbyCheck() {
         <div className="space-y-3">
           {hasVideo
             ? <video ref={videoRef} autoPlay playsInline muted className="w-full aspect-video bg-black object-cover -scale-x-100" aria-label="Podgląd Twojej kamery" />
-            : <p className="flex items-center gap-2 text-sm text-foreground/70"><Camera className="h-4 w-4" aria-hidden="true" /> Kamera niedostępna — możesz wejść tylko z dźwiękiem.</p>}
+            : <p className="flex items-center gap-2 text-sm text-foreground/70"><Camera className="h-4 w-4" aria-hidden="true" /> Kamera niedostępna — sprawdź, czy jest podłączona i czy nie używa jej inny program. Mikrofon działa.</p>}
           <div className="flex items-center gap-3">
             <Mic className="h-4 w-4 text-[#C9A24A]" aria-hidden="true" />
             <div className="h-2 flex-1 bg-white/10" role="meter" aria-label="Poziom mikrofonu" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
