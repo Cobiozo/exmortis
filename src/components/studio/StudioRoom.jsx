@@ -79,7 +79,7 @@ export default function StudioRoom({initial,onExit}){
  const [showBackground,setShowBackground]=useState(false);
  const ownInput=useRef(null);
  const recording=useRoomRecording({micStream:peer.localStream});
- useEffect(()=>{if(isHost)bridge.setRec(!!recording.on);},[isHost,recording.on]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(isHost)bridge.setRec(!!recording.on);},[isHost,recording.on]);
  signalRef.current=async signal=>{
    if(!iceReady||!peerRef.current.isInitialized)throw new Error("Media pending");
    await peerRef.current.handleSignal(signal);
@@ -158,7 +158,7 @@ export default function StudioRoom({initial,onExit}){
   <div className="text-xs uppercase tracking-[0.2em] text-[#C9A24A]">Poczekalnia</div>
   <h2 className="text-2xl md:text-3xl font-semibold">{title}</h2>
   <p className="text-[#F5EFE1]/75">{snap.status==="waiting"?"Prowadzący jeszcze nie rozpoczął spotkania.":"Prowadzący zaraz Cię wpuści."}</p>
-  {!isHost&&<RecBanner on={!!snap.state?.rec}/>}{!isHost&&<LobbyCheck/>}
+  {!isHost&&<LobbyCheck/>}
   {signaling.error&&<p role="alert" className="text-amber-200">{signaling.error}</p>}
   <button className={ui.control+" mx-auto"} onClick={leave}>Opuść poczekalnię</button>
  </section>;
