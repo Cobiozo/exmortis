@@ -4,6 +4,7 @@ const TOKENS = {
   "[BLIK, Przelewy24, karta płatnicza]": "metody", "[24]": "przelozenie_h",
   "[DATA WEJŚCIA W ŻYCIE]": "data_od", "[DOSTAWCA POCZTY]": "poczta",
   "[NAZWA, np. MailerLite]": "newsletter", "[NAZWA]": "biuro",
+  "[OPERATOR USŁUGI EXPRESSTURN]": "turn",
 };
 
 export function fillDocs(text, pola = {}) {
