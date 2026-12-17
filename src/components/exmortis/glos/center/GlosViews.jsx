@@ -49,7 +49,13 @@ export function GlosMuzyka() {
     try { const v = localStorage.getItem("exm_glos_sort"); return SORTS.some(([k]) => k === v) ? v : "wydawnictwo"; } catch { return "wydawnictwo"; }
   });
   const popKeys = usePopular();
-  const pickSort = (v) => { setSort(v); try { localStorage.setItem("exm_glos_sort", v); } catch { /* bez pamięci */ } };
+  const pickSort = (v) => {
+    setSort(v);
+    const next = new URLSearchParams(sp);
+    next.set("sort", v);
+    setSp(next, { replace: true });
+    try { localStorage.setItem("exm_glos_sort", v); } catch { /* bez pamięci */ }
+  };
   const setView = (v) => { const n = new URLSearchParams(sp); if (v === "utwory") n.delete("widok"); else n.set("widok", v); setSp(n, { replace: true }); };
 
   const list = useMemo(() => {

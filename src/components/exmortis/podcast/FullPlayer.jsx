@@ -122,7 +122,7 @@ export default function FullPlayer({ onClose }) {
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-0.5 sm:gap-2">
               {music ? (
-                <button type="button" onClick={() => p.setShuffle(!p.shuffle)} aria-pressed={p.shuffle && p.canShuffle} disabled={!p.canShuffle} aria-label={p.shuffle && p.canShuffle ? "Losowo: włączone" : "Losowo: wyłączone"} className={`${btn} ${p.shuffle && p.canShuffle ? "!text-exm-gold" : "text-exm-muted"}`}><Shuffle className="h-5 w-5" /></button>
+                <button type="button" onClick={() => p.setShuffle()} aria-pressed={p.shuffle && p.canShuffle} disabled={!p.canShuffle} aria-label={p.shuffle && p.canShuffle ? "Losowo: włączone" : "Losowo: wyłączone"} className={`${btn} ${p.shuffle && p.canShuffle ? "!text-exm-gold" : "text-exm-muted"}`}><Shuffle className="h-5 w-5" /></button>
               ) : (
                 <button type="button" onClick={() => p.setRate(RATES[(RATES.indexOf(p.rate) + 1) % RATES.length] || 1)} aria-label={`Prędkość: ${pl(p.rate)}`} className="h-10 min-w-[52px] rounded-full border border-exm-line-strong px-2 text-[13px] font-semibold">{pl(p.rate)}</button>
               )}

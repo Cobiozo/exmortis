@@ -236,7 +236,10 @@ export function PodcastPlayerProvider({ children }) {
     shuffle: mode.shuffle, repeat: mode.repeat,
     canShuffle: queue.filter((item) => item.audio).length > 1,
     // Losowo: nowa kolejność od bieżącego utworu przy każdym włączeniu.
-    setShuffle: (on) => { shufRef.current = { key: "", list: [] }; saveMode({ ...modeRef.current, shuffle: !!on }); },
+    setShuffle: (on = !modeRef.current.shuffle) => {
+      shufRef.current = { key: "", list: [] };
+      saveMode({ ...modeRef.current, shuffle: Boolean(on) });
+    },
     // Powtarzanie: wył. → wszystkich → utworu → wył.
     cycleRepeat: () => saveMode({ ...modeRef.current, repeat: REPEATS[(REPEATS.indexOf(modeRef.current.repeat) + 1) % REPEATS.length] }),
     setQueue: (list, { focus = false } = {}) => {
