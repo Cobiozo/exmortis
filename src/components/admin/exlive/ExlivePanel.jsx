@@ -97,6 +97,7 @@ function PersonalRoom({ onEnter, busy }) {
 // Statystyki spotkania (eventsAdmin exliveStats): same liczby — bez treści rozmów i bez danych osób. Eksport CSV tych samych liczb.
 const STAT_ROWS = [
   ["registered", "Zapisani"], ["attended", "Obecni (wejście z zapisu)"], ["guests_in", "Goście z linku udostępnienia"],
+  ["unique_in", "Uczestnicy w pokoju (bez prowadzącego)"], ["max_concurrent", "Najwięcej osób naraz"], ["avg_minutes", "Średni czas obecności (min)"],
   ["j_before", "Weszli przed startem"], ["j_0_10", "Weszli w pierwszych 10 min"], ["j_10_30", "Weszli 10–30 min po starcie"], ["j_after_30", "Weszli po 30 min"],
   ["chat", "Wiadomości na czacie"], ["questions", "Pytania"], ["reactions", "Reakcje"], ["writers", "Osoby piszące"],
   ["polls", "Ankiety"], ["voters", "Osoby głosujące"], ["removed", "Usunięci z pokoju"],
@@ -132,6 +133,7 @@ function EventStats({ ev }) {
               <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
                 <span>Frekwencja: <b className="text-[#F5EFE1]">{pct === null ? "—" : `${pct}%`}</b></span>
                 {mins !== null && <span>Pokój otwarty: <b className="text-[#F5EFE1]">{mins} min</b></span>}
+                {s.peak_at && <span>Szczyt: <b className="text-[#F5EFE1]">{new Date(s.peak_at).toLocaleTimeString("pl-PL", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit" })}</b></span>}
               </div>
               <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-sm">
                 {STAT_ROWS.map(([k, l]) => <div key={k} className="flex justify-between gap-3 border-b border-white/10 pb-1"><dt className="text-foreground/65">{l}</dt><dd className="font-mono text-[#F5EFE1]">{s[k] ?? 0}</dd></div>)}
@@ -140,7 +142,7 @@ function EventStats({ ev }) {
                 <button type="button" className="btn-ghost text-[11px]" onClick={csv}>Pobierz CSV</button>
                 <button type="button" className="btn-ghost text-[11px]" onClick={load}><RefreshCw size={14} /> Odśwież</button>
               </div>
-              <p className="text-xs text-foreground/55">Same liczby — bez treści rozmów i bez danych osób. Czas obecności każdej osoby i maksymalna liczba jednocześnie będą po dołożeniu zapisu wejść i wyjść.</p>
+              <p className="text-xs text-foreground/55">Same liczby — bez treści rozmów i bez danych osób. Czas obecności liczony co minutę od wpuszczenia do pokoju.</p>
             </>
           )}
         </div>
