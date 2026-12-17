@@ -3,12 +3,13 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { studioCall } from "@/api/studioRoom";
 import StudioRoom from "@/components/studio/StudioRoom";
+import { ROZMOWA_TAG } from "@/components/studio/rozmowa";
 import { useAuth } from "@/lib/AuthContext";
 import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil, Share2, BarChart3 } from "lucide-react";
 
 // EXLIVE — webinary i spotkania online (17.12.2026). Lista spotkań online z ich stanem, zapisami, obecnością
 // i linkiem dla uczestników; pokój otwiera się z karty (silnik pokoju: studioRoom, informatyk).
-const TABS = [["nadchodzace", "Nadchodzące"], ["zakonczone", "Zakończone"], ["pokoj", "Mój pokój"]];
+const TABS = [["nadchodzace", "Nadchodzące"], ["zakonczone", "Zakończone"], ["pokoj", "Mój pokój"], ["rozmowy", "Prośby o rozmowę"]];
 
 function badge(ev) {
   if (ev.status === "Odwołane") return ["Odwołany", "border-red-800 text-red-300"];
@@ -151,6 +152,44 @@ function EventStats({ ev }) {
   );
 }
 
+// Prośby o rozmowę z przycisku „Porozmawiajmy” — wiadomości ze Skrzynki z oznaczeniem; obsługa (status, odpowiedź) w Skrzynce.
+const ST = { nowa: "Nowa", w_toku: "W toku", odpowiedziana: "Odpowiedziana", zamknieta: "Zamknięta" };
+function ContactRequests() {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    base44.functions.invoke("adminDashboard", { action: "inbox" })
+      .then((r) => setRows((r.data?.messages || []).filter((m) => String(m.message || "").startsWith(ROZMOWA_TAG))))
+      .catch((e) => setErr(e.response?.data?.error || e.message));
+  }, []);
+  if (err) return <p role="alert" className="text-red-400 text-sm">{err}</p>;
+  if (!rows) return <p className="technical text-xs gold-text">WCZYTUJĘ…</p>;
+  const when2 = (d) => new Date(d).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (
+    <section className="space-y-3">
+      <p className="text-sm text-foreground/70">Osoby, które po spotkaniu kliknęły „Porozmawiajmy” (przycisk akcji w pokoju). Widzisz je tylko Ty; nikt nie trafia do Listów. Odpowiadasz i zmieniasz status w <Link className="underline" to={`/admin/skrzynka?q=${encodeURIComponent("Prośba o rozmowę")}`}>Skrzynce</Link>.</p>
+      {rows.length === 0 ? <p className="text-foreground/60">Na razie brak próśb o rozmowę.</p> : (
+        <ul className="space-y-2">
+          {rows.map((m) => {
+            const first = String(m.message).split("\n")[0];
+            const ev = first.includes("po spotkaniu:") ? first.split("po spotkaniu:")[1].trim() : "";
+            return (
+              <li key={m.id} className="border hairline p-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span className="text-[#F5EFE1]">{m.name || "Bez imienia"}</span>
+                <span className="text-foreground/60 [overflow-wrap:anywhere]">{m.email}</span>
+                {ev && <span className="text-foreground/70">{ev}</span>}
+                <span className="text-foreground/50">{m.created_date ? when2(m.created_date) : ""}</span>
+                <span className={`technical text-[10px] border rounded-full px-2 py-0.5 ${m.status === "nowa" ? "border-[#C9A24A] text-[#E6C57C]" : "border-white/20 text-white/60"}`}>{ST[m.status] || m.status}</span>
+                {m.pilne && <span className="technical text-[10px] border rounded-full px-2 py-0.5 border-red-500 text-red-300">PILNE</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function EventCard({ ev, onOpen, busy }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState(ev.mode === "webinar" ? "meeting" : "broadcast");
@@ -271,7 +310,7 @@ export default function ExlivePanel() {
         <Link to="/admin/spotkania" className="btn-ghost ml-auto">+ Nowe spotkanie</Link>
       </div>
       {error && <p role="alert" className="text-red-400">{error}</p>}
-      {tab === "pokoj" ? <PersonalRoom onEnter={enterPersonal} busy={busy} /> : events === null ? <p className="technical text-xs gold-text">WCZYTUJĘ…</p>
+      {tab === "rozmowy" ? <ContactRequests /> : tab === "pokoj" ? <PersonalRoom onEnter={enterPersonal} busy={busy} /> : events === null ? <p className="technical text-xs gold-text">WCZYTUJĘ…</p>
         : list.length === 0 ? <p className="text-foreground/60">{tab === "zakonczone" ? "Brak zakończonych spotkań online." : "Brak nadchodzących spotkań online. Dodaj je w Spotkaniach (forma: Online)."}</p>
         : list.map((ev) => <EventCard key={ev.id} ev={ev} busy={busy} onOpen={open} />)}
     </div>

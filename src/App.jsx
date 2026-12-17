@@ -82,6 +82,7 @@ const ZmianaAdresu = lazyPage(() => import('@/pages/ZmianaAdresu'));
 const JoinMeeting = lazyPage(() => import('@/pages/JoinMeeting'));
 import ErrorBoundary from '@/components/errors/ErrorBoundary';
 const Rezerwacja = lazyPage(() => import('@/pages/Rezerwacja'));
+const Porozmawiajmy = lazyPage(() => import('@/pages/Porozmawiajmy'));
 const RezerwacjaTermin = lazyPage(() => import('@/pages/RezerwacjaTermin'));
 const Pobierz = lazyPage(() => import('@/pages/Pobierz'));
 const RezerwacjaZarzadzaj = lazyPage(() => import('@/pages/RezerwacjaZarzadzaj'));
@@ -212,6 +213,7 @@ const AuthenticatedApp = () => {
           <Route path="/polityka-cookies" element={<PolitykaCookies />} />
           <Route path="/odstapienie" element={<Odstapienie />} />
           <Route path="/kontakt" element={<Kontakt />} />
+          <Route path="/porozmawiajmy" element={<Porozmawiajmy />} />
           <Route path="/zacznij" element={<Zacznij />} />
           <Route path="/rezerwacja/termin" element={<RezerwacjaTermin />} />
           <Route path="/pobierz" element={<Pobierz />} />
