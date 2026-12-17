@@ -193,6 +193,21 @@ const handler = async function (req) {
       return Response.json({ events: rows || [] });
     }
 
+    // --- EXLIVE (17.12.2026): wysyłki spotkania — liczby wg rodzaju i stanu oraz ostatnie błędy (adresy zamaskowane) ---
+    if (body.action === "exliveMails") {
+      const id = String(body.id || "");
+      if (!id) return Response.json({ error: "Brak id" }, { status: 400 });
+      const refs = `(SELECT id::text FROM public.registrations WHERE event_id = ${escStr(id)})`;
+      const [sum, errs] = await Promise.all([
+        runSql(base44, `SELECT data->>'kind' AS kind, data->>'status' AS status, COUNT(*)::int AS n, MAX(created_date) AS last
+           FROM public.exm_mailqueue WHERE data->>'ref' IN ${refs} GROUP BY 1, 2 ORDER BY 1, 2`, true),
+        runSql(base44, `SELECT data->>'to_email' AS email, data->>'kind' AS kind, data->>'status' AS status, LEFT(COALESCE(data->>'blad', ''), 200) AS blad, created_date AS at
+           FROM public.exm_mailqueue WHERE data->>'ref' IN ${refs} AND data->>'status' IN ('blad', 'kolejka') ORDER BY created_date DESC LIMIT 20`, true),
+      ]);
+      const mask = (e: string) => { const [u, d] = String(e || "").split("@"); return d ? `${u.slice(0, 2)}***@${d}` : "***"; };
+      return Response.json({ summary: sum || [], problems: (errs || []).map((r: any) => ({ ...r, email: mask(r.email) })) });
+    }
+
     // --- EXLIVE (17.12.2026): statystyki spotkania — same liczby, bez treści rozmów i bez danych osób ---
     if (body.action === "exliveStats") {
       const id = String(body.id || "");
@@ -505,7 +520,7 @@ const handler = async function (req) {
       const evRows = await runSql(
         base44,
         `SELECT id, title, slug, subtitle, event_type, format, start_datetime, duration_minutes,
-           location, join_link, external_url, short_path
+           location, join_link, external_url, short_path, platform
          FROM public.events WHERE id = ${escStr(id)}`,
         true
       );
