@@ -159,7 +159,7 @@ function ContactRequests() {
   const [err, setErr] = useState("");
   useEffect(() => {
     base44.functions.invoke("adminDashboard", { action: "inbox" })
-      .then((r) => setRows((r.data?.messages || r.data?.items || r.data || []).filter?.((m) => String(m.message || "").startsWith(ROZMOWA_TAG)) || []))
+      .then((r) => setRows((r.data?.messages || []).filter((m) => String(m.message || "").startsWith(ROZMOWA_TAG))))
       .catch((e) => setErr(e.response?.data?.error || e.message));
   }, []);
   if (err) return <p role="alert" className="text-red-400 text-sm">{err}</p>;
