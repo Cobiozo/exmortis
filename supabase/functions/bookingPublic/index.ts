@@ -53,13 +53,16 @@ async function packageEarliest(base44, packageIds) {
   const ids = (packageIds || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x)));
   if (!ids.length) return {};
   const rows = await runSql(base44,
-    `SELECT pk.id, pk.min_gap_days, (SELECT max(k.starts_at) FROM public.bk_bookings k WHERE k.package_id = pk.id AND k.status IN ('POTWIERDZONA','ODBYLA_SIE')) AS last_start
+    `SELECT pk.id, pk.min_gap_days, (SELECT count(*) FROM public.bk_bookings k WHERE k.package_id = pk.id AND k.status = 'ODBYLA_SIE')::int AS done_count,
+          (SELECT count(*) FROM public.bk_bookings k WHERE k.package_id = pk.id AND k.status = 'POTWIERDZONA')::int AS booked_count,
+          (SELECT count(*) FROM public.bk_bookings k WHERE k.package_id = pk.id AND k.status = 'NIEOBECNOSC')::int AS noshow_count, (SELECT max(k.starts_at) FROM public.bk_bookings k WHERE k.package_id = pk.id AND k.status IN ('POTWIERDZONA','ODBYLA_SIE')) AS last_start
      FROM public.bk_packages pk WHERE pk.id IN (${ids.map((x) => `${escStr(x)}::uuid`).join(",")})`, true);
   const out = {};
   for (const r of rows || []) {
     const gap = Number(r.min_gap_days) || 0;
     out[r.id] = {
       last_start: r.last_start || null,
+      done_count: Number(r.done_count) || 0, booked_count: Number(r.booked_count) || 0, noshow_count: Number(r.noshow_count) || 0,
       earliest: r.last_start && gap > 0 ? new Date(new Date(r.last_start).getTime() + gap * 864e5).toISOString() : null,
     };
   }
@@ -221,7 +224,8 @@ const handler = async function (req) {
       const r = await rpc(base44, "bk_my_sessions", { p: { user_id: me.id, email: String(me.email || "").toLowerCase() } });
       const out = r || { packages: [], bookings: [] };
       const early = await packageEarliest(base44, (out.packages || []).map((p) => p.id)).catch(() => ({}));
-      out.packages = (out.packages || []).map((p) => ({ ...p, next_possible: early[p.id]?.earliest || null }));
+      out.packages = (out.packages || []).map((p) => ({ ...p, next_possible: early[p.id]?.earliest || null,
+        done_count: early[p.id]?.done_count ?? null, booked_count: early[p.id]?.booked_count ?? null, noshow_count: early[p.id]?.noshow_count ?? null }));
       out.has_access = out.packages.some((p) => p.sessions_left > 0);
       return Response.json(out);
     }
