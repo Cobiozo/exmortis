@@ -24,6 +24,7 @@ const Glos = lazyPage(() => import('@/pages/Glos'));
 const GlosUtwor = lazyPage(() => import('@/pages/GlosUtwor'));
 const GlosCenter = lazyPage(() => import('@/pages/GlosCenter'));
 const TestPage = lazyPage(() => import('@/pages/TestPage'));
+const PokojOsobisty = lazyPage(() => import('@/pages/PokojOsobisty'));
 const Events = lazyPage(() => import('@/pages/Events'));
 const Login = lazyPage(() => import('@/pages/Login'));
 const RegisterGate = lazyPage(() => import('@/components/prelaunch/RegisterGate'));
@@ -203,6 +204,7 @@ const AuthenticatedApp = () => {
           <Route path="/spotkania/:slug" element={<CmsRoutePage slug="_spotkanie" />} />
           <Route path="/spotkania/:slug/dolacz" element={<JoinMeeting />} />
           <Route path="/:short/dolacz" element={<JoinMeeting />} />
+          <Route path="/pokoj/:slug" element={<PokojOsobisty />} />
           <Route path="/polityka-prywatnosci" element={<PrivacyPolicy />} />
           <Route path="/umowa-powrot" element={<UmowaPowrot />} />
           <Route path="/powrot/platnosc" element={<PowrotPlatnosc />} />

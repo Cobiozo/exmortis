@@ -34,8 +34,8 @@ import { studioCall } from "@/api/studioRoom";
 
 // Original engine signal/participant contract; transport is an authenticated
 // batched exchange for Exmortis accounts AND guests with personal event links.
-export function useRoomSignaling({ session, enabled, onSignal, onClosed }: {
-  session: string; enabled: boolean;
+export function useRoomSignaling({ session, enabled, onSignal, onClosed, idleMs }: {
+  session: string; enabled: boolean; idleMs?: { current: number };
   onSignal: (signal:RoomSignal)=>Promise<void>|void; onClosed: (reason:string)=>void;
 }) {
   const [snapshot,setSnapshot]=useState<any>({participants:[],lobby:[],messages:[],admitted:false});
@@ -96,7 +96,7 @@ export function useRoomSignaling({ session, enabled, onSignal, onClosed }: {
         if(!active)return;setConnected(false);failures++;setError(e.message||"Ponawianie połączenia");
       }finally{
         busy=false;
-        if(active&&!closed)schedule(failures?Math.min(8000,500*2**Math.min(failures,4)):outgoing.current.length?80:750);
+        if(active&&!closed)schedule(failures?Math.min(8000,500*2**Math.min(failures,4)):outgoing.current.length?80:(idleMs?.current||750));
       }
     }
     wake.current=()=>{if(!busy)schedule(20);};
