@@ -18,6 +18,7 @@ const GROUPS = [
   ]],
   ["Dostawcy usług (Polityka prywatności)", "Firmy, które przetwarzają dane w Twoim imieniu.", [
     ["poczta", "Dostawca poczty e-mail"], ["newsletter", "Narzędzie do newslettera", "np. MailerLite"], ["biuro", "Biuro rachunkowe"],
+    ["turn", "Serwer pośredniczący połączeń wideo (ExpressTURN) — firma i siedziba", "pełna nazwa firmy, adres"],
   ]],
 ];
 const NAMES = { regulamin: "Regulamin", prywatnosc: "Polityka prywatności", cookies: "Polityka cookies", umowa_powrot: "Umowa POWRÓT" };
