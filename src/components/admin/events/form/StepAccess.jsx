@@ -3,6 +3,7 @@ import { Field, Input, Group, Chips, Toggle, inputCls } from "./ui";
 import { REG_TYPES } from "./eventForm";
 import JoinPreviewLinks from "./JoinPreviewLinks";
 import RecordingField from "./RecordingField";
+import ZoomChoice from "@/components/admin/zoom/ZoomChoice";
 
 export default function StepAccess(p) {
   const { form: f, set } = p;
@@ -26,7 +27,25 @@ export default function StepAccess(p) {
           </div>
         ) : (
           <div className="space-y-5">
-            <div className="border hairline p-4 text-sm"><strong>Studio spotkań Exmortis</strong><p className="text-foreground/60 mt-1">Pokój WebRTC otwiera administrator w zakładce Studio spotkań. Zapisani uczestnicy otrzymają osobisty link dołączenia.</p></div>
+            <Field id="platform" label="Gdzie odbywa się spotkanie">
+              <Chips label="Platforma" value={f.platform === "zoom" ? "zoom" : "exlive"} options={[["exlive", "EXLIVE (pokój EXMORTIS)"], ["zoom", "Zoom (awaryjnie)"]]} onChange={(v) => set({ platform: v })} />
+            </Field>
+            {f.platform === "zoom" ? (
+              <div className="space-y-5">
+                <p className="text-sm text-foreground/60 leading-relaxed">Zapisani wchodzą tym samym osobistym linkiem z e-maila — strona dołączenia przekieruje ich do Zooma. Możesz w każdej chwili wrócić do EXLIVE.</p>
+                <Field id="join_link_choice" label="Link do pokoju Zoom">
+                  <ZoomChoice link={f.join_link} withPassword error={p.errors?.join_link} onSet={({ link, haslo }) => set({ join_link: link, join_password: haslo })}>
+                    <div className="grid md:grid-cols-2 gap-5">
+                      <Input id="join_link" type="url" inputMode="url" label="Link do Zoom (dla uczestników, z wbudowanym hasłem)" hint="Możesz dodać później, nawet w dniu spotkania. Zapisani dostają osobisty adres strony dołączenia, nie ten link." {...p} />
+                      <Input id="join_password" label="Hasło do pokoju (opcjonalnie)" hint="Gdy link nie ma wbudowanego hasła" {...p} />
+                    </div>
+                  </ZoomChoice>
+                </Field>
+                <Toggle id="zoom_faq" label="Pokaż pytania o Zoom na stronie spotkania" checked={f.zoom_faq !== false} onChange={(v) => set({ zoom_faq: v })} />
+              </div>
+            ) : (
+              <div className="border hairline p-4 text-sm"><strong>EXLIVE</strong><p className="text-foreground/60 mt-1">Pokój otwierasz w panelu: EXLIVE — webinary i spotkania. Zapisani dostają osobisty link dołączenia.</p></div>
+            )}
             <Input id="open_minutes" type="number" min="0" max="120" inputMode="numeric" label="Otwarcie pokoju: minut przed startem" {...p} />
             <Input id="short_path" label="Krótki adres (opcjonalnie)" hint={f.short_path ? `Także /${f.short_path}/dolacz` : "np. 1-listopada"} {...p} />
             <JoinPreviewLinks slug={f.id ? f.slug : ""} />
