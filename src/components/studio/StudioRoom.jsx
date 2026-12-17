@@ -38,7 +38,9 @@ export default function StudioRoom({initial,onExit}){
  const signalRef=useRef(async()=>{});
  const onSignal=useCallback(s=>signalRef.current(s),[]);
  const onClosed=useCallback(reason=>{setClosed(reason);},[]);
- const signaling=useRoomSignaling({session,enabled:!closed,onSignal,onClosed});
+ // Widz webinaru (bez głosu) pyta serwer rzadziej — mniejsze obciążenie przy dużej liczbie osób (EXLIVE, 17.12.2026).
+ const idleMs=useRef(750);
+ const signaling=useRoomSignaling({session,enabled:!closed,onSignal,onClosed,idleMs});
  const snap=signaling.snapshot, self=snap.participants?.find(p=>p.user_id===userId);
  // Scena Studia spotkań (odliczanie, przerwa, zakończenie) — stan od prowadzącego.
  const bridge=useSceneBridge({isHost,action:signaling.action});
@@ -46,6 +48,7 @@ export default function StudioRoom({initial,onExit}){
  const sceneOn=!!(scene?.on&&scene?.live?.on);
  useEffect(()=>{if(snap.poll?.is_active)setTab("poll");},[snap.poll?.id]);
  const canSpeak=isHost||((snap.mode||initial.mode)!=="broadcast")||!!self?.is_speaker;
+ idleMs.current=canSpeak?750:2000;
  const permitted=useRef(canSpeak);permitted.current=canSpeak;
  const onStream=useCallback((id,stream)=>setStreams(prev=>({...prev,[id]:stream})),[]);
  const onRemoved=useCallback(id=>setStreams(prev=>{const n={...prev};delete n[id];return n}),[]);
