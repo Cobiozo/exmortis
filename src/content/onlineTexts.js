@@ -7,7 +7,7 @@ export const ONLINE_BLOCKS = [
   { key: "po", label: "Po spotkaniu", type: "text", default: "Spotkanie się zakończyło. Dziękuję za ten wieczór." },
   { key: "odwolane", label: "Spotkanie odwołane", type: "text", default: "To spotkanie zostało odwołane." },
   { key: "faq.imie.q", label: "FAQ 1 — pytanie", type: "text", default: "Czy inni uczestnicy zobaczą moje imię?" },
-  { key: "faq.imie.a", label: "FAQ 1 — odpowiedź", type: "text", default: "Nie. To webinar: uczestnicy nie widzą się nawzajem. Widzisz i słyszysz tylko mnie. Pytania możesz zadać anonimowo." },
-  { key: "faq.zoom.q", label: "FAQ 2 — pytanie", type: "text", default: "Czy muszę instalować Zoom?" },
-  { key: "faq.zoom.a", label: "FAQ 2 — odpowiedź", type: "text", default: "Na komputerze możesz dołączyć przez przeglądarkę. Na telefonie potrzebna jest aplikacja Zoom — najlepiej zainstaluj ją dzień wcześniej." },
+  { key: "faq.imie.a", label: "FAQ 1 — odpowiedź", type: "text", default: "Nie. To webinar: uczestnicy nie widzą się nawzajem, a Twoje imię widzi tylko prowadzący. Widzisz i słyszysz tylko mnie. Pytanie wysłane jako „pytanie” widzę tylko ja; wiadomość na czacie widzą wszyscy." },
+  { key: "faq.zoom.q", label: "FAQ 2 — pytanie", type: "text", default: "Czy muszę coś instalować?" },
+  { key: "faq.zoom.a", label: "FAQ 2 — odpowiedź", type: "text", default: "Nie. Spotkanie działa w przeglądarce na komputerze i telefonie. Wystarczy otworzyć przycisk z e-maila i włączyć dźwięk. W poczekalni możesz sprawdzić kamerę i mikrofon." },
 ];
