@@ -178,7 +178,9 @@ const handler = async function (req) {
            (SELECT COUNT(*) FROM public.registrations r
              WHERE r.event_id = e.id AND r.status IN ('Zapisany','Obecny'))::int AS registered,
            (SELECT COUNT(*) FROM public.registrations r
-             WHERE r.event_id = e.id AND r.status = 'Lista rezerwowa')::int AS waitlist
+             WHERE r.event_id = e.id AND r.status = 'Lista rezerwowa')::int AS waitlist,
+           (SELECT COUNT(*) FROM public.registrations r
+             WHERE r.event_id = e.id AND (r.joined_at IS NOT NULL OR r.status = 'Obecny'))::int AS attended
          FROM public.events e
          ORDER BY COALESCE(e.start_datetime, e.created_at) DESC`,
         true
