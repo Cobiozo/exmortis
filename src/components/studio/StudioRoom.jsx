@@ -1,5 +1,5 @@
 import React,{useState,useRef,useEffect,useCallback,useMemo} from "react";
-import { Mic,MicOff,Video,VideoOff,MonitorUp,MonitorOff,PhoneOff,Hand,Users,MessageCircle,MessageSquareText,BarChart3,Radio,RefreshCw,LayoutGrid,Focus,Droplets,Presentation,CircleDot,Square,Settings2,X,Copy } from "lucide-react";
+import { Mic,MicOff,Video,VideoOff,MonitorUp,MonitorOff,PhoneOff,Hand,Users,MessageCircle,MessageSquareText,BarChart3,Radio,RefreshCw,LayoutGrid,Focus,Droplets,Presentation,CircleDot,Square,Settings2,X,Copy,MoreHorizontal,UserPlus,Check } from "lucide-react";
 import { useWebRTCPeer, DEFAULT_VIDEO_RESOLUTION, HD_VIDEO_RESOLUTION } from "@/hooks/useWebRTCPeer";
 import { useRoomSignaling } from "@/hooks/useRoomSignaling";
 import { useDeviceInfo } from "@/hooks/useDeviceInfo";
@@ -24,12 +24,12 @@ import useCleanRecording from "./room/useCleanRecording";
 // pytania, reakcje, treści sceny, nagrywanie na hosting) w kolorach Exmortis. Silnik połączeń bez zmian.
 const noStreams={};
 
-function VideoTile({stream,name,local=false,off=false,muted=false,share=false,speaking=false,compact=false,host=false}){
+function VideoTile({stream,name,local=false,off=false,muted=false,share=false,speaking=false,compact=false,host=false,tall=false}){
  const ref=useRef(null);const [blocked,setBlocked]=useState(false);
  const play=useCallback(()=>{const el=ref.current;if(el){el.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}},[]);
  useEffect(()=>{const el=ref.current;if(!el)return;el.srcObject=stream||null;if(stream)play();return()=>{el.srcObject=null;};},[stream,play]);
  useEffect(()=>{const fn=()=>{if(document.visibilityState==="visible")play()};document.addEventListener("visibilitychange",fn);return()=>document.removeEventListener("visibilitychange",fn)},[play]);
- return <div className={`relative overflow-hidden rounded-xl bg-[#151515] border-2 ${speaking?"border-[#C9A24A]":"border-white/10"} aspect-video min-w-0 transition-colors`}>
+ return <div className={`relative overflow-hidden rounded-xl bg-[#151515] border-2 ${speaking?"border-[#C9A24A]":"border-white/10"} ${tall?"aspect-[3/4] sm:aspect-video":"aspect-video"} min-w-0 transition-colors`}>
   <video ref={ref} autoPlay playsInline muted={local} className={`h-full w-full ${share?"object-contain":"object-cover"} ${local&&!share?"-scale-x-100":""} ${off?"opacity-0":""}`} />
   {(!stream||off)&&<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none bg-gradient-to-b from-[#1b1813] to-[#0f0f10]"><div className={`rounded-full ${compact?"w-10 h-10 text-sm":"w-16 h-16 text-xl"} grid place-content-center bg-[#292420] text-[#E6C57C] font-semibold`}>{initials(name)}</div>{!compact&&<span className="text-sm text-[#F5EFE1]/80">{name}</span>}</div>}
   {blocked&&stream&&!local&&<button className={ui.primary+" absolute top-2 left-2"} onClick={play}>Włącz dźwięk</button>}
@@ -50,6 +50,11 @@ export default function StudioRoom({initial,onExit}){
  const [sheet,setSheet]=useState(false);       // telefon: panel boczny jako arkusz
  const [hostTools,setHostTools]=useState(false); // narzędzia prowadzącego
  const [stageMenu,setStageMenu]=useState(false); // „Pokaż na scenie”
+ const [more,setMore]=useState(false);           // telefon: „Więcej” — rzadziej używane przyciski
+ const [copied,setCopied]=useState(false);
+ const [liveSince,setLiveSince]=useState(null),[now,setNow]=useState(Date.now());
+ // Układ z makiet (18.12.2026): pokój na całym ekranie, bez nagłówka strony, panelu i odtwarzacza w tle.
+ useEffect(()=>{const b=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=b;};},[]);
  const active=useRef(true);
  const signalRef=useRef(async()=>{});
  const onSignal=useCallback(s=>signalRef.current(s),[]);
@@ -70,6 +75,10 @@ export default function StudioRoom({initial,onExit}){
  const reactions=useRoomReactions({incoming:snap.reactions,sendChat:signaling.sendChat});
  useEffect(()=>{if(snap.poll?.is_active&&snap.poll?.my_vote==null&&!isHost){setTab("poll");}},[snap.poll?.id]);
  const canSpeak=isHost||mode!=="broadcast"||!!self?.is_speaker;
+ useEffect(()=>{if(snap.status==="live"&&!liveSince)setLiveSince(Date.now());},[snap.status,liveSince]);
+ useEffect(()=>{if(!liveSince)return undefined;const id=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id);},[liveSince]);
+ const clock=liveSince?(()=>{const t=Math.max(0,Math.floor((now-liveSince)/1000)),p=n=>String(n).padStart(2,"0");return `${p(Math.floor(t/3600))}:${p(Math.floor(t/60)%60)}:${p(t%60)}`;})():"";
+ const invite=async()=>{if(!initial.invite_url)return;try{await navigator.clipboard.writeText(initial.invite_url);setCopied(true);setTimeout(()=>setCopied(false),1800);}catch{setNote(`Link do pokoju: ${initial.invite_url}`);}};
  idleMs.current=canSpeak?750:2000;
  const onStream=useCallback((id,stream)=>setStreams(prev=>({...prev,[id]:stream})),[]);
  const onRemoved=useCallback(id=>setStreams(prev=>{const n={...prev};delete n[id];return n}),[]);
@@ -163,11 +172,11 @@ export default function StudioRoom({initial,onExit}){
  if(tab==="chat"&&(sheet||typeof window==="undefined"||window.innerWidth>=1024))seenChat.current=chatCount;
  const unreadChat=Math.max(0,chatCount-seenChat.current);
 
- if(closed)return <section className="min-h-[65svh] p-8 text-center grid place-content-center gap-5 bg-[#0C0C0D] text-[#F5EFE1] rounded-xl"><h2 className="text-2xl">{closed}</h2><button className={ui.primary} onClick={onExit}>Wróć</button></section>;
- if(!snap.admitted||!iceReady)return <section className="min-h-[65svh] p-6 md:p-10 text-center grid place-content-center gap-5 bg-[#0C0C0D] text-[#F5EFE1] rounded-xl border border-white/10">
+ if(closed)return <section className="fixed inset-0 z-[200] overflow-y-auto p-8 text-center grid place-content-center gap-5 bg-[#0C0C0D] text-[#F5EFE1]"><h2 className="text-2xl">{closed}</h2><button className={ui.primary} onClick={onExit}>Wróć</button></section>;
+ if(!snap.admitted||!iceReady)return <section className="fixed inset-0 z-[200] overflow-y-auto p-6 md:p-10 text-center grid place-content-center gap-5 bg-[#0C0C0D] text-[#F5EFE1]">
   {sceneOn?<div className="w-full max-w-3xl mx-auto"><SceneView scene={scene}/></div>:<div className="mx-auto grid h-16 w-16 place-content-center rounded-full border border-[#C9A24A]/50"><Radio className="text-[#C9A24A] animate-pulse"/></div>}
   <div className="text-xs uppercase tracking-[0.2em] text-[#C9A24A]">Poczekalnia</div>
-  <h2 className="text-2xl md:text-3xl font-semibold">{title}</h2>
+  <h2 className="shop-heading text-3xl md:text-4xl">{title}</h2>
   <p className="text-[#F5EFE1]/75">{snap.status==="waiting"?"Prowadzący jeszcze nie rozpoczął spotkania.":"Prowadzący zaraz Cię wpuści."}</p>
   {!isHost&&<LobbyCheck/>}
   {signaling.error&&<p role="alert" className="text-amber-200">{signaling.error}</p>}
@@ -193,6 +202,17 @@ export default function StudioRoom({initial,onExit}){
   ["poll","Ankieta",BarChart3,snap.poll?.is_active&&snap.poll?.my_vote==null&&!isHost?1:0],
  ];
  const openTab=(t)=>{setTab(t);setSheet(true);};
+ const hostToolsEl=<section className={ui.panel+" p-3 space-y-3"} aria-label="Narzędzia prowadzącego">
+     <div className="flex flex-wrap gap-2">
+      {snap.status==="waiting"&&<button className={ui.primary} onClick={()=>run("start")}><Radio size={17}/> Rozpocznij spotkanie</button>}
+      <button className={ui.control} onClick={()=>{const q=quality.width===1280?HD_VIDEO_RESOLUTION:DEFAULT_VIDEO_RESOLUTION;setQuality(q);peerRef.current.changeVideoQuality(q);}}>Jakość obrazu: {quality.width===1280?"720p":"1080p"}</button>
+      <button className={ui.control+" sm:hidden"} onClick={recording.on?recording.stop:recording.start}>{recording.on?"Zakończ nagranie":"Nagraj"}</button>
+      <button className={clean.on?ui.danger:ui.control} onClick={clean.on?clean.stop:clean.start} title="Tylko Ty i osoby na scenie, plik na Twoim komputerze — do obróbki">{clean.on?<><Square size={14}/> Zakończ nagrywanie na komputer</>:<><CircleDot size={14}/> Nagraj na komputer (Ty i prelegenci)</>}</button>
+      <button className={ui.danger} onClick={()=>{if(window.confirm("Zakończyć spotkanie dla wszystkich?"))run("end")}}>Zakończ dla wszystkich</button>
+     </div>
+     <SceneHostBar bridge={bridge} control={ui.control} primary={ui.primary} onSceneShown={()=>{if(!peerRef.current.isMuted)peerRef.current.toggleMute().catch(console.warn);setNote("Mikrofon wyciszony na czas sceny Studia. Włącz go, gdy zaczniesz mówić.");}}/>
+     <CtaHostForm bridge={bridge} control={ui.control} primary={ui.primary} title={title}/>
+    </section>;
 
  const panel=<div className="flex h-full min-h-0 flex-col">
   <div className="grid grid-cols-4 gap-1 border-b border-white/10 p-1" role="tablist">
@@ -206,25 +226,34 @@ export default function StudioRoom({initial,onExit}){
   </div>
  </div>;
 
- return <section className="relative bg-[#0C0C0D] text-[#F5EFE1] min-h-[85svh] rounded-xl border border-white/10 overflow-hidden" aria-label="Studio spotkań EXLIVE">
+ return <section className="fixed inset-0 z-[200] flex flex-col bg-[#0C0C0D] text-[#F5EFE1] overflow-hidden" aria-label="Studio spotkań EXLIVE">
   <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-3 py-3 md:px-5">
    <div className="min-w-0">
     <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#C9A24A]">Exmortis · EXLIVE
      {snap.status==="live"&&<span className="inline-flex items-center gap-1 rounded-full bg-red-700/90 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-white"><span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse"/>Na żywo</span>}
-     {recording.on&&<span className="inline-flex items-center gap-1 rounded-full border border-red-500 px-2 py-0.5 text-[10px] text-red-300"><CircleDot size={10}/>Nagrywanie</span>}
+     {(recording.on||clean.on)&&<span className="inline-flex items-center gap-1 rounded-full border border-red-500 px-2 py-0.5 text-[10px] text-red-300"><CircleDot size={10}/>REC</span>}
     </div>
-    <h2 className="truncate text-lg md:text-xl font-semibold">{title}</h2>
+    <h2 className="shop-heading truncate text-xl md:text-2xl">{title}</h2>
    </div>
    <div className="flex items-center gap-3 text-xs text-[#F5EFE1]/65">
+    {clock&&<span className="font-mono text-[#F5EFE1]/80" aria-label="Czas trwania">{clock}</span>}
+    {isHost&&initial.invite_url&&<button className={ui.primary+" !min-h-8 !py-1"} onClick={invite}>{copied?<Check size={14}/>:<UserPlus size={14}/>}<span className="hidden sm:inline">{copied?"Skopiowano link":"Zaproś"}</span></button>}
     <span title={ice.turnEnabled?"Połączenie przez ExpressTURN":"Połączenie bezpośrednie"}>{signaling.isConnected?"● Połączono":"○ Ponawianie…"}</span>
     <span className="inline-flex items-center gap-1"><Users size={14}/>{members.length+1}</span>
    </div>
   </header>
 
+  {isHost&&snap.lobby?.length>0&&<div className="flex flex-wrap items-center gap-2 border-b border-[#C9A24A]/40 bg-[#C9A24A]/10 px-3 py-2 md:px-5" role="status" aria-live="polite">
+   <span className="text-xs uppercase tracking-[0.18em] text-[#E6C57C]">W poczekalni</span>
+   {snap.lobby.slice(0,3).map(p=><span key={p.user_id} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 py-1 pl-3 pr-1 text-sm">{p.display_name}
+    <button className={ui.small+" !border-[#C9A24A] !text-[#E6C57C]"} onClick={()=>run("admit",{target:p.user_id})}>Wpuść</button>
+    <button className={ui.small} onClick={()=>run("kick",{target:p.user_id})}>Odrzuć</button></span>)}
+   {snap.lobby.length>3&&<button className={ui.small} onClick={()=>openTab("people")}>+{snap.lobby.length-3} — zobacz wszystkich</button>}
+  </div>}
   {(note||signaling.error||peer.error||stage.error)&&<p className="border-b border-amber-900/40 bg-amber-950/30 px-4 py-2 text-sm text-amber-200" role="status">{note||signaling.error||peer.error||stage.error}</p>}
 
-  <div className="grid lg:grid-cols-[minmax(0,1fr)_360px]">
-   <div className="min-w-0 space-y-3 p-3 md:p-4">
+  <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
+   <div className="min-w-0 min-h-0 space-y-3 overflow-y-auto p-3 md:p-4">
     {!isHost&&<RecBanner on={!!snap.state?.rec}/>}
     {!isHost&&<CtaView cta={snap.state?.cta}/>}
     <PinnedQuestion pinned={snap.pinned}/>
@@ -233,7 +262,11 @@ export default function StudioRoom({initial,onExit}){
      {sceneOn&&<SceneView scene={scene} preview={isHost}/>}
      {!sceneOn&&contentOn&&<RoomStage content={content} isHost={isHost} publish={stage.publish}/>}
      {!sceneOn&&!contentOn&&showShare&&layout==="spotlight"&&<div className="grid gap-2">{shareTiles}</div>}
-     {!sceneOn&&!focusMode&&<div className={`grid gap-2 ${gridCols}`}>
+     {!sceneOn&&!focusMode&&canSpeak&&visible.length===1&&!showShare&&<div className="relative sm:grid sm:grid-cols-2 sm:gap-2">
+       <VideoTile tall stream={streams[visible[0].user_id]} name={visible[0].display_name} off={visible[0].is_video_off} muted={visible[0].is_muted} host={visible[0].is_host} speaking={speaking?.get?.(visible[0].user_id)}/>
+       <div className="absolute right-2 top-2 z-10 w-28 sm:static sm:w-auto sm:order-first"><VideoTile compact stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost}/></div>
+     </div>}
+     {!sceneOn&&!focusMode&&!(canSpeak&&visible.length===1&&!showShare)&&<div className={`grid gap-2 ${gridCols}`}>
        {layout==="grid"&&showShare&&shareTiles}
        {cameraTiles(false)}
        {!canSpeak&&!visible.length&&<div className="grid aspect-video place-content-center rounded-xl border border-white/10 bg-[#121212] p-8 text-center text-[#F5EFE1]/70">Oczekiwanie na prowadzącego.</div>}
@@ -244,21 +277,22 @@ export default function StudioRoom({initial,onExit}){
     {sceneOn&&!isHost&&speakerCount>0&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:hidden">{cameraTiles(true)}</div>}
 
     {/* Pasek sterowania */}
-    <nav className="sticky bottom-0 z-10 -mx-3 flex flex-wrap items-start justify-center gap-x-2 gap-y-3 border-t border-white/10 bg-[#0C0C0D]/95 px-2 pb-3 pt-3 backdrop-blur md:-mx-4" aria-label="Sterowanie pokojem">
+    <nav className="sticky bottom-0 z-10 -mx-3 flex flex-nowrap sm:flex-wrap items-start justify-around sm:justify-center gap-x-2 gap-y-3 border-t border-white/10 bg-[#0C0C0D]/95 px-2 pb-3 pt-3 backdrop-blur md:-mx-4" aria-label="Sterowanie pokojem">
      {canSpeak&&<>
       <button className={ui.round} onClick={()=>media("mic")} disabled={busy||!!self?.force_muted} aria-pressed={!peer.isMuted}><span className={peer.isMuted?ui.discOff:ui.disc}>{peer.isMuted?<MicOff size={20}/>:<Mic size={20}/>}</span>Mikrofon</button>
       <button className={ui.round} onClick={()=>media("cam")} disabled={busy} aria-pressed={!peer.isVideoOff}><span className={peer.isVideoOff?ui.discOff:ui.disc}>{peer.isVideoOff?<VideoOff size={20}/>:<Video size={20}/>}</span>Kamera</button>
       <button className={ui.round+" hidden sm:flex"} onClick={()=>media("screen")} disabled={busy||!navigator.mediaDevices?.getDisplayMedia} aria-pressed={peer.isScreenSharing}><span className={peer.isScreenSharing?ui.discOn:ui.disc}>{peer.isScreenSharing?<MonitorOff size={20}/>:<MonitorUp size={20}/>}</span>Ekran</button>
-      {background.supported&&<button className={ui.round} onClick={()=>setShowBackground(v=>!v)} aria-expanded={showBackground}><span className={background.choice.kind!=="none"?ui.discOn:ui.disc}><Droplets size={20}/></span>Tło</button>}
+      {background.supported&&<button className={ui.round+" hidden sm:flex"} onClick={()=>setShowBackground(v=>!v)} aria-expanded={showBackground}><span className={background.choice.kind!=="none"?ui.discOn:ui.disc}><Droplets size={20}/></span>Tło</button>}
      </>}
      {!isHost&&<button className={ui.round} onClick={()=>setRaised(v=>!v)} aria-pressed={raised}><span className={raised?ui.discOn:ui.disc}><Hand size={20}/></span>{raised?"Opuść rękę":"Ręka"}</button>}
-     <ReactionPicker onPick={reactions.send} disabled={!!self?.chat_muted}/>
-     {isHost&&<button className={ui.round} onClick={()=>setStageMenu(v=>!v)} aria-expanded={stageMenu}><span className={contentOn?ui.discOn:ui.disc}><Presentation size={20}/></span>Pokaż</button>}
+     <span className="hidden sm:contents"><ReactionPicker onPick={reactions.send} disabled={!!self?.chat_muted}/></span>
+     {isHost&&<button className={ui.round+" hidden sm:flex"} onClick={()=>setStageMenu(v=>!v)} aria-expanded={stageMenu}><span className={contentOn?ui.discOn:ui.disc}><Presentation size={20}/></span>Pokaż</button>}
      {isHost&&<button className={ui.round+" hidden sm:flex"} onClick={recording.on?recording.stop:recording.start}><span className={recording.on?ui.discOff:ui.disc}>{recording.on?<Square size={18}/>:<CircleDot size={20}/>}</span>{recording.on?"Zakończ nagr.":"Nagraj"}</button>}
      <button className={ui.round+" hidden sm:flex"} onClick={()=>setLayout(v=>v==="spotlight"?"grid":"spotlight")}><span className={ui.disc}>{layout==="spotlight"?<LayoutGrid size={20}/>:<Focus size={20}/>}</span>{layout==="spotlight"?"Siatka":"Scena"}</button>
      <button className={ui.round+" lg:hidden"} onClick={()=>openTab(tab)}><span className={ui.disc}><MessageCircle size={20}/></span><span className="inline-flex items-center">Czat<Badge n={unreadChat+openQuestions+(isHost?(snap.lobby?.length||0):0)}/></span></button>
-     {isHost&&<button className={ui.round} onClick={()=>setHostTools(v=>!v)} aria-expanded={hostTools}><span className={hostTools?ui.discOn:ui.disc}><Settings2 size={20}/></span>Prowadzący</button>}
-     <button className={ui.round} onClick={()=>visible.forEach(p=>peerRef.current.reconnectToPeer(p.user_id))} title="Połącz ponownie obraz i dźwięk"><span className={ui.disc}><RefreshCw size={18}/></span>Ponów</button>
+     {isHost&&<button className={ui.round+" hidden sm:flex"} onClick={()=>setHostTools(v=>!v)} aria-expanded={hostTools}><span className={hostTools?ui.discOn:ui.disc}><Settings2 size={20}/></span>Prowadzący</button>}
+     <button className={ui.round+" sm:hidden"} onClick={()=>setMore(true)} aria-expanded={more}><span className={ui.disc}><MoreHorizontal size={20}/></span>Więcej</button>
+     <button className={ui.round+" hidden sm:flex"} onClick={()=>visible.forEach(p=>peerRef.current.reconnectToPeer(p.user_id))} title="Połącz ponownie obraz i dźwięk"><span className={ui.disc}><RefreshCw size={18}/></span>Ponów</button>
      <button className={ui.round} onClick={leave}><span className={ui.discDanger}><PhoneOff size={20}/></span>Wyjdź</button>
     </nav>
 
@@ -291,25 +325,31 @@ export default function StudioRoom({initial,onExit}){
       {recording.link&&<div className="flex flex-wrap gap-2"><a className={ui.primary} href={recording.link} target="_blank" rel="noopener noreferrer">Otwórz nagranie</a><button className={ui.control} onClick={()=>navigator.clipboard?.writeText(recording.link)}><Copy size={14}/> Kopiuj link (ważny 7 dni)</button></div>}
     </section>}
 
-    {isHost&&hostTools&&<section className={ui.panel+" p-3 space-y-3"} aria-label="Narzędzia prowadzącego">
-     <div className="flex flex-wrap gap-2">
-      {snap.status==="waiting"&&<button className={ui.primary} onClick={()=>run("start")}><Radio size={17}/> Rozpocznij spotkanie</button>}
-      <button className={ui.control} onClick={()=>{const q=quality.width===1280?HD_VIDEO_RESOLUTION:DEFAULT_VIDEO_RESOLUTION;setQuality(q);peerRef.current.changeVideoQuality(q);}}>Jakość obrazu: {quality.width===1280?"720p":"1080p"}</button>
-      <button className={ui.control+" sm:hidden"} onClick={recording.on?recording.stop:recording.start}>{recording.on?"Zakończ nagranie":"Nagraj"}</button>
-      <button className={clean.on?ui.danger:ui.control} onClick={clean.on?clean.stop:clean.start} title="Tylko Ty i osoby na scenie, plik na Twoim komputerze — do obróbki">{clean.on?<><Square size={14}/> Zakończ nagrywanie na komputer</>:<><CircleDot size={14}/> Nagraj na komputer (Ty i prelegenci)</>}</button>
-      <button className={ui.danger} onClick={()=>{if(window.confirm("Zakończyć spotkanie dla wszystkich?"))run("end")}}>Zakończ dla wszystkich</button>
-     </div>
-     <SceneHostBar bridge={bridge} control={ui.control} primary={ui.primary} onSceneShown={()=>{if(!peerRef.current.isMuted)peerRef.current.toggleMute().catch(console.warn);setNote("Mikrofon wyciszony na czas sceny Studia. Włącz go, gdy zaczniesz mówić.");}}/>
-     <CtaHostForm bridge={bridge} control={ui.control} primary={ui.primary} title={title}/>
-    </section>}
+    {isHost&&hostTools&&<div className="lg:hidden">{hostToolsEl}</div>}
    </div>
 
    {/* Kolumna boczna (komputer): kamery przy treści + zakładki. */}
-   <aside className="hidden lg:flex lg:h-[calc(85svh-4rem)] lg:sticky lg:top-0 min-h-0 flex-col gap-3 border-l border-white/10 p-3">
+   <aside className="hidden lg:flex min-h-0 flex-col gap-3 border-l border-white/10 p-3">
+    {isHost&&hostTools&&<div className="max-h-[55%] shrink-0 overflow-y-auto">{hostToolsEl}</div>}
     {(focusMode||sceneOn)&&speakerCount>0&&<div className="grid max-h-[40%] shrink-0 grid-cols-2 gap-2 overflow-y-auto">{cameraTiles(true)}</div>}
     <div className={ui.panel+" min-h-0 flex-1 overflow-hidden"}>{panel}</div>
    </aside>
   </div>
+
+  {/* Telefon: „Więcej” — rzadziej używane przyciski. */}
+  {more&&<div className="fixed inset-0 z-[210] flex flex-col justify-end bg-black/60 sm:hidden" onClick={e=>{if(e.target===e.currentTarget)setMore(false);}}>
+   <div className="rounded-t-2xl border-t border-white/15 bg-[#0f0f10] p-4 pb-6 text-[#F5EFE1]" role="dialog" aria-modal="true" aria-label="Więcej">
+    <div className="mb-3 flex items-center justify-between"><span className="text-sm font-semibold">Więcej</span><button className={ui.small} onClick={()=>setMore(false)} aria-label="Zamknij"><X size={14}/></button></div>
+    <div className="grid grid-cols-4 gap-3" onClick={()=>setMore(false)}>
+     {canSpeak&&background.supported&&<button className={ui.round} onClick={()=>setShowBackground(v=>!v)}><span className={background.choice.kind!=="none"?ui.discOn:ui.disc}><Droplets size={20}/></span>Tło</button>}
+     {isHost&&<button className={ui.round} onClick={()=>setStageMenu(v=>!v)}><span className={contentOn?ui.discOn:ui.disc}><Presentation size={20}/></span>Pokaż</button>}
+     {isHost&&<button className={ui.round} onClick={()=>setHostTools(v=>!v)}><span className={hostTools?ui.discOn:ui.disc}><Settings2 size={20}/></span>Prowadzący</button>}
+     {isHost&&<button className={ui.round} onClick={recording.on?recording.stop:recording.start}><span className={recording.on?ui.discOff:ui.disc}>{recording.on?<Square size={18}/>:<CircleDot size={20}/>}</span>{recording.on?"Zakończ nagr.":"Nagraj"}</button>}
+     <button className={ui.round} onClick={()=>visible.forEach(p=>peerRef.current.reconnectToPeer(p.user_id))}><span className={ui.disc}><RefreshCw size={18}/></span>Ponów</button>
+    </div>
+    <div className="mt-4 flex justify-center" onClick={e=>e.stopPropagation()}><ReactionPicker onPick={(r)=>{reactions.send(r);setMore(false);}} disabled={!!self?.chat_muted}/></div>
+   </div>
+  </div>}
 
   {/* Telefon: panel boczny jako arkusz od dołu. */}
   {sheet&&<div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 lg:hidden" onClick={e=>{if(e.target===e.currentTarget)setSheet(false);}}>
