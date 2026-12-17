@@ -97,7 +97,8 @@ export async function ensureEventColumns(base44) {
        ADD COLUMN IF NOT EXISTS open_minutes int DEFAULT 15,
        ADD COLUMN IF NOT EXISTS zoom_faq boolean DEFAULT true,
        ADD COLUMN IF NOT EXISTS kto_prowadzi boolean DEFAULT true,
-       ADD COLUMN IF NOT EXISTS short_path text`
+       ADD COLUMN IF NOT EXISTS short_path text,
+       ADD COLUMN IF NOT EXISTS platform text NOT NULL DEFAULT 'exlive'`
   );
 }
 
@@ -262,6 +263,8 @@ const handler = async function (req) {
       const zoom_faq = ev.zoom_faq !== false;
       const kto_prowadzi = ev.kto_prowadzi !== false;
       const short_path = String(ev.short_path || "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 80);
+      // Platforma (17.12.2026): EXLIVE (własny pokój) albo Zoom awaryjnie. Brak pola = bez zmiany (starsze formularze).
+      const platform = ev.platform === "zoom" ? "zoom" : ev.platform === "exlive" ? "exlive" : null;
 
       let startSql = "NULL";
       if (ev.start_datetime) {
@@ -283,7 +286,7 @@ const handler = async function (req) {
         location, description, for_whom, price, checkout_url, capacity, registration_type,
         external_url, join_link, join_password, recording_url, recording_until,
         registration_deadline, what_registered, mailing_group, stage, cover_image,
-        cancel_reason, status, cover, open_minutes, zoom_faq, short_path, tickets, kto_prowadzi`;
+        cancel_reason, status, cover, open_minutes, zoom_faq, short_path, tickets, kto_prowadzi${platform ? ", platform" : ""}`;
       const vals = `${escStr(title)}, ${escStr(slug)}, ${subtitle ? escStr(subtitle) : "NULL"},
         ${escStr(event_type)}, ${escStr(format)}, ${startSql}, ${duration},
         ${location ? escStr(location) : "NULL"}, ${description ? escStr(description) : "NULL"},
@@ -296,7 +299,7 @@ const handler = async function (req) {
         ${mailing_group ? escStr(mailing_group) : "NULL"}, ${escStr(stage)},
         ${cover_image ? escStr(cover_image) : "NULL"},
         ${cancel_reason ? escStr(cancel_reason) : "NULL"}, ${escStr(status)},
-        ${cover ? `${escStr(JSON.stringify(cover))}::jsonb` : "NULL"}, ${open_minutes}, ${zoom_faq}, ${short_path ? escStr(short_path) : "NULL"}, ${ev.tickets === true && format !== "Online" ? "TRUE" : "FALSE"}, ${kto_prowadzi}`;
+        ${cover ? `${escStr(JSON.stringify(cover))}::jsonb` : "NULL"}, ${open_minutes}, ${zoom_faq}, ${short_path ? escStr(short_path) : "NULL"}, ${ev.tickets === true && format !== "Online" ? "TRUE" : "FALSE"}, ${kto_prowadzi}${platform ? `, ${escStr(platform)}` : ""}`;
 
       let rows;
       let rescheduled = 0;

@@ -6,6 +6,8 @@ import { plWhenFull } from "@/components/exmortis/events/time";
 import JoinBefore from "@/components/exmortis/events/join/JoinBefore";
 import StudioRoom from "@/components/studio/StudioRoom";
 import { studioCall } from "@/api/studioRoom";
+import { base44 } from "@/api/base44Client";
+import JoinOpen from "@/components/exmortis/events/join/JoinOpen";
 import JoinGate from "@/components/exmortis/events/join/JoinGate";
 import NotFoundContent from "@/components/exmortis/NotFoundContent";
 import { joinFallback, rememberJoinEvent } from "@/content/joinFallback";
@@ -40,8 +42,11 @@ export default function JoinMeeting() {
   credRef.current = cred;
   // Limit 3 s; brak odpowiedzi lub błąd sieci/serwera → "Łączymy…" i ponowienie co 5 s. 404 → strona nie istnieje.
   const load = useCallback(() => Promise.race([
-    studioCall("access", { slug: slug || short, ...credRef.current }).then(data => ({data})),
-    new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000)),
+    // Platforma spotkania (17.12.2026): Zoom awaryjnie — dawna ścieżka przez eventsPublic; EXLIVE — studioRoom.
+    base44.functions.invoke("eventsPublic", { action: "join", slug: slug || short, preview: preview || undefined, ...credRef.current })
+      .then((pub) => pub.data?.platform === "zoom" ? { data: pub.data }
+        : studioCall("access", { slug: slug || short, ...credRef.current }).then(data => ({ data }))),
+    new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 6000)),
   ]).then((r) => {
     setData(r.data); setWaiting(false);
     if (r.data?.slug && r.data?.start_datetime) rememberJoinEvent({ ...r.data, format: "Online", short_path: r.data.short_path || short || null });
@@ -96,7 +101,8 @@ export default function JoinMeeting() {
         <p className="font-mono text-sm text-[#F5EFE1]/70 mt-3">{cap(plWhenFull(data.start_datetime))}<WarsawNote iso={data.start_datetime} /></p>
         {data.state === "przed" && <JoinBefore data={data} onOpen={preview ? () => {} : load} />}
         {(data.state === "otwarte" || data.state === "po") && data.need && <JoinGate state={data.state} tokenOnly={data.token_only} error={cred.email || cred.t ? data.error : ""} onSubmit={tryEmail} />}
-        {data.state === "otwarte" && !data.need && <div className="mt-8 space-y-4"><p className="text-foreground/80">Dołącz bezpośrednio w przeglądarce do Studia spotkań Exmortis.</p><button className="btn-relic min-h-[44px]" disabled={joining} onClick={enterStudio}>{joining?"Łączenie…":"Dołącz do spotkania"}</button>{joinError&&<p role="status" className="text-[#E6C57C]">{joinError}</p>}</div>}
+        {data.state === "otwarte" && !data.need && data.platform === "zoom" && <JoinOpen data={data} preview={!!preview} />}
+        {data.state === "otwarte" && !data.need && data.platform !== "zoom" && <div className="mt-8 space-y-4"><p className="text-foreground/80">Dołącz bezpośrednio w przeglądarce do Studia spotkań Exmortis.</p><button className="btn-relic min-h-[44px]" disabled={joining} onClick={enterStudio}>{joining?"Łączenie…":"Dołącz do spotkania"}</button>{joinError&&<p role="status" className="text-[#E6C57C]">{joinError}</p>}</div>}
         {data.state === "po" && !data.need && (
           <>
             <p className="text-foreground/80 mt-8 leading-relaxed">{t("po")}</p>
