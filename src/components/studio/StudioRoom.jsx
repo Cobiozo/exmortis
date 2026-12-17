@@ -6,6 +6,7 @@ import { useDeviceInfo } from "@/hooks/useDeviceInfo";
 import { useMultiVoiceActivity } from "@/hooks/useVoiceActivity";
 import { useCameraBackground } from "@/hooks/useCameraBackground";
 import StudioPoll from "./StudioPoll";
+import { useSceneBridge, SceneHostBar, SceneView } from "./StudioScene";
 import { studioCall } from "@/api/studioRoom";
 
 const control="inline-flex items-center gap-2 justify-center min-h-11 rounded-md border border-white/15 bg-[#1a1a1b] px-3 py-2 text-sm text-[#F5EFE1] hover:border-[#C9A24A] disabled:opacity-40";
@@ -39,6 +40,10 @@ export default function StudioRoom({initial,onExit}){
  const onClosed=useCallback(reason=>{setClosed(reason);},[]);
  const signaling=useRoomSignaling({session,enabled:!closed,onSignal,onClosed});
  const snap=signaling.snapshot, self=snap.participants?.find(p=>p.user_id===userId);
+ // Scena Studia spotkań (odliczanie, przerwa, zakończenie) — stan od prowadzącego.
+ const bridge=useSceneBridge({isHost,action:signaling.action});
+ const scene=snap.state?.scene;
+ const sceneOn=!!(scene?.on&&scene?.live?.on);
  useEffect(()=>{if(snap.poll?.is_active)setTab("poll");},[snap.poll?.id]);
  const canSpeak=isHost||((snap.mode||initial.mode)!=="broadcast")||!!self?.is_speaker;
  const permitted=useRef(canSpeak);permitted.current=canSpeak;
@@ -127,12 +132,14 @@ export default function StudioRoom({initial,onExit}){
  const stage=Object.entries(screens).filter(([id])=>members.some(p=>p.user_id===id&&p.is_screen_sharing));
  const showShare=peer.isScreenSharing||stage.length>0;
  if(closed)return <section className="min-h-[65svh] p-8 text-center grid place-content-center gap-5"><h2 className="text-2xl">{closed}</h2><button className={primary} onClick={onExit}>Wróć</button></section>;
- if(!snap.admitted||!iceReady)return <section className="min-h-[65svh] p-8 text-center grid place-content-center gap-5"><Radio className="mx-auto text-[#C9A24A] animate-pulse"/><h2 className="text-2xl">{title}</h2><p>{snap.status==="waiting"?"Poczekalnia — prowadzący jeszcze nie rozpoczął spotkania.":"Oczekiwanie na wpuszczenie do pokoju."}</p>{signaling.error&&<p role="alert">{signaling.error}</p>}<button className={control} onClick={leave}>Opuść poczekalnię</button></section>;
+ if(!snap.admitted||!iceReady)return <section className="min-h-[65svh] p-8 text-center grid place-content-center gap-5">{sceneOn?<div className="w-full max-w-3xl mx-auto"><SceneView scene={scene}/></div>:<Radio className="mx-auto text-[#C9A24A] animate-pulse"/>}<h2 className="text-2xl">{title}</h2><p>{snap.status==="waiting"?"Poczekalnia — prowadzący jeszcze nie rozpoczął spotkania.":"Oczekiwanie na wpuszczenie do pokoju."}</p>{signaling.error&&<p role="alert">{signaling.error}</p>}<button className={control} onClick={leave}>Opuść poczekalnię</button></section>;
  return <section className="bg-[#0C0C0D] text-[#F5EFE1] min-h-[80svh] rounded-xl border border-white/10 p-3 md:p-5 space-y-4" aria-label="Studio spotkań WebRTC">
   <header className="flex flex-wrap gap-3 items-center justify-between"><div><div className="text-xs uppercase tracking-wider text-[#C9A24A]">Exmortis · Studio spotkań</div><h2 className="text-xl md:text-2xl font-semibold">{title}</h2></div><div className="text-sm text-white/65 flex flex-wrap items-center gap-3"><span>{signaling.isConnected?"● Połączono":"○ Ponawianie"}</span><span>{ice.turnEnabled?"ExpressTURN":"P2P / STUN"}</span><span><Users size={15} className="inline"/> {members.length+1}</span></div></header>
   {note||signaling.error||peer.error?<p className="text-sm text-amber-200" role="status">{note||signaling.error||peer.error}</p>:null}
   <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
    <div className="space-y-3">
+    {sceneOn&&<SceneView scene={scene} preview={isHost}/>}
+    {(!sceneOn||isHost)&&<>
     {showShare&&layout==="stage"&&<div className="grid gap-2">{peer.isScreenSharing&&<VideoTile stream={peer.screenStream} name="Mój ekran" local share/>}{stage.map(([id,s])=><VideoTile key={id} stream={s} name={members.find(p=>p.user_id===id)?.display_name} share/>)}</div>}
     <div className={`grid gap-2 ${layout==="stage"&&showShare?"grid-cols-2 md:grid-cols-3":"grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"}`}>
       {layout==="grid"&&showShare&&<>{peer.isScreenSharing&&<VideoTile stream={peer.screenStream} name="Mój ekran" local share/>}{stage.map(([id,s])=><VideoTile key={"screen"+id} stream={s} name={members.find(p=>p.user_id===id)?.display_name} share/>)}</>}
@@ -140,6 +147,7 @@ export default function StudioRoom({initial,onExit}){
       {members.filter(p=>snap.mode!=="broadcast"||p.is_host||p.is_speaker).map(p=><VideoTile key={p.user_id} stream={streams[p.user_id]} name={p.display_name} off={p.is_video_off} muted={p.is_muted} speaking={speaking?.get?.(p.user_id)}/>)}
       {!canSpeak&&!members.some(p=>p.is_host||p.is_speaker)&&<div className="p-8 text-center">Oczekiwanie na prowadzącego.</div>}
     </div>
+    </>}
     <div className="flex flex-wrap gap-2 justify-center">
      {canSpeak&&<><button className={control} onClick={()=>media("mic")} disabled={busy||!!self?.force_muted}>{peer.isMuted?<MicOff size={18}/>:<Mic size={18}/>} Mikrofon</button><button className={control} onClick={()=>media("cam")} disabled={busy}>{peer.isVideoOff?<VideoOff size={18}/>:<Video size={18}/>} Kamera</button><button className={control} onClick={()=>media("screen")} disabled={busy||!navigator.mediaDevices?.getDisplayMedia}>{peer.isScreenSharing?<MonitorOff size={18}/>:<MonitorUp size={18}/>} Ekran</button></>}
      {canSpeak&&background.supported&&<button className={control} onClick={()=>setShowBackground(v=>!v)}>Tło kamery</button>}
@@ -159,6 +167,7 @@ export default function StudioRoom({initial,onExit}){
         {background.ownUrl&&<button className={control} onClick={background.clearOwnImage}>Usuń obraz</button>}
       </div>
     </section>}
+    {isHost&&<SceneHostBar bridge={bridge} control={control} primary={primary} onSceneShown={()=>{if(!peerRef.current.isMuted)peerRef.current.toggleMute().catch(console.warn);setNote("Mikrofon wyciszony na czas sceny Studia. Włącz go, gdy zaczniesz mówić.");}}/>}
     {isHost&&<div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
      {snap.status==="waiting"&&<button className={primary} onClick={()=>run("start")}><Radio size={17}/> Rozpocznij spotkanie</button>}
      <button className={control} onClick={()=>{const q=quality.width===1280?HD_VIDEO_RESOLUTION:DEFAULT_VIDEO_RESOLUTION;setQuality(q);peerRef.current.changeVideoQuality(q);}}>Jakość: {quality.width===1280?"720p":"1080p"}</button>
