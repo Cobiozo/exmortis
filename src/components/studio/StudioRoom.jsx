@@ -6,7 +6,7 @@ import { useDeviceInfo } from "@/hooks/useDeviceInfo";
 import { useMultiVoiceActivity } from "@/hooks/useVoiceActivity";
 import { useCameraBackground } from "@/hooks/useCameraBackground";
 import StudioPoll from "./StudioPoll";
-import { useSceneBridge, SceneHostBar, SceneView } from "./StudioScene";
+import { useSceneBridge, SceneHostBar, SceneView, CtaHostForm, CtaView } from "./StudioScene";
 import { studioCall } from "@/api/studioRoom";
 
 const control="inline-flex items-center gap-2 justify-center min-h-11 rounded-md border border-white/15 bg-[#1a1a1b] px-3 py-2 text-sm text-[#F5EFE1] hover:border-[#C9A24A] disabled:opacity-40";
@@ -138,6 +138,7 @@ export default function StudioRoom({initial,onExit}){
   {note||signaling.error||peer.error?<p className="text-sm text-amber-200" role="status">{note||signaling.error||peer.error}</p>:null}
   <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
    <div className="space-y-3">
+    {!isHost&&<CtaView cta={snap.state?.cta}/>}
     {sceneOn&&<SceneView scene={scene} preview={isHost}/>}
     {(!sceneOn||isHost)&&<>
     {showShare&&layout==="stage"&&<div className="grid gap-2">{peer.isScreenSharing&&<VideoTile stream={peer.screenStream} name="Mój ekran" local share/>}{stage.map(([id,s])=><VideoTile key={id} stream={s} name={members.find(p=>p.user_id===id)?.display_name} share/>)}</div>}
@@ -168,6 +169,7 @@ export default function StudioRoom({initial,onExit}){
       </div>
     </section>}
     {isHost&&<SceneHostBar bridge={bridge} control={control} primary={primary} onSceneShown={()=>{if(!peerRef.current.isMuted)peerRef.current.toggleMute().catch(console.warn);setNote("Mikrofon wyciszony na czas sceny Studia. Włącz go, gdy zaczniesz mówić.");}}/>}
+    {isHost&&<CtaHostForm bridge={bridge} control={control} primary={primary}/>}
     {isHost&&<div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
      {snap.status==="waiting"&&<button className={primary} onClick={()=>run("start")}><Radio size={17}/> Rozpocznij spotkanie</button>}
      <button className={control} onClick={()=>{const q=quality.width===1280?HD_VIDEO_RESOLUTION:DEFAULT_VIDEO_RESOLUTION;setQuality(q);peerRef.current.changeVideoQuality(q);}}>Jakość: {quality.width===1280?"720p":"1080p"}</button>

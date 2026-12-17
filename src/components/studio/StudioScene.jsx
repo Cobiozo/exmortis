@@ -30,6 +30,7 @@ export function useSceneBridge({ isHost, action }) {
   const audio = useRef(null);
   const sent = useRef("");
   const [error, setError] = useState("");
+  const [cta, setCta] = useState(null); // Akcja: przycisk dla uczestników {label, url, on}
 
   useEffect(() => {
     if (!isHost) return undefined;
@@ -47,7 +48,8 @@ export function useSceneBridge({ isHost, action }) {
   useEffect(() => {
     if (!isHost) return undefined;
     const send = (force = false) => {
-      const state = shown && studio.live ? packScene(true, studio.cfg, studio.live, audio.current) : { scene: { on: false } };
+      const base = shown && studio.live ? packScene(true, studio.cfg, studio.live, audio.current) : { scene: { on: false } };
+      const state = base ? { ...base, cta: cta?.on ? cta : null } : null;
       if (!state) { setError("Stan Studia jest za duży do przesłania — skróć ogłoszenia lub tekst napisów."); return; }
       const key = JSON.stringify({ ...state, scene: { ...state.scene, at: 0, audio: undefined } });
       if (!force && key === sent.current) return;
@@ -58,10 +60,10 @@ export function useSceneBridge({ isHost, action }) {
     send();
     const id = shown ? setInterval(() => send(true), 20000) : null;
     return () => { if (id) clearInterval(id); };
-  }, [isHost, shown, studio, action]);
+  }, [isHost, shown, studio, action, cta]);
 
   const studioOpen = Date.now() - studio.seen < 15000 || !!studio.live;
-  return { shown, setShown, live: studio.live, cfg: studio.cfg, studioOpen, error };
+  return { shown, setShown, live: studio.live, cfg: studio.cfg, studioOpen, error, cta, setCta };
 }
 
 // Pasek prowadzącego w pokoju.
@@ -108,6 +110,57 @@ export function SceneView({ scene, preview = false }) {
         </button>
       )}
       {preview && <span className="absolute left-3 top-3 rounded bg-black/70 px-2 py-1 text-xs text-[#E6C57C]">Podgląd — to widzą uczestnicy</span>}
+    </div>
+  );
+}
+
+// Akcja (17.12.2026): przycisk na scenie — tekst i adres ustala prowadzący; otwiera się w nowej karcie, bez przerywania pokoju.
+// Dozwolone: adres https:// albo ścieżka na stronie EXMORTIS zaczynająca się od „/”.
+export function safeCtaUrl(u) {
+  const v = String(u || "").trim();
+  if (/^\/(?!\/)[^\s]*$/.test(v)) return v;
+  try { const x = new URL(v); return x.protocol === "https:" ? x.href : null; } catch { return null; }
+}
+const CTA_PRESETS = [
+  ["Przejdź do Skarbca", "/skarbiec"],
+  ["Zobacz kolejne spotkania", "/spotkania"],
+  ["Posłuchaj w Głosie", "/glos"],
+];
+
+export function CtaHostForm({ bridge, control, primary }) {
+  const [label, setLabel] = useState(bridge.cta?.label || "");
+  const [url, setUrl] = useState(bridge.cta?.url || "");
+  const ok = label.trim() && safeCtaUrl(url);
+  const live = bridge.cta?.on;
+  return (
+    <div className="flex flex-wrap items-end gap-2 border-t border-white/10 pt-3 text-sm">
+      <span className="text-xs uppercase tracking-wider text-[#C9A24A] w-full">Akcja — przycisk dla uczestników{live ? " · widoczny" : ""}</span>
+      <label className="flex flex-col gap-1 min-w-[180px] flex-1">Tekst przycisku
+        <input className="bg-black border border-white/20 p-2 rounded" maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="np. Zobacz kurs" />
+      </label>
+      <label className="flex flex-col gap-1 min-w-[220px] flex-[2]">Adres (https://… albo /strona)
+        <input className="bg-black border border-white/20 p-2 rounded" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="/skarbiec/…" />
+      </label>
+      {live
+        ? <button className={primary} onClick={() => bridge.setCta({ ...bridge.cta, on: false })}>Ukryj przycisk</button>
+        : <button className={control} disabled={!ok} onClick={() => bridge.setCta({ label: label.trim().slice(0, 60), url: safeCtaUrl(url), on: true })}>Pokaż uczestnikom</button>}
+      <div className="flex flex-wrap gap-1 w-full">
+        {CTA_PRESETS.map(([l, u]) => <button key={u} type="button" className={control + " !text-xs"} onClick={() => { setLabel(l); setUrl(u); }}>{l}</button>)}
+      </div>
+      {url && !safeCtaUrl(url) && <span role="alert" className="text-amber-200 w-full">Adres musi zaczynać się od https:// albo od „/”.</span>}
+    </div>
+  );
+}
+
+export function CtaView({ cta }) {
+  const url = safeCtaUrl(cta?.url);
+  if (!cta?.on || !url || !cta.label) return null;
+  return (
+    <div className="flex justify-center">
+      <a href={url} target="_blank" rel="noopener noreferrer"
+        className="inline-flex items-center justify-center min-h-12 rounded-full bg-[#C9A24A] px-6 py-3 text-base font-semibold text-[#0A0A0B] hover:bg-[#E2C27A]">
+        {String(cta.label).slice(0, 60)}
+      </a>
     </div>
   );
 }
