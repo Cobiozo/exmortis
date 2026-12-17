@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { studioCall } from "@/api/studioRoom";
 import StudioRoom from "@/components/studio/StudioRoom";
 import { useAuth } from "@/lib/AuthContext";
-import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil, Share2 } from "lucide-react";
+import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil, Share2, BarChart3 } from "lucide-react";
 
 // EXLIVE — webinary i spotkania online (17.12.2026). Lista spotkań online z ich stanem, zapisami, obecnością
 // i linkiem dla uczestników; pokój otwiera się z karty (silnik pokoju: studioRoom, informatyk).
@@ -94,6 +94,61 @@ function PersonalRoom({ onEnter, busy }) {
   );
 }
 
+// Statystyki spotkania (eventsAdmin exliveStats): same liczby — bez treści rozmów i bez danych osób. Eksport CSV tych samych liczb.
+const STAT_ROWS = [
+  ["registered", "Zapisani"], ["attended", "Obecni (wejście z zapisu)"], ["guests_in", "Goście z linku udostępnienia"],
+  ["j_before", "Weszli przed startem"], ["j_0_10", "Weszli w pierwszych 10 min"], ["j_10_30", "Weszli 10–30 min po starcie"], ["j_after_30", "Weszli po 30 min"],
+  ["chat", "Wiadomości na czacie"], ["questions", "Pytania"], ["reactions", "Reakcje"], ["writers", "Osoby piszące"],
+  ["polls", "Ankiety"], ["voters", "Osoby głosujące"], ["removed", "Usunięci z pokoju"],
+];
+function EventStats({ ev }) {
+  const [s, setS] = useState(null);
+  const [err, setErr] = useState("");
+  const [open, setOpen] = useState(false);
+  const load = () => base44.functions.invoke("eventsAdmin", { action: "exliveStats", id: ev.id })
+    .then((r) => { if (r.data?.error) throw new Error(r.data.error); setS(r.data.stats || {}); setErr(""); })
+    .catch((e) => setErr(e.response?.data?.error || e.message));
+  const toggle = () => { if (!open && !s) load(); setOpen((v) => !v); };
+  const pct = s && s.registered ? Math.round((100 * (s.attended || 0)) / s.registered) : null;
+  const mins = s?.started_at && s?.ended_at ? Math.round((new Date(s.ended_at) - new Date(s.started_at)) / 60000) : null;
+  const csv = () => {
+    const rows = [["Spotkanie", ev.title], ["Data", when(ev.start_datetime)], ...STAT_ROWS.map(([k, l]) => [l, s[k] ?? 0]), ["Frekwencja %", pct ?? ""], ["Czas trwania pokoju (min)", mins ?? ""]];
+    const text = "\uFEFF" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    a.download = `statystyki-${ev.slug || ev.id}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  return (
+    <div className="space-y-3">
+      <button type="button" className="btn-ghost" onClick={toggle}><BarChart3 size={16} /> {open ? "Zwiń statystyki" : "Statystyki"}</button>
+      {open && (
+        <div className="border hairline p-4 space-y-3">
+          {!s && !err && <p className="technical text-xs gold-text">WCZYTUJĘ…</p>}
+          {err && <p role="alert" className="text-red-400 text-sm">{err}</p>}
+          {s && (
+            <>
+              <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                <span>Frekwencja: <b className="text-[#F5EFE1]">{pct === null ? "—" : `${pct}%`}</b></span>
+                {mins !== null && <span>Pokój otwarty: <b className="text-[#F5EFE1]">{mins} min</b></span>}
+              </div>
+              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-sm">
+                {STAT_ROWS.map(([k, l]) => <div key={k} className="flex justify-between gap-3 border-b border-white/10 pb-1"><dt className="text-foreground/65">{l}</dt><dd className="font-mono text-[#F5EFE1]">{s[k] ?? 0}</dd></div>)}
+              </dl>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-ghost text-[11px]" onClick={csv}>Pobierz CSV</button>
+                <button type="button" className="btn-ghost text-[11px]" onClick={load}><RefreshCw size={14} /> Odśwież</button>
+              </div>
+              <p className="text-xs text-foreground/55">Same liczby — bez treści rozmów i bez danych osób. Czas obecności każdej osoby i maksymalna liczba jednocześnie będą po dołożeniu zapisu wejść i wyjść.</p>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function EventCard({ ev, onOpen, busy }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState(ev.mode === "webinar" ? "meeting" : "broadcast");
@@ -130,6 +185,7 @@ function EventCard({ ev, onOpen, busy }) {
         <Link to="/admin/studio" className="btn-ghost"><MonitorPlay size={16} /> Studio spotkań</Link>
         <Link to="/admin/spotkania" className="btn-ghost"><Pencil size={16} /> Edytuj w Spotkaniach</Link>
       </div>
+      {!zoom && (ev.past || ev.room_status) && <EventStats ev={ev} />}
       {open && !ev.room_status && (
         <div className="border hairline p-4 space-y-3">
           <fieldset className="space-y-2">
