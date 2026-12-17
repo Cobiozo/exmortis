@@ -7,6 +7,7 @@ import { useMultiVoiceActivity } from "@/hooks/useVoiceActivity";
 import { useCameraBackground } from "@/hooks/useCameraBackground";
 import StudioPoll from "./StudioPoll";
 import { useSceneBridge, SceneHostBar, SceneView, CtaHostForm, CtaView } from "./StudioScene";
+import LobbyCheck from "./LobbyCheck";
 import { studioCall } from "@/api/studioRoom";
 
 const control="inline-flex items-center gap-2 justify-center min-h-11 rounded-md border border-white/15 bg-[#1a1a1b] px-3 py-2 text-sm text-[#F5EFE1] hover:border-[#C9A24A] disabled:opacity-40";
@@ -135,7 +136,7 @@ export default function StudioRoom({initial,onExit}){
  const stage=Object.entries(screens).filter(([id])=>members.some(p=>p.user_id===id&&p.is_screen_sharing));
  const showShare=peer.isScreenSharing||stage.length>0;
  if(closed)return <section className="min-h-[65svh] p-8 text-center grid place-content-center gap-5"><h2 className="text-2xl">{closed}</h2><button className={primary} onClick={onExit}>Wróć</button></section>;
- if(!snap.admitted||!iceReady)return <section className="min-h-[65svh] p-8 text-center grid place-content-center gap-5">{sceneOn?<div className="w-full max-w-3xl mx-auto"><SceneView scene={scene}/></div>:<Radio className="mx-auto text-[#C9A24A] animate-pulse"/>}<h2 className="text-2xl">{title}</h2><p>{snap.status==="waiting"?"Poczekalnia — prowadzący jeszcze nie rozpoczął spotkania.":"Oczekiwanie na wpuszczenie do pokoju."}</p>{signaling.error&&<p role="alert">{signaling.error}</p>}<button className={control} onClick={leave}>Opuść poczekalnię</button></section>;
+ if(!snap.admitted||!iceReady)return <section className="min-h-[65svh] p-8 text-center grid place-content-center gap-5">{sceneOn?<div className="w-full max-w-3xl mx-auto"><SceneView scene={scene}/></div>:<Radio className="mx-auto text-[#C9A24A] animate-pulse"/>}<h2 className="text-2xl">{title}</h2><p>{snap.status==="waiting"?"Poczekalnia — prowadzący jeszcze nie rozpoczął spotkania.":"Oczekiwanie na wpuszczenie do pokoju."}</p>{!isHost&&<LobbyCheck/>}{signaling.error&&<p role="alert">{signaling.error}</p>}<button className={control} onClick={leave}>Opuść poczekalnię</button></section>;
  return <section className="bg-[#0C0C0D] text-[#F5EFE1] min-h-[80svh] rounded-xl border border-white/10 p-3 md:p-5 space-y-4" aria-label="Studio spotkań WebRTC">
   <header className="flex flex-wrap gap-3 items-center justify-between"><div><div className="text-xs uppercase tracking-wider text-[#C9A24A]">Exmortis · Studio spotkań</div><h2 className="text-xl md:text-2xl font-semibold">{title}</h2></div><div className="text-sm text-white/65 flex flex-wrap items-center gap-3"><span>{signaling.isConnected?"● Połączono":"○ Ponawianie"}</span><span>{ice.turnEnabled?"ExpressTURN":"P2P / STUN"}</span><span><Users size={15} className="inline"/> {members.length+1}</span></div></header>
   {note||signaling.error||peer.error?<p className="text-sm text-amber-200" role="status">{note||signaling.error||peer.error}</p>:null}
