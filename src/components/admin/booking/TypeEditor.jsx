@@ -3,6 +3,28 @@ import { bk, inputCls } from "./api";
 import HoursEditor from "./HoursEditor";
 import QuestionsEditor from "./QuestionsEditor";
 import ZoomChoice from "@/components/admin/zoom/ZoomChoice";
+import { studioCall } from "@/api/studioRoom";
+
+// EXLIVE (17.12.2026): sesje indywidualne w stałym pokoju — link /pokoj/<adres> zamiast Zoom; klient czeka w poczekalni, aż go wpuścisz.
+function ExliveRoomChoice({ link, onSet }) {
+  const [err, setErr] = useState("");
+  const pick = async () => {
+    setErr("");
+    try {
+      const p = await studioCall("personal_get", {});
+      if (!p.slug) { setErr("Najpierw ustaw adres stałego pokoju w EXLIVE → Mój pokój."); return; }
+      onSet(`https://exmortis.pl/pokoj/${p.slug}`);
+    } catch (e) { setErr(e.response?.data?.error || e.message); }
+  };
+  const on = /^https:\/\/exmortis\.pl\/pokoj\//.test(link || "");
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" className={on ? "btn-relic text-[10px]" : "btn-ghost text-[10px]"} onClick={pick}>{on ? "Stały pokój EXLIVE ✓" : "Użyj mojego pokoju EXLIVE"}</button>
+      <span className="text-xs text-foreground/55">Klient wchodzi z linku w e-mailu i w „Moich sesjach”, czeka w poczekalni, a Ty go wpuszczasz. Pokój otwierasz w EXLIVE → Mój pokój.</span>
+      {err && <span role="alert" className="text-xs text-[#E6C57C]">{err}</span>}
+    </div>
+  );
+}
 
 const NUM = [["duration_min", "Długość (min)"], ["buffer_before", "Bufor przed"], ["buffer_after", "Bufor po"], ["step_min", "Krok slotów"],
   ["horizon_days", "Horyzont (dni)"], ["change_window_h", "Zmiana/anulowanie do (h przed)"]];
@@ -30,9 +52,10 @@ export default function TypeEditor({ type, onSaved }) {
         <label className="text-sm sm:col-span-2">Opis<textarea rows={2} className={inputCls} value={t.description || ""} onChange={(e) => set("description", e.target.value)} /></label>
         <label className="text-sm sm:col-span-2">Przygotowanie do spotkania (opcjonalnie)<textarea rows={3} className={inputCls} value={t.prep_text || ""} onChange={(e) => set("prep_text", e.target.value)} placeholder="Wstawiane w potwierdzeniu rezerwacji i przypomnieniu dzień przed spotkaniem ({{przygotowanie}})." /></label>
         <div className="text-sm sm:col-span-2 space-y-2 min-w-0">
-          <p>Link Zoom (widzi tylko admin i właściciel potwierdzonej rezerwacji, od 15 minut przed sesją)</p>
+          <p>Link do spotkania (widzi tylko admin i właściciel potwierdzonej rezerwacji, od 15 minut przed sesją)</p>
+          <ExliveRoomChoice link={t.zoom_link} onSet={(link) => set("zoom_link", link)} />
           <ZoomChoice link={t.zoom_link} onSet={({ link }) => set("zoom_link", link)}>
-            <input aria-label="Link Zoom" className={inputCls} value={t.zoom_link || ""} onChange={(e) => set("zoom_link", e.target.value)} placeholder="https://" />
+            <input aria-label="Link do spotkania" className={inputCls} value={t.zoom_link || ""} onChange={(e) => set("zoom_link", e.target.value)} placeholder="https://" />
           </ZoomChoice>
         </div>
       </div>
