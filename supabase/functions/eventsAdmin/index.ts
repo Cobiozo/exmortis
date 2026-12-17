@@ -200,7 +200,7 @@ const handler = async function (req) {
       const q = (sql: string) => runSql(base44, sql, true).then((r) => r?.[0] || {}).catch(() => ({}));
       const ev = escStr(id);
       const rooms = `(SELECT id FROM public.video_rooms WHERE event_id = ${ev})`;
-      const [reg, room, ses, msg, poll, pres] = await Promise.all([
+      const [reg, room, ses, msg, poll, pres, extra] = await Promise.all([
         q(`SELECT COUNT(*) FILTER (WHERE r.status IN ('Zapisany','Obecny'))::int AS registered,
              COUNT(*) FILTER (WHERE r.joined_at IS NOT NULL OR r.status = 'Obecny')::int AS attended,
              COUNT(*) FILTER (WHERE r.joined_at IS NOT NULL AND r.joined_at < e.start_datetime)::int AS j_before,
@@ -224,8 +224,13 @@ const handler = async function (req) {
              t AS (SELECT minute, COUNT(*) AS n FROM p GROUP BY minute)
            SELECT (SELECT COUNT(*) FROM u)::int AS unique_in, (SELECT ROUND(AVG(m))::int FROM u) AS avg_minutes,
              (SELECT MAX(n)::int FROM t) AS max_concurrent, (SELECT MIN(minute) FROM t WHERE n = (SELECT MAX(n) FROM t)) AS peak_at`),
+        // Kliknięcia w przycisk akcji (anonimowy licznik dzienny site_stats) i prośby o rozmowę — w dniu spotkania (czas polski).
+        q(`WITH d AS (SELECT (start_datetime AT TIME ZONE 'Europe/Warsaw')::date AS day, start_datetime AS s FROM public.events WHERE id = ${ev})
+           SELECT (SELECT COALESCE(SUM(n), 0)::int FROM public.site_stats, d WHERE kind = 'zdarzenie' AND name LIKE 'exlive_akcja%' AND site_stats.day = d.day) AS cta_clicks,
+             (SELECT COUNT(*)::int FROM public.contact_messages c, d WHERE c.message LIKE '[Prośba o rozmowę]%'
+                AND c.created_date >= d.s - interval '2 hours' AND c.created_date < d.s + interval '2 days') AS contact_requests`),
       ]);
-      return Response.json({ stats: { ...reg, ...room, ...ses, ...msg, ...poll, ...pres } });
+      return Response.json({ stats: { ...reg, ...room, ...ses, ...msg, ...poll, ...pres, ...extra } });
     }
 
     // --- Szczegóły wydarzenia + uczestnicy ---
