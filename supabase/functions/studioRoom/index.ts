@@ -96,7 +96,7 @@ Deno.serve(async(req:Request)=>{
    return json({items:await runSql(base,"select e.id,e.title,e.slug,e.start_datetime,e.status,r.status as room_status,r.room_type as mode from public.events e left join public.video_rooms r on r.event_id=e.id where e.format='Online' and e.status<>'Odwołane' order by e.start_datetime desc limit 150",true)});
   }
   // --- EXLIVE (17.12.2026): link udostępnienia spotkania i stały pokój („Mój pokój”). Goście zawsze czekają w poczekalni. ---
-  if(action.startsWith("share_")||action.startsWith("personal_")||action==="guest_access"||action==="guest_join"){
+  if(action.startsWith("share_")||action.startsWith("personal_")||action.startsWith("invite_")||action==="guest_access"||action==="guest_join"){
    const shareRow=async(evId:string)=>(await runSql(base,`select id,token,active from public.studio_share_links where kind='event' and event_id=${escStr(evId)} and active limit 1`,true))[0];
    const personal=async(where:string)=>(await runSql(base,`select l.id,l.slug,l.host_user_id,l.current_room_id,l.max_participants,l.active,r.status as room_status from public.studio_share_links l left join public.video_rooms r on r.id=l.current_room_id where l.kind='personal' and ${where} limit 1`,true))[0];
    const endRoom=async(id:string)=>{await runSql(base,`update public.video_rooms set status='ended',ended_at=now() where id=${escStr(id)}`);await runSql(base,`update public.studio_room_sessions set revoked=true where room_id=${escStr(id)}`);};
@@ -169,6 +169,47 @@ Deno.serve(async(req:Request)=>{
      return json(await hostSession({id:p.current_room_id,title:"Mój pokój"}));
     }
     return json(p?{slug:p.slug,max_participants:p.max_participants,active:p.active,open:!!p.current_room_id&&p.room_status!=="ended"}:{slug:"",max_participants:2,active:false,open:false});
+   }
+   // Panel: jednorazowe zaproszenia do Mojego pokoju (17.12.2026). Link /pokoj/<adres>?z=<token>.
+   if(action==="invite_list"||action==="invite_create"||action==="invite_revoke"){
+    if(!admin||!uuid(me?.id))return json({error:"Brak uprawnień administratora"},403);
+    const p=await personal(`l.host_user_id=${escStr(me.id)}`);
+    if(!p)return json({error:"Najpierw zapisz adres pokoju."},400);
+    if(action==="invite_create"){
+     const label=str(b.label,60).trim();if(!label)return json({error:"Wpisz, dla kogo jest zaproszenie."},400);
+     const hours=Math.min(336,Math.max(1,Math.round(Number(b.hours)||48)));
+     const open=(await runSql(base,`select count(*)::int as n from public.studio_share_links where kind='invite' and host_user_id=${escStr(me.id)} and active and used_at is null and expires_at>now()`,true))[0]?.n||0;
+     if(open>=50)return json({error:"Masz już 50 nieużytych zaproszeń. Odwołaj część."},409);
+     await runSql(base,`insert into public.studio_share_links(kind,token,host_user_id,label,expires_at) values('invite',${escStr(token().slice(0,32))},${escStr(me.id)},${escStr(label)},now()+make_interval(hours=>${hours}))`);
+    }
+    if(action==="invite_revoke"){
+     const id=str(b.id,40);if(!uuid(id))return json({error:"Brak zaproszenia"},400);
+     await runSql(base,`update public.studio_share_links set active=false,updated_at=now() where id=${escStr(id)} and kind='invite' and host_user_id=${escStr(me.id)}`);
+    }
+    const items=await runSql(base,`select id,label,token,expires_at,used_at,active from public.studio_share_links where kind='invite' and host_user_id=${escStr(me.id)} and created_at>now()-interval '30 days' order by created_at desc limit 50`,true);
+    return json({slug:p.slug,items});
+   }
+   // Strona /pokoj/:slug?z=… — gość z jednorazowym zaproszeniem. Pierwsze wejście przypina zaproszenie do tej rozmowy.
+   if(action==="invite_access"||action==="invite_join"){
+    const slug=str(b.slug,40).toLowerCase();
+    if(!await limitAccess(base,req,"z:"+slug))return json({error:"Zbyt wiele prób, spróbuj za kilka minut."},429);
+    const p=slugOk(slug)?await personal(`l.slug=${escStr(slug)} and l.active`):null;
+    const z=str(b.z,64);
+    const inv=p&&/^[a-f0-9]{32}$/.test(z)?(await runSql(base,`select id,label,expires_at,used_at,current_room_id,active from public.studio_share_links where kind='invite' and token=${escStr(z)} and host_user_id=${escStr(p.host_user_id)} limit 1`,true))[0]:null;
+    const bad=(m:string)=>json({error:m},403);
+    if(!p||!inv||!inv.active)return bad("To zaproszenie jest nieaktualne. Poproś o nowe.");
+    const open=!!p.current_room_id&&p.room_status!=="ended";
+    if(inv.used_at){
+     if(!inv.current_room_id||inv.current_room_id!==p.current_room_id||!open)return bad("To zaproszenie zostało już wykorzystane. Poproś o nowe.");
+    }else if(Date.parse(inv.expires_at)<Date.now())return bad("To zaproszenie wygasło. Poproś o nowe.");
+    if(action==="invite_access")return json({slug:p.slug,open,invited:true});
+    if(!open)return json({slug:p.slug,open:false,error:"Pokój jest teraz zamknięty. Spróbuj, gdy prowadzący go otworzy."},409);
+    if(!inv.used_at){
+     const took=await runSql(base,`update public.studio_share_links set used_at=now(),current_room_id=${escStr(p.current_room_id)},updated_at=now() where id=${escStr(inv.id)} and used_at is null and active returning id`,true);
+     if(!took?.length)return bad("To zaproszenie zostało już wykorzystane. Poproś o nowe.");
+    }
+    const name=str(b.name,60)||"Gość";
+    return json(await guestSession(p.current_room_id,"Rozmowa","zapr:"+inv.id+":"+crypto.randomUUID(),`${name} · zaproszenie: ${str(inv.label,40)}`.slice(0,100)));
    }
    // Strona /pokoj/:slug — gość.
    if(action==="personal_access"||action==="personal_join"){
