@@ -200,7 +200,7 @@ const handler = async function (req) {
       const q = (sql: string) => runSql(base44, sql, true).then((r) => r?.[0] || {}).catch(() => ({}));
       const ev = escStr(id);
       const rooms = `(SELECT id FROM public.video_rooms WHERE event_id = ${ev})`;
-      const [reg, room, ses, msg, poll] = await Promise.all([
+      const [reg, room, ses, msg, poll, pres] = await Promise.all([
         q(`SELECT COUNT(*) FILTER (WHERE r.status IN ('Zapisany','Obecny'))::int AS registered,
              COUNT(*) FILTER (WHERE r.joined_at IS NOT NULL OR r.status = 'Obecny')::int AS attended,
              COUNT(*) FILTER (WHERE r.joined_at IS NOT NULL AND r.joined_at < e.start_datetime)::int AS j_before,
@@ -218,8 +218,14 @@ const handler = async function (req) {
            FROM public.video_room_messages WHERE room_id IN ${rooms}`),
         q(`SELECT COUNT(DISTINCT p.id)::int AS polls, COUNT(v.voter)::int AS votes, COUNT(DISTINCT v.voter)::int AS voters
            FROM public.studio_polls p LEFT JOIN public.studio_poll_votes v ON v.poll_id = p.id WHERE p.room_id IN ${rooms}`),
+        // Obecność minutowa (studio_presence): czas obecności i maks. jednocześnie — bez prowadzącego. Brak tabeli = puste pola.
+        q(`WITH p AS (SELECT user_id, minute FROM public.studio_presence WHERE room_id IN ${rooms} AND NOT is_host),
+             u AS (SELECT user_id, COUNT(*) AS m FROM p GROUP BY user_id),
+             t AS (SELECT minute, COUNT(*) AS n FROM p GROUP BY minute)
+           SELECT (SELECT COUNT(*) FROM u)::int AS unique_in, (SELECT ROUND(AVG(m))::int FROM u) AS avg_minutes,
+             (SELECT MAX(n)::int FROM t) AS max_concurrent, (SELECT MIN(minute) FROM t WHERE n = (SELECT MAX(n) FROM t)) AS peak_at`),
       ]);
-      return Response.json({ stats: { ...reg, ...room, ...ses, ...msg, ...poll } });
+      return Response.json({ stats: { ...reg, ...room, ...ses, ...msg, ...poll, ...pres } });
     }
 
     // --- Szczegóły wydarzenia + uczestnicy ---
