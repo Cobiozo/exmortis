@@ -14,8 +14,7 @@ let segmenterPromise: Promise<any> | null = null;
 /** Loaded once and only when somebody switches a background on (files come from the app's own address). */
 const loadSegmenter = () =>
   (segmenterPromise ??= (async () => {
-    const { FilesetResolver, ImageSegmenter } = await import("@mediapipe/tasks-vision");
-    void FilesetResolver;
+    const { ImageSegmenter } = await import("@mediapipe/tasks-vision");
     const files = {
       wasmLoaderPath: `${base()}v2/tlo/wasm/vision_wasm_internal.js`,
       wasmBinaryPath: `${WASM_CDN}/vision_wasm_internal.wasm`,
