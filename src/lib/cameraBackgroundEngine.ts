@@ -4,13 +4,21 @@
 import { blurWidth, coverRect, FRAME_ERROR_LIMIT, maskAlpha, nextBackgroundStep, outputSize, segmentSize, softenMask, type CameraBackground, type GiveUpReason } from "./cameraBackground";
 
 const base = () => (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+// 17.12.2026: plik .wasm (ok. 15 MB) przekracza limit 5 MB na plik przy wdrożeniu (CodeMindAI), więc binarka idzie
+// z jsDelivr w wersji zgodnej z package.json; mały loader .js zostaje u nas (v2/tlo/wasm). Przy aktualizacji
+// @mediapipe/tasks-vision zmień też MEDIAPIPE_VERSION (vite.config.js pilnuje zgodności przy budowaniu).
+export const MEDIAPIPE_VERSION = "1.4.0";
+const WASM_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`;
 
 let segmenterPromise: Promise<any> | null = null;
 /** Loaded once and only when somebody switches a background on (files come from the app's own address). */
 const loadSegmenter = () =>
   (segmenterPromise ??= (async () => {
-    const { FilesetResolver, ImageSegmenter } = await import("@mediapipe/tasks-vision");
-    const files = await FilesetResolver.forVisionTasks(`${base()}v2/tlo/wasm`);
+    const { ImageSegmenter } = await import("@mediapipe/tasks-vision");
+    const files = {
+      wasmLoaderPath: `${base()}v2/tlo/wasm/vision_wasm_internal.js`,
+      wasmBinaryPath: `${WASM_CDN}/vision_wasm_internal.wasm`,
+    };
     const make = (delegate: "GPU" | "CPU") =>
       ImageSegmenter.createFromOptions(files, {
         baseOptions: { modelAssetPath: `${base()}v2/tlo/selfie_segmenter.tflite`, delegate },

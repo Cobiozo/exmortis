@@ -31,7 +31,13 @@ function cameraBackgroundFiles() {
     closeBundle() {
       if (!fs.existsSync(outDir)) return;
       if (!fs.existsSync(wasmDir)) throw new Error("Missing camera background WASM");
-      fs.cpSync(wasmDir, path.join(outDir, "v2/tlo/wasm"), { recursive: true });
+      // Tylko loadery .js — binarki .wasm (ok. 15 MB) idą z jsDelivr (limit 5 MB na plik przy wdrożeniu).
+      const pkgVer = JSON.parse(fs.readFileSync(path.join(wasmDir, "..", "package.json"), "utf8")).version;
+      const engine = fs.readFileSync(path.resolve(__dirname, "src/lib/cameraBackgroundEngine.ts"), "utf8");
+      if (!engine.includes(`MEDIAPIPE_VERSION = "${pkgVer}"`)) throw new Error(`MEDIAPIPE_VERSION w cameraBackgroundEngine.ts musi być równe ${pkgVer}`);
+      const dest = path.join(outDir, "v2/tlo/wasm");
+      fs.mkdirSync(dest, { recursive: true });
+      for (const f of fs.readdirSync(wasmDir)) if (f.endsWith(".js")) fs.copyFileSync(path.join(wasmDir, f), path.join(dest, f));
     },
   };
 }
