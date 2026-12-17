@@ -352,7 +352,7 @@ export default function StudioRoom({initial,onExit}){
   </div>}
 
   {/* Telefon: panel boczny jako arkusz od dołu. */}
-  {sheet&&<div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 lg:hidden" onClick={e=>{if(e.target===e.currentTarget)setSheet(false);}}>
+  {sheet&&<div className="fixed inset-0 z-[210] flex flex-col justify-end bg-black/60 lg:hidden" onClick={e=>{if(e.target===e.currentTarget)setSheet(false);}}>
    <div className="flex h-[78svh] flex-col rounded-t-2xl border-t border-white/15 bg-[#0f0f10] text-[#F5EFE1]" role="dialog" aria-modal="true" aria-label="Czat, pytania i osoby">
     <div className="flex items-center justify-between px-3 pt-3"><span className="mx-auto h-1 w-10 rounded-full bg-white/20"/><button className={ui.small} onClick={()=>setSheet(false)} aria-label="Zamknij"><X size={14}/></button></div>
     <div className="min-h-0 flex-1">{panel}</div>

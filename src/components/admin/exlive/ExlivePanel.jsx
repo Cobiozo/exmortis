@@ -141,9 +141,9 @@ function PersonalRoom({ onEnter, busy }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {p.slug && (p.open
-          ? <><button className="btn-relic" disabled={busy} onClick={() => onEnter("personal_host")}>Wejdź do pokoju</button>
+          ? <><button className="btn-relic" disabled={busy} onClick={() => onEnter("personal_host", p.slug)}>Wejdź do pokoju</button>
               <button className="btn-ghost" onClick={() => call("personal_close")}>Zamknij pokój</button></>
-          : <button className="btn-relic" disabled={busy} onClick={() => onEnter("personal_open")}>Otwórz pokój</button>)}
+          : <button className="btn-relic" disabled={busy} onClick={() => onEnter("personal_open", p.slug)}>Otwórz pokój</button>)}
       </div>
       <p className="text-xs text-foreground/55">Zmiana adresu unieważnia poprzedni link. Gdy pokój jest zamknięty, nikt nie wejdzie — nawet z linkiem.</p>
       {err && <p role="alert" className="text-red-400 text-sm">{err}</p>}
@@ -393,16 +393,16 @@ export default function ExlivePanel() {
     return xs.sort((a, b) => (tab === "zakonczone" ? -1 : 1) * (Date.parse(a.start_datetime || 0) - Date.parse(b.start_datetime || 0)));
   }, [events, tab]);
 
-  const enterPersonal = async (action) => {
+  const enterPersonal = async (action, slug) => {
     setBusy(true); setError("");
-    try { setInitial(await studioCall(action, {})); }
+    try { const r = await studioCall(action, {}); setInitial({ ...r, invite_url: slug ? `${window.location.origin}/pokoj/${slug}` : "" }); }
     catch (e) { setError(e.response?.data?.error || e.message); }
     finally { setBusy(false); }
   };
 
   const open = async (slug, opts) => {
     setBusy(true); setError("");
-    try { setInitial(await studioCall("host", { slug, ...opts })); }
+    try { const r = await studioCall("host", { slug, ...opts }); setInitial({ ...r, invite_url: `${window.location.origin}/spotkania/${slug}/dolacz` }); }
     catch (e) { setError(e.message); }
     finally { setBusy(false); }
   };
