@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
+import { videoConstraint, audioConstraint } from "@/lib/mediaPrefs";
 import type { RoomSignal, RoomParticipant } from "./useRoomSignaling";
 
 interface DeviceInfoSubset {
@@ -191,9 +192,10 @@ export const useWebRTCPeer = ({
       }
 
       // Use better constraints for cross-browser compatibility
+      // EXLIVE: urządzenia wybrane w poczekalni (mediaPrefs) — jako „ideal”, z powrotem do domyślnych.
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: videoResolution.width }, height: { ideal: videoResolution.height } },
-        audio: { echoCancellation: true, noiseSuppression: true },
+        video: videoConstraint({ width: { ideal: videoResolution.width }, height: { ideal: videoResolution.height } }),
+        audio: audioConstraint({ echoCancellation: true, noiseSuppression: true }),
       });
 
       // Set initial mute states
@@ -242,7 +244,7 @@ export const useWebRTCPeer = ({
         console.log("Trying audio-only fallback...");
         const audioStream = await navigator.mediaDevices.getUserMedia({
           video: false,
-          audio: { echoCancellation: true, noiseSuppression: true },
+          audio: audioConstraint({ echoCancellation: true, noiseSuppression: true }),
         });
         audioStream.getAudioTracks().forEach((track) => {
           track.enabled = startWithAudio;
@@ -261,7 +263,7 @@ export const useWebRTCPeer = ({
         // Try video only as second fallback
         try {
           const videoStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user" },
+            video: videoConstraint(),
             audio: false,
           });
           videoStream.getVideoTracks().forEach((track) => {
