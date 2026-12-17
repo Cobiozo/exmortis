@@ -4,11 +4,11 @@ import { base44 } from "@/api/base44Client";
 import { studioCall } from "@/api/studioRoom";
 import StudioRoom from "@/components/studio/StudioRoom";
 import { useAuth } from "@/lib/AuthContext";
-import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil } from "lucide-react";
+import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil, Share2 } from "lucide-react";
 
 // EXLIVE — webinary i spotkania online (17.12.2026). Lista spotkań online z ich stanem, zapisami, obecnością
 // i linkiem dla uczestników; pokój otwiera się z karty (silnik pokoju: studioRoom, informatyk).
-const TABS = [["nadchodzace", "Nadchodzące"], ["zakonczone", "Zakończone"]];
+const TABS = [["nadchodzace", "Nadchodzące"], ["zakonczone", "Zakończone"], ["pokoj", "Mój pokój"]];
 
 function badge(ev) {
   if (ev.status === "Odwołane") return ["Odwołany", "border-red-800 text-red-300"];
@@ -32,6 +32,65 @@ function CopyLink({ url, label }) {
         {ok ? <Check size={16} /> : <Copy size={16} />} {ok ? "Skopiowano" : "Kopiuj"}
       </button>
     </div>
+  );
+}
+
+// Link udostępnienia: bezpośrednie wejście dla dowolnej osoby (imię → poczekalnia → wpuszczasz). Można unieważnić.
+function ShareLink({ slug }) {
+  const [st, setSt] = useState(null);
+  const [err, setErr] = useState("");
+  const call = (action) => studioCall(action, { slug }).then(setSt).catch((e) => setErr(e.response?.data?.error || e.message));
+  if (!st) return <button type="button" className="btn-ghost" onClick={() => call("share_get")}><Share2 size={16} /> Udostępnij link</button>;
+  return (
+    <div className="w-full border hairline p-3 space-y-2">
+      {st.active ? <CopyLink url={`${window.location.origin}/spotkania/${st.slug}/dolacz?g=${st.token}`} label="Link bezpośredni dla dowolnej osoby — wejście przez poczekalnię" />
+        : <p className="text-sm text-foreground/70">Link bezpośredni jest wyłączony.</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-ghost text-[11px]" onClick={() => call("share_create")}>{st.active ? "Unieważnij i utwórz nowy" : "Utwórz link"}</button>
+        {st.active && <button type="button" className="btn-ghost text-[11px]" onClick={() => call("share_off")}>Wyłącz link</button>}
+        <button type="button" className="btn-ghost text-[11px]" onClick={() => setSt(null)}>Zwiń</button>
+      </div>
+      {err && <p role="alert" className="text-red-400 text-sm">{err}</p>}
+    </div>
+  );
+}
+
+// Mój pokój: stały adres /pokoj/…, każda rozmowa to nowa sesja; goście czekają w poczekalni.
+function PersonalRoom({ onEnter, busy }) {
+  const [p, setP] = useState(null);
+  const [slug, setSlug] = useState("");
+  const [max, setMax] = useState(2);
+  const [err, setErr] = useState("");
+  const call = (action, extra = {}) => studioCall(action, extra).then((d) => { setP(d); setSlug(d.slug || ""); setMax(d.max_participants || 2); setErr(""); }).catch((e) => setErr(e.response?.data?.error || e.message));
+  useEffect(() => { call("personal_get"); }, []);
+  if (!p) return <p className="technical text-xs gold-text">WCZYTUJĘ…</p>;
+  const url = p.slug ? `${window.location.origin}/pokoj/${p.slug}` : "";
+  return (
+    <section className="border hairline p-5 space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="shop-heading text-xl text-[#F5EFE1] mr-2">Mój pokój</h3>
+        <span className={`technical text-[10px] border rounded-full px-2 py-1 ${p.open ? "border-[#C9A24A] text-[#E6C57C]" : "border-white/20 text-white/60"}`}>{p.open ? "Otwarty" : "Zamknięty"}</span>
+      </div>
+      <p className="text-sm text-foreground/70">Stały adres do wysłania komukolwiek. Osoba wpisuje imię i czeka w poczekalni — wpuszczasz ją w pokoju. Każde otwarcie to nowa, osobna rozmowa.</p>
+      {url && <CopyLink url={url} label="Stały link do Twojego pokoju" />}
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-sm flex flex-col gap-1">Adres: /pokoj/
+          <input className="bg-transparent border hairline p-2 w-48" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} placeholder="dawid" />
+        </label>
+        <label className="text-sm flex flex-col gap-1">Limit osób
+          <input type="number" min="2" max="100" className="bg-transparent border hairline p-2 w-24" value={max} onChange={(e) => setMax(e.target.value)} />
+        </label>
+        <button type="button" className="btn-ghost" onClick={() => call("personal_save", { slug, max_participants: Number(max) })}>Zapisz</button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {p.slug && (p.open
+          ? <><button className="btn-relic" disabled={busy} onClick={() => onEnter("personal_host")}>Wejdź do pokoju</button>
+              <button className="btn-ghost" onClick={() => call("personal_close")}>Zamknij pokój</button></>
+          : <button className="btn-relic" disabled={busy} onClick={() => onEnter("personal_open")}>Otwórz pokój</button>)}
+      </div>
+      <p className="text-xs text-foreground/55">Zmiana adresu unieważnia poprzedni link. Gdy pokój jest zamknięty, nikt nie wejdzie — nawet z linkiem.</p>
+      {err && <p role="alert" className="text-red-400 text-sm">{err}</p>}
+    </section>
   );
 }
 
@@ -67,6 +126,7 @@ function EventCard({ ev, onOpen, busy }) {
             <button className="btn-relic" onClick={() => setOpen((v) => !v)}>{open ? "Zwiń" : "Otwórz pokój"}</button>
           )
         )}
+        {!zoom && ev.status === "Opublikowane" && !ended && <ShareLink slug={ev.slug} />}
         <Link to="/admin/studio" className="btn-ghost"><MonitorPlay size={16} /> Studio spotkań</Link>
         <Link to="/admin/spotkania" className="btn-ghost"><Pencil size={16} /> Edytuj w Spotkaniach</Link>
       </div>
@@ -120,6 +180,13 @@ export default function ExlivePanel() {
     return xs.sort((a, b) => (tab === "zakonczone" ? -1 : 1) * (Date.parse(a.start_datetime || 0) - Date.parse(b.start_datetime || 0)));
   }, [events, tab]);
 
+  const enterPersonal = async (action) => {
+    setBusy(true); setError("");
+    try { setInitial(await studioCall(action, {})); }
+    catch (e) { setError(e.response?.data?.error || e.message); }
+    finally { setBusy(false); }
+  };
+
   const open = async (slug, opts) => {
     setBusy(true); setError("");
     try { setInitial(await studioCall("host", { slug, ...opts })); }
@@ -146,7 +213,7 @@ export default function ExlivePanel() {
         <Link to="/admin/spotkania" className="btn-ghost ml-auto">+ Nowe spotkanie</Link>
       </div>
       {error && <p role="alert" className="text-red-400">{error}</p>}
-      {events === null ? <p className="technical text-xs gold-text">WCZYTUJĘ…</p>
+      {tab === "pokoj" ? <PersonalRoom onEnter={enterPersonal} busy={busy} /> : events === null ? <p className="technical text-xs gold-text">WCZYTUJĘ…</p>
         : list.length === 0 ? <p className="text-foreground/60">{tab === "zakonczone" ? "Brak zakończonych spotkań online." : "Brak nadchodzących spotkań online. Dodaj je w Spotkaniach (forma: Online)."}</p>
         : list.map((ev) => <EventCard key={ev.id} ev={ev} busy={busy} onOpen={open} />)}
     </div>
