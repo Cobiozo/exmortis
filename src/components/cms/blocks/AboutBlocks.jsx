@@ -154,10 +154,10 @@ export function AboutHistoria({ d, label }) {
     <>
       {(d.etykieta || label) && <p className="exm-eyebrow">{d.etykieta || label}</p>}
       <div className="mt-8 grid gap-12 md:grid-cols-[minmax(0,1fr)_280px] md:gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-20">
-        <div className="min-w-0 max-w-[var(--exm-container-narrow)]">
+        <div className="flow-root min-w-0 max-w-[var(--exm-container-narrow)]">
           {rozdzialy.map((r, i) => (
-            <div key={i} className={`flow-root ${i ? "mt-10" : ""}`}>
-              {/* Telefon i tablet (18.12.2026): zdjęcie obok tekstu rozdziału (tekst je opływa), bez pustego miejsca obok. */}
+            <div key={i} className={i ? "mt-10" : ""}>
+              {/* Telefon i tablet (18.12.2026): zdjęcie obok tekstu (opływa je ten i kolejny rozdział), bez pustego miejsca obok. */}
               {r.zdjecie?.url && foto(r, "float-right mb-3 ml-5 mt-1 w-[42%] max-w-[240px] md:hidden")}
               {r.tytul && <h2 className="exm-h3 text-[clamp(1.25rem,2.4vw,1.6rem)]">{r.tytul}</h2>}
               <Rich html={r.tresc} className="mt-3 text-[17px] leading-relaxed text-exm-muted" />
