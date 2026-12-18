@@ -253,7 +253,7 @@ export default function StudioRoom({initial,onExit}){
   {(note||signaling.error||peer.error||stage.error)&&<p className="border-b border-amber-900/40 bg-amber-950/30 px-4 py-2 text-sm text-amber-200" role="status">{note||signaling.error||peer.error||stage.error}</p>}
 
   <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-   <div className="flex min-w-0 min-h-0 flex-col space-y-3 overflow-y-auto p-3 md:p-4">
+   <div className="flex min-w-0 min-h-0 flex-col space-y-3 overflow-y-auto p-3 md:p-4 [&>*]:shrink-0">
     {!isHost&&<RecBanner on={!!snap.state?.rec}/>}
     {!isHost&&<CtaView cta={snap.state?.cta}/>}
     <PinnedQuestion pinned={snap.pinned}/>
