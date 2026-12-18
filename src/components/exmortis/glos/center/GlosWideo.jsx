@@ -47,7 +47,8 @@ export function videoTitle(video) {
   const match = full.match(/^(Wieczór powrotu\s*#\s*\d+)(?:\s*[:–—.\-]\s*|\s+)(\S.*)$/i);
   return match ? { title: match[2], series: match[1] } : { title: full, series: "" };
 }
-const dayOf = (v) => (v.data_nagrania ? datePl(v.data_nagrania) : v.opublikowano ? datePl(v.opublikowano) : "");
+// Film z YouTube bez daty nagrania: bez daty (data dodania na stronę myliłaby się z datą rozmowy).
+const dayOf = (v) => (v.data_nagrania ? datePl(v.data_nagrania) : v.yt ? "" : v.opublikowano ? datePl(v.opublikowano) : "");
 const plTime = (iso) => new Date(iso).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 function Poster({ v, className = "" }) {
@@ -103,9 +104,9 @@ export function VideoCard({ v }) {
         {pos > 30 && len > 0 && <span className="absolute inset-x-0 bottom-0 h-1 bg-white/15"><span className="block h-full bg-exm-gold" style={{ width: `${Math.min(100, (pos / len) * 100)}%` }} /></span>}
       </span>
       <span className="mt-3 block break-words font-exm-serif text-[18px] text-exm-ivory group-hover:text-exm-gold">{title}</span>
-      <span className="block text-[12.5px] text-exm-muted">{[series, dayOf(v)].filter(Boolean).join(" · ")}{pos > 30 && len > 0 ? ` · zostało ${minutes(Math.max(0, len - pos))}` : ""}</span>
+      <span className="block text-[12.5px] text-exm-muted">{[series, dayOf(v), v.yt && "YouTube"].filter(Boolean).join(" · ")}{pos > 30 && len > 0 ? ` · zostało ${minutes(Math.max(0, len - pos))}` : ""}</span>
       {v.yt
-        ? <span className="mt-1 flex items-center gap-1.5 text-xs text-exm-text"><Play size={13} aria-hidden="true" />YouTube · bez logowania</span>
+        ? <span className="mt-1 flex items-center gap-1.5 text-xs text-exm-text"><Play size={13} aria-hidden="true" />Bez logowania</span>
         : <span className="mt-1 flex items-center gap-1.5 text-xs text-exm-text"><Lock size={13} aria-hidden="true" />Wymaga bezpłatnego konta</span>}
     </Link>
   );
@@ -319,11 +320,12 @@ function VideoDetail({ slug }) {
         <Link to="/glos/wideo" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-exm-muted hover:text-exm-ivory"><ArrowLeft size={16} aria-hidden="true" />Wszystkie nagrania</Link>
         <p className="exm-eyebrow">{["Wideo", series].filter(Boolean).join(" · ")}</p>
         <h1 className="exm-h2 mt-3 break-words">{title}</h1>
-        <p className="mt-1 text-[15px] text-exm-muted">{dayOf(v)}{len ? ` · ${minutes(len)}` : ""}</p>
+        <p className="mt-1 text-[15px] text-exm-muted">{[dayOf(v), len ? minutes(len) : "", v.yt ? "YouTube · oglądasz bez logowania" : ""].filter(Boolean).join(" · ")}</p>
         <div className="mt-4"><SaveButton typ="odcinek" id={`wideo:${v.id}`} variant="wideo" /></div>
       </div>
       <div className={`grid items-start gap-6 ${parts.length ? "lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]" : ""}`}>
-        <div className="min-w-0">
+        {/* Odtwarzacz nie wyższy niż ekran: tytuł nad nim zostaje widoczny (18.12.2026). Pełny ekran — przyciskiem w odtwarzaczu. */}
+        <div className="min-w-0 max-w-[max(560px,min(100%,calc((100dvh-300px)*16/9)))]">
           {v.yt ? <YouTubePublic v={v} /> : on && isAuthenticated ? <VideoPlayer v={v} seek={seek} /> : (
             <div className="relative overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line">
               <Poster v={v} />
