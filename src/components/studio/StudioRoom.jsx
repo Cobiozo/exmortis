@@ -253,7 +253,7 @@ export default function StudioRoom({initial,onExit}){
   {(note||signaling.error||peer.error||stage.error)&&<p className="border-b border-amber-900/40 bg-amber-950/30 px-4 py-2 text-sm text-amber-200" role="status">{note||signaling.error||peer.error||stage.error}</p>}
 
   <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-   <div className="min-w-0 min-h-0 space-y-3 overflow-y-auto p-3 md:p-4">
+   <div className="flex min-w-0 min-h-0 flex-col space-y-3 overflow-y-auto p-3 md:p-4">
     {!isHost&&<RecBanner on={!!snap.state?.rec}/>}
     {!isHost&&<CtaView cta={snap.state?.cta}/>}
     <PinnedQuestion pinned={snap.pinned}/>
@@ -262,9 +262,9 @@ export default function StudioRoom({initial,onExit}){
      {sceneOn&&<SceneView scene={scene} preview={isHost}/>}
      {!sceneOn&&contentOn&&<RoomStage content={content} isHost={isHost} publish={stage.publish}/>}
      {!sceneOn&&!contentOn&&showShare&&layout==="spotlight"&&<div className="grid gap-2">{shareTiles}</div>}
-     {!sceneOn&&!focusMode&&canSpeak&&visible.length===1&&!showShare&&<div className="relative sm:grid sm:grid-cols-2 sm:gap-2">
+     {!sceneOn&&!focusMode&&canSpeak&&visible.length===1&&!showShare&&<div className="relative mx-auto w-full sm:max-w-[min(100%,calc((100dvh-260px)*16/9))]">
        <VideoTile tall stream={streams[visible[0].user_id]} name={visible[0].display_name} off={visible[0].is_video_off} muted={visible[0].is_muted} host={visible[0].is_host} speaking={speaking?.get?.(visible[0].user_id)}/>
-       <div className="absolute right-2 top-2 z-10 w-28 sm:static sm:w-auto sm:order-first"><VideoTile compact stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost}/></div>
+       <div className="absolute right-2 top-2 z-10 w-24 shadow-xl sm:right-3 sm:top-3 sm:w-52 lg:w-64"><VideoTile tall compact stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost}/></div>
      </div>}
      {!sceneOn&&!focusMode&&!(canSpeak&&visible.length===1&&!showShare)&&<div className={`grid gap-2 ${gridCols}`}>
        {layout==="grid"&&showShare&&shareTiles}
@@ -277,7 +277,7 @@ export default function StudioRoom({initial,onExit}){
     {sceneOn&&!isHost&&speakerCount>0&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:hidden">{cameraTiles(true)}</div>}
 
     {/* Pasek sterowania */}
-    <nav className="sticky bottom-0 z-10 -mx-3 flex flex-nowrap sm:flex-wrap items-start justify-around sm:justify-center gap-x-2 gap-y-3 border-t border-white/10 bg-[#0C0C0D]/95 px-2 pb-3 pt-3 backdrop-blur md:-mx-4" aria-label="Sterowanie pokojem">
+    <nav className="sticky bottom-0 z-10 -mx-3 !mt-auto flex flex-nowrap sm:flex-wrap items-start justify-around sm:justify-center gap-x-2 gap-y-3 border-t border-white/10 bg-[#0C0C0D]/95 px-2 pb-3 pt-3 backdrop-blur md:-mx-4" aria-label="Sterowanie pokojem">
      {canSpeak&&<>
       <button className={ui.round} onClick={()=>media("mic")} disabled={busy||!!self?.force_muted} aria-pressed={!peer.isMuted}><span className={peer.isMuted?ui.discOff:ui.disc}>{peer.isMuted?<MicOff size={20}/>:<Mic size={20}/>}</span>Mikrofon</button>
       <button className={ui.round} onClick={()=>media("cam")} disabled={busy} aria-pressed={!peer.isVideoOff}><span className={peer.isVideoOff?ui.discOff:ui.disc}>{peer.isVideoOff?<VideoOff size={20}/>:<Video size={20}/>}</span>Kamera</button>
