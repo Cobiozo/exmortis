@@ -1,0 +1,1 @@
+import"./rolldown-runtime-XKyaHtl9.js";import{ni as e}from"./icons-r7rp_1aO.js";import{t}from"./jsx-runtime-CtWQpKIi.js";import{x as n}from"./index-BOMd4KDa.js";import{t as r}from"./LegalPage-CdKLI1uF.js";e();var i=t();function a(){return(0,i.jsx)(r,{doc:n,docKey:`cookies`})}export{a as default};
