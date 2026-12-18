@@ -12,7 +12,7 @@ import { useCrisis } from "./CrisisContext";
 export default function CrisisHelpButton() {
   const { open, isOpen } = useCrisis();
   const { pathname } = useLocation();
-  if (pathname.startsWith("/admin") || pathname.startsWith("/skaner") || pathname.startsWith("/kasa") || pathname.startsWith("/konto") || pathname.startsWith("/powrot") || pathname.startsWith("/glos") || /^\/cisza(\/|$)/.test(pathname)) return null;
+  if (pathname.startsWith("/admin") || pathname.startsWith("/skaner") || pathname.startsWith("/kasa") || pathname.startsWith("/konto") || pathname.startsWith("/powrot") || pathname.startsWith("/glos") || /^\/cisza(\/|$)/.test(pathname) || pathname.startsWith("/pokoj/") || /\/dolacz\/?$/.test(pathname)) return null;
   return (
     <button
       type="button"
