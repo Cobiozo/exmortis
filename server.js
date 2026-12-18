@@ -69,7 +69,10 @@ app.use((_req, res, next) => {
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  // 18.12.2026 (EXLIVE): kamera, mikrofon i udostępnianie ekranu tylko dla własnej strony (self) — pokój spotkań
+  // ich potrzebuje. Wcześniej camera=() / microphone=() blokowały je całkowicie („Nie można włączyć kamery”).
+  // Obce strony i ramki (YouTube, Spotify, widgety) nadal nie dostaną dostępu.
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()");
   res.setHeader("Content-Security-Policy", CSP);
   next();
 });
