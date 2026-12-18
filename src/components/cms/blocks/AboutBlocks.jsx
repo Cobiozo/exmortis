@@ -154,12 +154,13 @@ export function AboutHistoria({ d, label }) {
     <>
       {(d.etykieta || label) && <p className="exm-eyebrow">{d.etykieta || label}</p>}
       <div className="mt-8 grid gap-12 md:grid-cols-[minmax(0,1fr)_280px] md:gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-20">
-        <div className="min-w-0 max-w-[var(--exm-container-narrow)]">
+        <div className="flow-root min-w-0 max-w-[var(--exm-container-narrow)]">
           {rozdzialy.map((r, i) => (
             <div key={i} className={i ? "mt-10" : ""}>
+              {/* Telefon i tablet (18.12.2026): zdjęcie obok tekstu (opływa je ten i kolejny rozdział), bez pustego miejsca obok. */}
+              {r.zdjecie?.url && foto(r, "float-right mb-3 ml-5 mt-1 w-[42%] max-w-[240px] md:hidden")}
               {r.tytul && <h2 className="exm-h3 text-[clamp(1.25rem,2.4vw,1.6rem)]">{r.tytul}</h2>}
               <Rich html={r.tresc} className="mt-3 text-[17px] leading-relaxed text-exm-muted" />
-              {r.zdjecie?.url && foto(r, "mt-6 w-[62%] max-w-[260px] md:hidden")}
               {po === i + 1 && piosenka && <div className="mt-6 md:hidden">{piosenka}</div>}
             </div>
           ))}
@@ -192,12 +193,14 @@ export function AboutZdjecie({ d, label }) {
     d.piosenka2_url && { url: d.piosenka2_url, tytul: d.piosenka2_tytul, podpis: d.piosenka2_podpis },
     d.piosenka3_url && { url: d.piosenka3_url, tytul: d.piosenka3_tytul, podpis: d.piosenka3_podpis },
   ].filter(Boolean);
+  // Pionowe zdjęcie stoi obok tekstu już od tabletu (sm), węższe niż na komputerze — bez wielkiego kadru na całą szerokość (18.12.2026).
   const cols = pion
-    ? (prawo ? "md:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")
+    ? (prawo ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,260px)] md:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")
     : "md:grid-cols-2";
+  const bp = pion ? "sm" : "md";
   return (
-    <div className={`grid items-center gap-8 md:gap-14 lg:gap-16 ${cols}`}>
-      <figure className={`mx-auto w-full ${pion ? "max-w-[380px]" : ""} ${prawo ? "md:order-2" : ""}`}
+    <div className={`grid items-center gap-8 sm:gap-10 md:gap-14 lg:gap-16 ${cols}`}>
+      <figure className={`mx-auto w-full ${pion ? "max-w-[380px]" : ""} ${prawo ? (bp === "sm" ? "sm:order-2" : "md:order-2") : ""}`}
         style={{ maxWidth: pion ? undefined : `min(100%, calc(560px * ${r.toFixed(4)}))` }}>
         {d.zdjecie?.url ? (
           <SafeImg img={d.zdjecie} sizes={pion ? "(min-width: 768px) 380px, 90vw" : "(min-width: 768px) 45vw, 100vw"}
@@ -207,7 +210,7 @@ export function AboutZdjecie({ d, label }) {
         )}
         {d.podpis && <figcaption className="mt-3 text-[12px] leading-relaxed text-exm-muted">{d.podpis}</figcaption>}
       </figure>
-      <div className={`min-w-0 ${prawo ? "md:order-1" : ""}`}>
+      <div className={`min-w-0 ${prawo ? (bp === "sm" ? "sm:order-1" : "md:order-1") : ""}`}>
         {(d.etykieta || label) && <p className="exm-eyebrow">{d.etykieta || label}</p>}
         {d.tytul && <h2 className="exm-h2 mt-4 whitespace-pre-line text-[clamp(1.5rem,2.6vw,2rem)]">{nbsp(d.tytul)}</h2>}
         <Rich html={d.tresc} className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-exm-muted" />

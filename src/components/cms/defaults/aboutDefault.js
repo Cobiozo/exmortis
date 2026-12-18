@@ -10,7 +10,7 @@ const FOTO = {
   // Portret pierwszego ekranu jako plik strony (19.11.2026): bez pośrednictwa funkcji media ładuje się od razu.
   portret: { url: "/img/dawid-portret.webp", alt: "Dawid Kowalczyk — mentor powrotu", fx: 50, fy: 35 },
   zona: { url: IMG("9aa156b7c1615682c44a00ea3fb43c05"), alt: "Dawid z żoną", fx: 50, fy: 30 },
-  praca: { url: IMG("5d6b5925ff83d0e867dce577ce67efd4"), alt: "Dawid przy pracy nad EXMORTIS", fx: 50, fy: 45 },
+  praca: { url: IMG("5d6b5925ff83d0e867dce577ce67efd4"), alt: "Dawid przy pracy nad EXMORTIS", fx: 50, fy: 30 },
   jezioro: { url: IMG("e55ce62f8144ead1bfe7aa810f4abc96"), alt: "Dawid na jeziorze", fx: 50, fy: 55 },
   ksiazka: { url: IMG("a916c6db7e8db20612dfaab705b2611a"), alt: "Dawid z książką Wracam inny", fx: 50, fy: 45 },
 };
@@ -31,7 +31,7 @@ export const ABOUT_BLOCKS = [
     etykieta: "HISTORIA PRZEŁOMU",
     rozdzialy: [
       { tytul: "Trzy lata", tresc: `<p>Przez trzy lata byłem księdzem. Towarzyszyłem ludziom w ważnych i trudnych chwilach ich życia. Potem sam znalazłem się w miejscu, którego nie było na mojej mapie.</p>`,
-        zdjecie: { url: "/img/dawid-posluga.jpg", alt: "Dawid podczas posługi kapłańskiej" }, podpis: "WCZEŚNIEJSZE ŻYCIE" },
+        zdjecie: { url: "/img/dawid-posluga.jpg", alt: "Dawid podczas posługi kapłańskiej", fx: 50, fy: 30 }, podpis: "WCZEŚNIEJSZE ŻYCIE" },
       { tytul: "Depresja", tresc: `<p>Najpierw przyszła depresja. Długa i cicha, z tych, których z zewnątrz nie widać. W końcu przyszedł moment, w którym wiedziałem, że dłużej tak nie mogę. Wtedy w moim życiu pojawiła się kobieta, która dziś jest moją żoną.</p>` },
       { tytul: "Odejście", tresc: `<p>Odszedłem z kapłaństwa. Straciłem pozycję, pracę i wielu znajomych. Dla części ludzi, z którymi byłem blisko, stałem się kimś w rodzaju trędowatego.</p><p>Chciałem wyjechać. Zmienić nazwisko. Zacząć od zera tam, gdzie nikt mnie nie zna.</p><p>W piosence „exmortis” zapisałem zdanie, które długo w sobie nosiłem:</p><blockquote>„Byłem pewien, że grzebią mnie żywcem… a Ty, w tej ciemności, po prostu mnie zasadziłeś.”</blockquote><p><span class="exm-akcent-zloty">Dziś w tych słowach rozpoznaję własną drogę.</span></p>` },
       { tytul: "Zostałem", tresc: `<p>Zostałem. Dzięki niej. Razem zaczęliśmy porządkować nasze życie. Powoli, bez skrótów.</p>` },
@@ -76,7 +76,7 @@ export const ABOUT_BLOCKS = [
     etykieta: "POWSTANIE",
     tytul: "Skąd wzięło się\n„exmortis”?",
     tresc: `<p>Nazwa EXMORTIS nawiązuje do łacińskiego <em>mors, mortis</em> — śmierć. Czytam ją: ze śmierci. Nie tej, po której ktoś przynosi kwiaty. Tej, przy której nadal chodzisz do pracy i się uśmiechasz, a w środku nic już nie zostało. Może być mentalna, duchowa albo życiowa.</p><p>Z mojej drogi wyrosło exmortis. Tworzę słowa, muzykę i spotkania dla ludzi, którym trudno odnaleźć się po tym, co przeżyli. Własna historia nauczyła mnie ostrożności wobec prostych odpowiedzi.</p><h2 class="exm-akcent-zloty">Byłem pewien, że stąd nie ma wyjścia.</h2><p><span class="exm-akcent-zloty">Myliłem się.</span></p>`,
-    zdjecie: FOTO.praca, strona: "prawo", proporcja: "3:2",
+    zdjecie: FOTO.praca, strona: "prawo", proporcja: "4:5", // plik 960×1116 — pionowy kadr bez ucinania głowy (18.12.2026)
   }),
 
   // 5. Droga — cztery etapy jako pozioma mapa i zdanie o własnym rytmie.
