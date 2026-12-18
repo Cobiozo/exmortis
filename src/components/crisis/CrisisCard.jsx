@@ -30,7 +30,7 @@ export default function CrisisCard({ onClose, titleId = "crisis-title", Title = 
       </button>
       <div className="p-5 sm:p-6 space-y-3">
         <p className="technical text-[10px] tracking-[.14em] gold-text uppercase">Nagła pomoc</p>
-        <Title id={titleId} className="relic-heading normal-case text-2xl sm:text-[1.7rem] leading-tight text-[#F1EDE3] pr-8">
+        <Title {...(titleId ? { id: titleId } : {})} className="relic-heading normal-case text-2xl sm:text-[1.7rem] leading-tight text-[#F1EDE3] pr-8">
           Jeśli jest Ci teraz bardzo ciężko
         </Title>
         <p className="text-sm text-foreground/75 leading-relaxed">

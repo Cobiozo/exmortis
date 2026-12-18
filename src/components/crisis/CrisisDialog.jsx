@@ -12,7 +12,7 @@ export default function CrisisDialog({ open, onOpenChange }) {
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={CRISIS_OVERLAY} />
         <DialogPrimitive.Content className={CRISIS_BOX} aria-describedby={undefined}>
-          <CrisisCard onClose={() => onOpenChange(false)} Title={DialogPrimitive.Title} />
+          <CrisisCard onClose={() => onOpenChange(false)} Title={DialogPrimitive.Title} titleId="" />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
