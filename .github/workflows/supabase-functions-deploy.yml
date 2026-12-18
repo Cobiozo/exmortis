@@ -85,7 +85,8 @@ jobs:
             flag=""
             [ "$before" = "false" ] && flag="--no-verify-jwt"
             echo "→ $fn (verify_jwt=$before)"
-            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api $flag
+            # --yes (18.12.2026): nowe Supabase CLI pyta o potwierdzenie, a w Actions nie ma kogo zapytać.
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api --yes $flag
             curl -sS -o after.json -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
               "https://api.supabase.com/v1/projects/$PROJECT_REF/functions/$fn"
             after=$(jq -r '.verify_jwt' after.json)
