@@ -37,10 +37,11 @@ export default function CrisisCard({ onClose, titleId = "crisis-title", Title = 
           Jeśli jest Ci bardzo ciężko albo myślisz o odebraniu sobie życia — nie musisz zostać z tym
           w samotności. Zadzwoń. Te numery są bezpłatne i działają całą dobę.
         </p>
-        <ul className="space-y-2 pt-1">
+        <div className="space-y-2 pt-1">
+          {/* Bez ul/li: globalna reguła „li > a[href^=tel]” (index.css) zmienia link w element liniowy. */}
           {CRISIS_NUMBERS.map((n) => (
-            <li key={n.tel}>
-              <a
+            <a
+                key={n.tel}
                 href={`tel:${n.tel}`}
                 className="flex items-center gap-3.5 rounded-xl border border-white/10 bg-[#111113] px-4 py-3 transition-colors hover:border-[#C9A24A]/60 focus:outline-none focus-visible:border-[#C9A24A] focus-visible:ring-2 focus-visible:ring-[#C9A24A]/40"
               >
@@ -53,9 +54,8 @@ export default function CrisisCard({ onClose, titleId = "crisis-title", Title = 
                 </span>
                 <span className="technical hidden text-[10px] tracking-[.12em] text-foreground/50 sm:inline" aria-hidden="true">ZADZWOŃ</span>
               </a>
-            </li>
           ))}
-        </ul>
+        </div>
         <p className="text-[11px] text-foreground/50 leading-relaxed text-center pt-1">{CRISIS_REMINDER}</p>
         <button
           type="button"

@@ -11,7 +11,9 @@ export default function CrisisDialog({ open, onOpenChange }) {
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={CRISIS_OVERLAY} />
-        <DialogPrimitive.Content className={CRISIS_BOX} aria-describedby={undefined}>
+        <DialogPrimitive.Content className={CRISIS_BOX} aria-describedby={undefined}
+          // Fokus na całym oknie (nie na krzyżyku) — bez złotej ramki od razu po otwarciu; Tab dalej prowadzi po przyciskach.
+          onOpenAutoFocus={(e) => { e.preventDefault(); e.currentTarget.focus(); }}>
           <CrisisCard onClose={() => onOpenChange(false)} Title={DialogPrimitive.Title} titleId="" />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
