@@ -33,6 +33,12 @@ npx skills add base44/skills
 - Reuse the existing SDK client and Vite plugin patterns before adding new Base44 integration paths.
 - Run the relevant checks from `package.json` before finishing code changes.
 
+## Sposób pracy (decyzja właściciela, 18.12.2026)
+
+- Kod zmieniamy wyłącznie w repozytorium GitHub `dawidkowalczykking-ux/exmortis` (dawniej `Cobiozo/exmortis`). Edytor Base44 nie jest używany do zmian kodu.
+- Funkcje Supabase wdraża workflow GitHub „Exmortis — wdroż funkcje Supabase” (`.github/workflows/supabase-functions-deploy.yml`, uruchamiany ręcznie, z zachowaniem `verify_jwt`). Nie przez Base44.
+- Stronę (`dist/`) buduje i publikuje wyłącznie workflow „Exmortis — buduj i publikuj dist”.
+
 ## Wdrażanie funkcji Supabase Edge (obowiązkowe — od 19.11.2026)
 
 - Funkcje wdrażaj wyłącznie metodą standardową: Management API `POST /v1/projects/<ref>/functions/deploy?slug=<nazwa>` (multipart), pliki ze ścieżkami `supabase/functions/<nazwa>/index.ts` i `supabase/functions/_shared/*.ts`, `entrypoint_path` = `supabase/functions/<nazwa>/index.ts`, `verify_jwt` bez zmian (payuNotification: false).
