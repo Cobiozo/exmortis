@@ -86,8 +86,8 @@ export default function GlosStart() {
           <ul className="divide-y divide-exm-line border-y border-exm-line">
             {selectedVideo && <MaterialRow item={{
               title: videoTitle(selectedVideo).title, path: "/glos/wideo/" + selectedVideo.slug,
-              cover: selectedVideo.okladka || selectedVideo.ev_cover, icon: Video, account: true,
-              meta: ["Wideo", selectedVideo.dlugosc_s && minutes(selectedVideo.dlugosc_s), videoTitle(selectedVideo).series],
+              cover: selectedVideo.okladka || selectedVideo.ev_cover, icon: Video, account: !selectedVideo.yt,
+              meta: ["Wideo", selectedVideo.dlugosc_s && minutes(selectedVideo.dlugosc_s), videoTitle(selectedVideo).series, selectedVideo.yt && "YouTube · bez logowania"],
             }} />}
             {selectedSong && <MaterialRow item={{
               title: selectedSong.tytul, path: songPath(selectedSong), cover: selectedSong.okladka,
