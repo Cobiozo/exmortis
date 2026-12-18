@@ -541,7 +541,8 @@ const DYN = [
   { re: /^\/skarbiec\/([A-Za-z0-9-]{1,100})$/, kind: "produkt" },
   { re: /^\/spotkania\/([A-Za-z0-9-]{1,100})$/, kind: "spotkanie" },
   // Stałe podstrony Głosu (2.12.2026) nie są odcinkami — bez tego /glos/muzyka dostałoby 404.
-  { re: /^\/glos\/(?!(?:muzyka|podcast|albumy|szukaj|wieczory|biblioteka)$)([A-Za-z0-9-]{1,100})$/, kind: "odcinek" },
+  // 18.12.2026: dopisane „wideo” — /glos/wideo dostawało 404 (serwer szukał odcinka podcastu o adresie „wideo”).
+  { re: /^\/glos\/(?!(?:muzyka|podcast|albumy|szukaj|wieczory|biblioteka|wideo)$)([A-Za-z0-9-]{1,100})$/, kind: "odcinek" },
   { re: /^\/glos\/muzyka\/([a-z0-9-]{1,100})$/, kind: "utwor" },
   { re: /^\/glos\/(?:album|kolekcja)\/([a-z0-9-]{1,100})$/, kind: "album" },
 ];
