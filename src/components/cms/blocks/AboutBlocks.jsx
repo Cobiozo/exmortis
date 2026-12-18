@@ -234,7 +234,7 @@ function RozmowaWideo({ url, tytul }) {
   const [on, setOn] = useState(false);
   const [thumb, setThumb] = useState("maxresdefault");
   if (!e?.src) return null;
-  const frame = "relative aspect-video w-full overflow-hidden rounded-[var(--exm-r-card)] border border-exm-gold-line bg-[#070708] shadow-[0_30px_80px_-40px_rgba(0,0,0,.9)]";
+  const frame = "relative aspect-video w-full overflow-hidden rounded-[var(--exm-r-card)] border border-exm-gold-line bg-[#070708] bg-[radial-gradient(120%_90%_at_50%_40%,rgba(201,162,74,.10),#070708_65%)] shadow-[0_30px_80px_-40px_rgba(0,0,0,.9)]";
   if (on) {
     return (
       <div className={frame}>
