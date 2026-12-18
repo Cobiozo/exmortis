@@ -11,6 +11,7 @@ import { usePageMeta } from "@/lib/usePageMeta";
 import { datePl, fmt, minutes } from "./glosData";
 import { Empty, Skeleton } from "./ui";
 import { SaveButton } from "./libUi";
+import useMarketingConsent from "@/lib/useMarketingConsent";
 
 // Głos → Wideo (6.12.2026): filmy niezależne od spotkań. Lista publiczna, oglądanie po zalogowaniu.
 // Miejsce w filmie pamięta ta przeglądarka i konto osoby zalogowanej (etap 5 biblioteki).
@@ -50,10 +51,20 @@ const dayOf = (v) => (v.data_nagrania ? datePl(v.data_nagrania) : v.opublikowano
 const plTime = (iso) => new Date(iso).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 function Poster({ v, className = "" }) {
+  // Film z YouTube bez własnej okładki: miniatura z YouTube tylko po zgodzie na treści zewnętrzne (jak w innych odtwarzaczach strony).
+  const consent = useMarketingConsent();
+  const [ytThumb, setYtThumb] = useState("maxresdefault");
+  const cover = v.okladka || (v.yt && consent ? `https://i.ytimg.com/vi/${v.yt}/${ytThumb}.jpg` : "");
   return (
     <span className={`relative block aspect-video overflow-hidden bg-[radial-gradient(120%_90%_at_70%_20%,#5C1A1B_0%,#1a0b0b_45%,#070707_100%)] ${className}`}>
-      {v.okladka && <img src={v.okladka} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
-      {!v.okladka && (
+      {cover && <img src={cover} alt="" loading="lazy" onError={() => !v.okladka && setYtThumb((t) => (t === "maxresdefault" ? "hqdefault" : t))} className="absolute inset-0 h-full w-full object-cover opacity-80" />}
+      {!cover && v.yt && (
+        <span className="absolute inset-0 flex flex-col justify-between p-[6%]">
+          <span className="font-exm-wordmark text-[11px] tracking-[0.24em] text-exm-gold">GŁOS · WIDEO</span>
+          <span className="line-clamp-2 font-exm-serif text-[clamp(17px,2.6vw,26px)] leading-tight text-exm-ivory">{v.tytul}</span>
+        </span>
+      )}
+      {!cover && !v.yt && (
         <span className="absolute inset-0 flex flex-col justify-between p-[6%]">
           <span className="font-exm-wordmark text-[11px] tracking-[0.24em] text-exm-gold">GŁOS · WIDEO</span>
           <span className="font-exm-serif text-[clamp(18px,3vw,30px)] leading-tight text-exm-ivory">{dayOf(v)}</span>
@@ -93,7 +104,9 @@ export function VideoCard({ v }) {
       </span>
       <span className="mt-3 block break-words font-exm-serif text-[18px] text-exm-ivory group-hover:text-exm-gold">{title}</span>
       <span className="block text-[12.5px] text-exm-muted">{[series, dayOf(v)].filter(Boolean).join(" · ")}{pos > 30 && len > 0 ? ` · zostało ${minutes(Math.max(0, len - pos))}` : ""}</span>
-      <span className="mt-1 flex items-center gap-1.5 text-xs text-exm-text"><Lock size={13} aria-hidden="true" />Wymaga bezpłatnego konta</span>
+      {v.yt
+        ? <span className="mt-1 flex items-center gap-1.5 text-xs text-exm-text"><Play size={13} aria-hidden="true" />YouTube · bez logowania</span>
+        : <span className="mt-1 flex items-center gap-1.5 text-xs text-exm-text"><Lock size={13} aria-hidden="true" />Wymaga bezpłatnego konta</span>}
     </Link>
   );
 }
@@ -107,7 +120,7 @@ export function GlosWideoList() {
     <div className="space-y-8">
       <div>
         <h1 className="exm-h2">Wideo</h1>
-        <p className="mt-1 max-w-[62ch] text-[15px] text-exm-muted">Filmy i nagrania wieczorów — oglądaj we własnym tempie i wracaj w to samo miejsce. Oglądanie z bezpłatnym kontem.</p>
+        <p className="mt-1 max-w-[62ch] text-[15px] text-exm-muted">Filmy i nagrania wieczorów — oglądaj we własnym tempie. Nagrania wieczorów z bezpłatnym kontem (wracasz w to samo miejsce), filmy z YouTube bez logowania.</p>
       </div>
       {error ? <Empty title="Nie udało się wczytać filmów">Odśwież stronę za chwilę.</Empty> : !data ? <Skeleton rows={3} /> : (
         <>
@@ -230,6 +243,39 @@ function VideoPlayer({ v, seek }) {
   );
 }
 
+// Film z publicznego YouTube (18.12.2026): bez konta, bez znaku wodnego. Odtwarzacz (tryb nocookie) ładuje się
+// dopiero po kliknięciu — wcześniej nic nie idzie do YouTube. Start odtwarzania zatrzymuje podcast w tle.
+function YouTubePublic({ v }) {
+  const audio = usePodcastPlayer();
+  const consent = useMarketingConsent();
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const stop = () => setOn(false);
+    window.addEventListener("exm:audio-play", stop);
+    return () => window.removeEventListener("exm:audio-play", stop);
+  }, []);
+  if (on) {
+    return (
+      <div className="relative aspect-video overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line bg-black">
+        <iframe src={`https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&rel=0`} title={v.tytul} className="absolute inset-0 h-full w-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+      </div>
+    );
+  }
+  return (
+    <div>
+      <button type="button" onClick={() => { audio?.pause(); setOn(true); libEvent("exm:play-start", { kind: "wideo", id: v.id }); }} aria-label={`Odtwórz film: ${v.tytul}`}
+        className="group relative block w-full overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line">
+        <Poster v={v} />
+        <span className="absolute inset-0 grid place-items-center bg-black/25">
+          <span className="grid h-20 w-20 place-items-center rounded-full bg-exm-gold text-exm-bg shadow-lg transition-transform group-hover:scale-105"><Play className="ml-1 h-8 w-8" fill="currentColor" aria-hidden="true" /></span>
+        </span>
+      </button>
+      {!consent && <p className="mt-2 text-[12px] text-exm-muted">Odtwarzacz YouTube wczyta się po kliknięciu (adres IP, pliki cookies).</p>}
+    </div>
+  );
+}
+
 export function GlosWideo() {
   const { slug } = useParams();
   return <VideoDetail key={slug} slug={slug} />;
@@ -242,7 +288,7 @@ function VideoDetail({ slug }) {
   const [seek, setSeek] = useState(null);
   const v = data?.items.find((x) => x.slug === slug);
   useEffect(() => { if (v) document.title = `${v.tytul} — wideo | Głos exmortis`; }, [v]);
-  usePageMeta({ canonical: v ? `/glos/wideo/${v.slug}` : undefined, ogImage: v?.okladka || undefined });
+  usePageMeta({ canonical: v ? `/glos/wideo/${v.slug}` : undefined, ogImage: v?.okladka || (v?.yt ? `https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg` : undefined) });
   if (error) return <Empty title="Nie udało się wczytać nagrania">Odśwież stronę za chwilę.</Empty>;
   if (!data) return <Skeleton rows={4} />;
   if (!v) return <Empty title="Nie ma takiego nagrania" action={<Link to="/glos/wideo" className="btn-ghost">Wszystkie filmy</Link>}>Nagranie mogło zostać zdjęte albo link jest niepełny.</Empty>;
@@ -278,7 +324,7 @@ function VideoDetail({ slug }) {
       </div>
       <div className={`grid items-start gap-6 ${parts.length ? "lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]" : ""}`}>
         <div className="min-w-0">
-          {on && isAuthenticated ? <VideoPlayer v={v} seek={seek} /> : (
+          {v.yt ? <YouTubePublic v={v} /> : on && isAuthenticated ? <VideoPlayer v={v} seek={seek} /> : (
             <div className="relative overflow-hidden rounded-[var(--exm-r-card)] border border-exm-line">
               <Poster v={v} />
               <div className={`absolute inset-0 place-items-center bg-black/35 p-4 text-center ${guest ? "hidden sm:grid" : "grid"}`}>
@@ -288,8 +334,8 @@ function VideoDetail({ slug }) {
               </div>
             </div>
           )}
-          {guest && <div className="mt-4 sm:hidden">{gate}</div>}
-          {isAuthenticated && !on && (
+          {guest && !v.yt && <div className="mt-4 sm:hidden">{gate}</div>}
+          {isAuthenticated && !on && !v.yt && (
             <div className="mt-4 flex flex-wrap gap-3">
               {pos > 30 ? <>
                 <button type="button" className="btn-relic" onClick={() => start(null)}><Play className="h-4 w-4" aria-hidden="true" /> Wznów od {fmt(pos)}</button>
