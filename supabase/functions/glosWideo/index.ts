@@ -36,7 +36,10 @@ async function uniqueSlug(base44, table, want, id) {
 }
 
 const LIST_COLS = `w.id, w.tytul, w.slug, w.opis, COALESCE(w.okladka, e.cover_image) AS okladka, w.dlugosc_s, w.czesci,
-  w.kolekcja_id, w.kolejnosc, w.data_nagrania, w.event_id, COALESCE(w.publikacja_od, w.created_at) AS opublikowano, e.slug AS ev_slug`;
+  w.kolekcja_id, w.kolejnosc, w.data_nagrania, w.event_id, COALESCE(w.publikacja_od, w.created_at) AS opublikowano, e.slug AS ev_slug,
+  substring(w.zrodlo_url from '(?:youtu\\.be/|[?&]v=|youtube(?:-nocookie)?\\.com/(?:embed|shorts|live)/)([A-Za-z0-9_-]{11})') AS yt`;
+// yt (18.12.2026): tylko identyfikator filmu z publicznego YouTube — taki film strona odtwarza bez logowania
+// (YouTube i tak jest publiczny). Adresy plików i innych źródeł nadal nie wychodzą poza akcję „play”.
 
 const handler = async function (req) {
   try {
