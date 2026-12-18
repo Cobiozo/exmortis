@@ -42,6 +42,18 @@ export const ABOUT_BLOCKS = [
     piosenka_podpis: "Tę historię opowiedziałem w piosence.",
   }),
 
+  // 2a. Rozmowa — wywiad w podcaście „Call me mommy” (18.12.2026): ta sama historia opowiedziana na głos.
+  //     Tło jak historia (czerń): pierwszy ekran, rozdziały i rozmowa to jedna opowieść; dalej naprzemiennie jak dotąd.
+  b("rozmowa", "about_rozmowa", {
+    etykieta: "ROZMOWA",
+    tytul: "Wolisz posłuchać?",
+    cytat: "„Najważniejszy dla mnie tytuł to jest tato”.",
+    tresc: "<p>W podcaście „Call me mommy” opowiadam swoją historię od początku: o latach w kapłaństwie, o odejściu i o tym, kim jestem dziś.</p>",
+    url: "https://youtu.be/tob-l4id0Tk",
+    wideo_tytul: "Zrzucił sutannę i założył rodzinę",
+    zrodlo: "PODCAST · CALL ME MOMMY",
+  }),
+
   // 3. Dziś — mąż i ojciec; pod spodem piosenka „Ocalenie”.
   b("dzis", "about_zdjecie", {
     etykieta: "DZIŚ",

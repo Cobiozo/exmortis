@@ -224,6 +224,72 @@ export function AboutZdjecie({ d, label }) {
   );
 }
 
+// 2a. Rozmowa (18.12.2026): wywiad wideo o mojej historii — duża karta z filmem obok tekstu, zaraz po rozdziałach
+//     historii. Odtwarzacz YouTube (tryb nocookie) ładuje się dopiero po kliknięciu; miniatura z YouTube tylko po zgodzie
+//     na treści zewnętrzne — bez zgody spokojna plansza z tytułem. Na telefonie: nagłówek, film, potem tekst.
+function RozmowaWideo({ url, tytul }) {
+  const e = embed(url);
+  const id = ytId({ youtube_url: url });
+  const consent = useMarketingConsent();
+  const [on, setOn] = useState(false);
+  const [thumb, setThumb] = useState("maxresdefault");
+  if (!e?.src) return null;
+  const frame = "relative aspect-video w-full overflow-hidden rounded-[var(--exm-r-card)] border border-exm-gold-line bg-[#070708] shadow-[0_30px_80px_-40px_rgba(0,0,0,.9)]";
+  if (on) {
+    return (
+      <div className={frame}>
+        <iframe src={`${e.src}${e.src.includes("?") ? "&" : "?"}autoplay=1`} title={tytul || "Rozmowa"} className="absolute inset-0 h-full w-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+      </div>
+    );
+  }
+  return (
+    <div>
+      <button type="button" onClick={() => setOn(true)} aria-label={`Odtwórz rozmowę${tytul ? `: ${tytul}` : ""}`} className={`group block ${frame}`}>
+        {consent && id && (
+          <img src={`https://i.ytimg.com/vi/${id}/${thumb}.jpg`} alt="" loading="lazy"
+            onError={() => setThumb((t) => (t === "maxresdefault" ? "hqdefault" : t))}
+            className="absolute inset-0 h-full w-full object-cover opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
+        )}
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/85 via-[#0A0A0B]/20 to-transparent" />
+        <span className="absolute inset-0 grid place-items-center">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-exm-gold text-exm-bg shadow-lg transition-transform duration-300 group-hover:scale-105 md:h-20 md:w-20">
+            <Play className="ml-1 h-7 w-7" fill="currentColor" aria-hidden="true" />
+          </span>
+        </span>
+        {tytul && <span className="absolute inset-x-0 bottom-0 p-4 text-left font-exm-serif text-[15px] leading-snug text-exm-ivory md:p-5 md:text-[17px]">{tytul}</span>}
+      </button>
+      {!consent && <p className="mt-2 text-[11px] leading-snug text-exm-muted">Odtwarzacz YouTube wczyta się po kliknięciu (adres IP, pliki cookies).</p>}
+    </div>
+  );
+}
+
+export function AboutRozmowa({ d, label }) {
+  return (
+    <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] md:gap-12 lg:gap-16">
+      <div className="min-w-0 md:order-2">
+        {(d.etykieta || label) && <p className="exm-eyebrow">{d.etykieta || label}</p>}
+        {d.tytul && <h2 className="exm-h2 mt-4 whitespace-pre-line text-[clamp(1.5rem,2.6vw,2rem)]">{nbsp(d.tytul)}</h2>}
+        {d.cytat && (
+          <blockquote className="mt-6 border-l-2 border-exm-gold pl-4 font-exm-serif text-[clamp(1.15rem,1.8vw,1.4rem)] leading-snug text-exm-ivory">
+            {nbsp(d.cytat)}
+          </blockquote>
+        )}
+        <Rich html={d.tresc} className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-exm-muted" />
+        {(d.zrodlo || d.url) && (
+          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-exm-muted">
+            {d.zrodlo && <span className="technical text-[10px] text-exm-gold">{d.zrodlo}</span>}
+            {d.url && <a href={d.url} target="_blank" rel="noopener noreferrer" className="hover:text-exm-gold">Otwórz na YouTube →</a>}
+          </p>
+        )}
+      </div>
+      <div className="min-w-0 md:order-1">
+        <RozmowaWideo url={d.url} tytul={d.wideo_tytul} />
+      </div>
+    </div>
+  );
+}
+
 // 5. Droga: cztery etapy jako pozioma mapa (na telefonie pionowa oś) — jak na stronie głównej.
 export function AboutDroga({ d, label }) {
   const etapy = d.elementy || [];
