@@ -193,10 +193,24 @@ export async function startBackgroundEngine(raw: MediaStreamTrack, opts: { onGiv
     }
     schedule();
   };
+  // EXLIVE (19.12.2026): klatki z requestVideoFrameCallback, ale zawsze z zapasowym zegarem. Ukryty (1 px, opacity 0)
+  // element wideo bywa przez przeglądarkę pomijany przy składaniu obrazu — wtedy callback nie przychodzi i podgląd
+  // oraz obraz wysyłany zamierały na ostatniej klatce („miniaturka wisi”). Wygrywa to, co przyjdzie pierwsze;
+  // drugie jest anulowane, żeby zaległe wywołania się nie mnożyły.
+  let rvfcId = 0, timerId = 0, token = 0;
   const schedule = () => {
+    const mine = ++token;
+    const run = () => {
+      if (mine !== token) return;
+      token++;
+      clearTimeout(timerId);
+      if (rvfcId && (video as any).cancelVideoFrameCallback) { try { (video as any).cancelVideoFrameCallback(rvfcId); } catch { /* */ } }
+      rvfcId = 0;
+      tick();
+    };
     const rvfc = (video as any).requestVideoFrameCallback;
-    if (typeof rvfc === "function" && raw.enabled) rvfc.call(video, tick);
-    else setTimeout(tick, 45);
+    if (typeof rvfc === "function" && raw.enabled) rvfcId = rvfc.call(video, run);
+    timerId = window.setTimeout(run, 90);
   };
 
   outCtx.fillStyle = "#000";
@@ -206,9 +220,17 @@ export async function startBackgroundEngine(raw: MediaStreamTrack, opts: { onGiv
 
   return {
     track,
-    setChoice: (c, img) => { choice = c; image = img; windows.length = 0; frames = 0; windowStart = performance.now(); errorsInRow = 0; },
+    setChoice: (c, img) => {
+      // Poprzedni obraz tła zwalniany od razu (wcześniej zostawał w pamięci przy każdej zmianie tła).
+      if (image && image !== img && typeof (image as any).close === "function") { try { (image as any).close(); } catch { /* */ } }
+      choice = c; image = img; windows.length = 0; frames = 0; windowStart = performance.now(); errorsInRow = 0;
+    },
     stop: () => {
       stopped = true;
+      token++;
+      clearTimeout(timerId);
+      if (image && typeof (image as any).close === "function") { try { (image as any).close(); } catch { /* */ } }
+      image = null;
       try { track.stop(); } catch { /* already stopped */ }
       video.pause();
       video.srcObject = null;

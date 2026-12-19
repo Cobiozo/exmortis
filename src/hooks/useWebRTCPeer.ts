@@ -2,6 +2,14 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { videoConstraint, audioConstraint } from "@/lib/mediaPrefs";
 import type { RoomSignal, RoomParticipant } from "./useRoomSignaling";
 
+// EXLIVE (19.12.2026): szczegółowe logi silnika tylko w trybie diagnostycznym (?debug=1 albo localStorage exm_rtc_debug=1).
+// Wcześniej każdy kandydat ICE i obiekty strumieni szły do konsoli — przy otwartych narzędziach przeglądarki
+// te obiekty nie były zwalniane (pamięć rosła w długiej rozmowie). Ostrzeżenia i błędy (warn/error) zostają.
+const RTC_DEBUG = (() => {
+  try { return /[?&]debug=1\b/.test(window.location.search) || localStorage.getItem("exm_rtc_debug") === "1"; } catch { return false; }
+})();
+const dlog = (...args: unknown[]) => { if (RTC_DEBUG) console.log(...args); };
+
 interface DeviceInfoSubset {
   isIOS: boolean;
   isPWA: boolean;
@@ -75,10 +83,16 @@ export const useWebRTCPeer = ({
 
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingCandidatesRef = useRef<Map<string, RTCIceCandidate[]>>(new Map());
+  // TURN jako zapas (decyzja 19.12.2026): najpierw połączenie bezpośrednie (STUN), a dla osoby, z którą to się nie udało,
+  // wymuszenie przekaźnika TURN (iceTransportPolicy "relay") — przy restarcie ICE i przy kolejnym połączeniu.
+  const relayPeersRef = useRef<Set<string>>(new Set());
+  const hasTurn = (servers: RTCIceServer[]) => servers.some(s => /^turns?:/.test(String(s.urls || "")));
   const disconnectTimersRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const localStreamRef = useRef<MediaStream | null>(null);
   // "Tło kamery": a processed picture sent instead of the camera track (null = the camera itself)
   const videoOverrideRef = useRef<MediaStreamTrack | null>(null);
+  // Kiedy powstało połączenie z daną osobą — świeżo zestawianego nie zamykamy przy spóźnionym „join” (19.12.2026).
+  const pcCreatedAtRef = useRef<Map<string, number>>(new Map());
   // While a chosen background is still being prepared a black frame goes out, never the camera
   const videoHoldRef = useRef(false);
   const blackTrackRef = useRef<MediaStreamTrack | null>(null);
@@ -163,7 +177,7 @@ export const useWebRTCPeer = ({
     setIsInitialized(true);
     setError(null);
 
-    console.log("Existing stream adopted (no re-request):", {
+    dlog("Existing stream adopted (no re-request):", {
       video: startWithVideo,
       audio: startWithAudio,
       videoTracks: existingStream.getVideoTracks().length,
@@ -213,7 +227,7 @@ export const useWebRTCPeer = ({
       setIsInitialized(true);
       setError(null);
 
-      console.log("Media initialized successfully:", {
+      dlog("Media initialized successfully:", {
         video: startWithVideo,
         audio: startWithAudio,
         videoTracks: stream.getVideoTracks().length,
@@ -241,7 +255,7 @@ export const useWebRTCPeer = ({
       
       // Try audio only as fallback
       try {
-        console.log("Trying audio-only fallback...");
+        dlog("Trying audio-only fallback...");
         const audioStream = await navigator.mediaDevices.getUserMedia({
           video: false,
           audio: audioConstraint({ echoCancellation: true, noiseSuppression: true }),
@@ -255,7 +269,7 @@ export const useWebRTCPeer = ({
         setIsVideoOff(true);
         setIsInitialized(true);
         setError("Kamera niedostępna - używam tylko mikrofonu");
-        console.log("Audio-only fallback successful");
+        dlog("Audio-only fallback successful");
         return audioStream;
       } catch (audioErr: any) {
         console.error("Audio-only fallback failed, trying video-only...");
@@ -275,7 +289,7 @@ export const useWebRTCPeer = ({
           setIsVideoOff(!startWithVideo);
           setIsInitialized(true);
           setError("Mikrofon niedostępny - używam tylko kamery");
-          console.log("Video-only fallback successful");
+          dlog("Video-only fallback successful");
           return videoStream;
         } catch (videoErr: any) {
           console.error("All media fallbacks failed:", videoErr);
@@ -297,9 +311,12 @@ export const useWebRTCPeer = ({
   ): RTCPeerConnection => {
     const servers = iceServersRef.current;
     const turnCount = servers.filter(s => s.urls?.toString().includes("turn")).length;
-    console.log(`[ICE] Creating peer for ${targetUserId} — ${servers.length} servers (${turnCount} TURN)`);
+    dlog(`[ICE] Creating peer for ${targetUserId} — ${servers.length} servers (${turnCount} TURN)`);
+    const forceRelay = turnCount > 0 && relayPeersRef.current.has(targetUserId);
+    if (forceRelay) dlog(`[ICE] ${targetUserId}: tylko TURN (bezpośrednie połączenie wcześniej się nie udało)`);
     const pc = new RTCPeerConnection({
       iceServers: servers,
+      ...(forceRelay ? { iceTransportPolicy: "relay" as RTCIceTransportPolicy } : {}),
     });
 
     // Handle ICE candidates
@@ -314,7 +331,7 @@ export const useWebRTCPeer = ({
     // Handle ICE connection state changes - with retry on failure + diagnostics
     pc.oniceconnectionstatechange = () => {
       const state = pc.iceConnectionState;
-      console.log(`[ICE] ${targetUserId}: ${state}`);
+      dlog(`[ICE] ${targetUserId}: ${state}`);
       
       // Update peer states for UI diagnostics
       setPeerStates(prev => {
@@ -324,7 +341,7 @@ export const useWebRTCPeer = ({
       });
       
       if (state === "connected" || state === "completed") {
-        console.log(`[ICE] ✅ Successfully connected to ${targetUserId} via ${state}`);
+        dlog(`[ICE] ✅ Successfully connected to ${targetUserId} via ${state}`);
         // Log selected ICE candidate pair for diagnostics
         try {
           pc.getStats().then(stats => {
@@ -334,7 +351,7 @@ export const useWebRTCPeer = ({
                 const remoteId = report.remoteCandidateId;
                 stats.forEach(candidateReport => {
                   if (candidateReport.id === localId || candidateReport.id === remoteId) {
-                    console.log(`[ICE Candidate] ${targetUserId}: ${candidateReport.candidateType} ${candidateReport.protocol} ${candidateReport.address || candidateReport.ip}:${candidateReport.port}`);
+                    dlog(`[ICE Candidate] ${targetUserId}: ${candidateReport.candidateType} ${candidateReport.protocol} ${candidateReport.address || candidateReport.ip}:${candidateReport.port}`);
                   }
                 });
               }
@@ -345,36 +362,44 @@ export const useWebRTCPeer = ({
         }
       }
       if (state === "failed") {
-        console.log(`[ICE] ❌ Connection failed to ${targetUserId}, attempting restart...`);
+        dlog(`[ICE] ❌ Connection failed to ${targetUserId}, attempting restart...`);
         // Log all gathered candidates for debugging relay availability
         try {
           pc.getStats().then(stats => {
             stats.forEach(report => {
               if (report.type === "local-candidate") {
-                console.log(`[ICE Debug] Local candidate: ${report.candidateType} ${report.protocol} ${report.address || report.ip}:${report.port}`);
+                dlog(`[ICE Debug] Local candidate: ${report.candidateType} ${report.protocol} ${report.address || report.ip}:${report.port}`);
               }
             });
           });
         } catch (e) { /* stats not available */ }
+        // STUN zawiódł: kolejna próba z tym połączeniem już przez TURN.
+        if (hasTurn(iceServersRef.current) && !relayPeersRef.current.has(targetUserId)) {
+          relayPeersRef.current.add(targetUserId);
+          try {
+            pc.setConfiguration({ ...pc.getConfiguration(), iceTransportPolicy: "relay" });
+            dlog(`[ICE] ${targetUserId}: przełączenie na TURN`);
+          } catch (e) { /* starsze przeglądarki: TURN przy kolejnym połączeniu */ }
+        }
         pc.restartIce();
       }
       if (state === "disconnected") {
-        console.log(`[ICE] ⚠️ Disconnected from ${targetUserId}, waiting for recovery...`);
+        dlog(`[ICE] ⚠️ Disconnected from ${targetUserId}, waiting for recovery...`);
       }
     };
 
     // Handle ICE gathering state for debugging
     pc.onicegatheringstatechange = () => {
-      console.log(`[ICE Gathering] ${targetUserId}: ${pc.iceGatheringState}`);
+      dlog(`[ICE Gathering] ${targetUserId}: ${pc.iceGatheringState}`);
     };
 
     // Handle connection state changes
     pc.onconnectionstatechange = () => {
       const connState = pc.connectionState;
-      console.log(`[Connection] ${targetUserId}: ${connState}`);
+      dlog(`[Connection] ${targetUserId}: ${connState}`);
       
       if (connState === "failed") {
-        console.log(`[Connection] Failed to ${targetUserId}, attempting ICE restart...`);
+        dlog(`[Connection] Failed to ${targetUserId}, attempting ICE restart...`);
         pc.restartIce();
       }
       
@@ -390,7 +415,7 @@ export const useWebRTCPeer = ({
           const timer = setTimeout(() => {
             const currentPc = peerConnectionsRef.current.get(targetUserId);
             if (currentPc && currentPc.connectionState === "disconnected") {
-              console.log(`[Connection] ${targetUserId} still disconnected after 15s, removing stream`);
+              dlog(`[Connection] ${targetUserId} still disconnected after 15s, removing stream`);
               onRemoteStreamRemoved(targetUserId);
             }
             disconnectTimersRef.current.delete(targetUserId);
@@ -409,7 +434,7 @@ export const useWebRTCPeer = ({
 
     // Handle remote stream
     pc.ontrack = (event) => {
-      console.log(`Received track from ${targetUserId}`, event.streams);
+      dlog(`Received track from ${targetUserId}`, event.streams);
       if (event.streams && event.streams[0]) {
         const streamId = event.streams[0].id;
         const existingPrimaryId = primaryStreamIdsRef.current.get(targetUserId);
@@ -426,11 +451,11 @@ export const useWebRTCPeer = ({
           onRemoteStream(targetUserId, event.streams[0]);
         } else {
           // Different stream = screen share
-          console.log(`[ontrack] Screen stream from ${targetUserId}`);
+          dlog(`[ontrack] Screen stream from ${targetUserId}`);
           onRemoteScreenStream?.(targetUserId, event.streams[0]);
           // Listen for track end to clean up screen stream
           event.track.addEventListener('ended', () => {
-            console.log(`[ontrack] Screen track ended from ${targetUserId}`);
+            dlog(`[ontrack] Screen track ended from ${targetUserId}`);
             onRemoteScreenStreamRemoved?.(targetUserId);
           });
         }
@@ -441,7 +466,7 @@ export const useWebRTCPeer = ({
     const stream = streamToUse || localStreamRef.current;
     if (stream) {
       // Always add camera + audio tracks
-      console.log(`Adding ${stream.getTracks().length} tracks to peer connection for ${targetUserId}`);
+      dlog(`Adding ${stream.getTracks().length} tracks to peer connection for ${targetUserId}`);
       stream.getTracks().forEach((track) => {
         pc.addTrack(outgoing(track), stream);
       });
@@ -451,7 +476,7 @@ export const useWebRTCPeer = ({
       if (isScreenSharingRef.current && screenStreamRef.current) {
         const screenTrack = screenStreamRef.current.getVideoTracks()[0];
         if (screenTrack && screenTrack.readyState === 'live') {
-          console.log(`[createPeerConnection] Also adding screen track to ${targetUserId}`);
+          dlog(`[createPeerConnection] Also adding screen track to ${targetUserId}`);
           pc.addTrack(screenTrack, screenStreamRef.current);
         }
       }
@@ -461,6 +486,7 @@ export const useWebRTCPeer = ({
     }
 
     peerConnectionsRef.current.set(targetUserId, pc);
+    pcCreatedAtRef.current.set(targetUserId, Date.now());
     return pc;
   }, [sendSignal, onRemoteStream, onRemoteStreamRemoved]);
 
@@ -476,7 +502,7 @@ export const useWebRTCPeer = ({
       const sigState = existingPc.signalingState;
       if (state === "connected" || state === "connecting") {
         if (sigState === "have-local-offer" || sigState === "stable") {
-          console.log(`[createOffer] Skipping - already have active connection to ${targetUserId} (${state}/${sigState})`);
+          dlog(`[createOffer] Skipping - already have active connection to ${targetUserId} (${state}/${sigState})`);
           return;
         }
       }
@@ -502,7 +528,7 @@ export const useWebRTCPeer = ({
 
       await sendSignal("offer", descriptionData(offer), targetUserId);
 
-      console.log(`Sent offer to ${targetUserId}`);
+      dlog(`Sent offer to ${targetUserId}`);
     } catch (err) {
       console.error("Error creating offer:", err);
     } finally {
@@ -517,12 +543,12 @@ export const useWebRTCPeer = ({
     streamToUse?: MediaStream | null
   ) => {
     try {
-      console.log(`[handleOffer] Received offer from ${fromUserId}`);
-      console.log(`[handleOffer] Stream available: streamToUse=${!!streamToUse}, localStreamRef=${!!localStreamRef.current}, isInitialized=${isInitialized}`);
+      dlog(`[handleOffer] Received offer from ${fromUserId}`);
+      dlog(`[handleOffer] Stream available: streamToUse=${!!streamToUse}, localStreamRef=${!!localStreamRef.current}, isInitialized=${isInitialized}`);
       
       // Queue offer if not initialized yet (viewer will be initialized via markAsViewer)
       if (!isInitialized) {
-        console.log(`[handleOffer] Not initialized, queuing offer from ${fromUserId}`);
+        dlog(`[handleOffer] Not initialized, queuing offer from ${fromUserId}`);
         pendingOfferSignalsRef.current = pendingOfferSignalsRef.current.filter(
           s => s.fromUserId !== fromUserId
         );
@@ -538,13 +564,13 @@ export const useWebRTCPeer = ({
       
       // If we're "impolite" and there's a collision, ignore the incoming offer
       if (offerCollision && !isPolite(fromUserId)) {
-        console.log(`Ignoring colliding offer from ${fromUserId} (we are impolite)`);
+        dlog(`Ignoring colliding offer from ${fromUserId} (we are impolite)`);
         return;
       }
       
       // If we're "polite" and there's a collision, rollback our offer
       if (offerCollision && pc) {
-        console.log(`Rolling back our offer for ${fromUserId} (we are polite)`);
+        dlog(`Rolling back our offer for ${fromUserId} (we are polite)`);
         await pc.setLocalDescription({ type: "rollback" });
       }
       
@@ -567,7 +593,7 @@ export const useWebRTCPeer = ({
 
       await sendSignal("answer", descriptionData(answer), fromUserId);
 
-      console.log(`Sent answer to ${fromUserId}`);
+      dlog(`Sent answer to ${fromUserId}`);
     } catch (err) {
       console.error("Error handling offer:", err);
     }
@@ -596,7 +622,7 @@ export const useWebRTCPeer = ({
       const alreadyRetried = answerRetryRef.current.get(fromUserId);
       if (!alreadyRetried && pc.signalingState === "stable" && pc.connectionState !== "connected") {
         answerRetryRef.current.set(fromUserId, true);
-        console.log(`[handleAnswer] Forcing renegotiation with ${fromUserId}`);
+        dlog(`[handleAnswer] Forcing renegotiation with ${fromUserId}`);
         pc.close();
         peerConnectionsRef.current.delete(fromUserId);
         pendingCandidatesRef.current.delete(fromUserId);
@@ -622,7 +648,7 @@ export const useWebRTCPeer = ({
       }
       pendingCandidatesRef.current.delete(fromUserId);
 
-      console.log(`Processed answer from ${fromUserId}`);
+      dlog(`Processed answer from ${fromUserId}`);
     } catch (err) {
       console.error("Error handling answer:", err);
     }
@@ -655,7 +681,7 @@ export const useWebRTCPeer = ({
     const currentStream = localStreamRef.current;
     
     if (!isInitialized) {
-      console.log(`[processJoinSignal] Not initialized for join from ${signal.from_user_id}, queuing for retry...`);
+      dlog(`[processJoinSignal] Not initialized for join from ${signal.from_user_id}, queuing for retry...`);
       pendingJoinSignalsRef.current = pendingJoinSignalsRef.current.filter(
         s => s.from_user_id !== signal.from_user_id
       );
@@ -666,7 +692,7 @@ export const useWebRTCPeer = ({
         if (isInitialized) {
           const queued = [...pendingJoinSignalsRef.current];
           pendingJoinSignalsRef.current = [];
-          console.log(`[pendingJoinTimer] Retrying ${queued.length} queued join signals`);
+          dlog(`[pendingJoinTimer] Retrying ${queued.length} queued join signals`);
           queued.forEach(s => processJoinSignal(s));
         }
       }, 2000);
@@ -675,7 +701,7 @@ export const useWebRTCPeer = ({
     
     // Viewer (no local stream) should not create offers - only receive
     if (!currentStream) {
-      console.log(`[processJoinSignal] No local stream (viewer mode), waiting for ${signal.from_user_id} to initiate`);
+      dlog(`[processJoinSignal] No local stream (viewer mode), waiting for ${signal.from_user_id} to initiate`);
       return;
     }
     
@@ -687,22 +713,31 @@ export const useWebRTCPeer = ({
         r.track && r.track.readyState === "live"
       );
       // Keep healthy connection with active tracks (unless it's a retry/recovery)
-      if (state === "connected" && hasLiveTracks
-          && !signal.signal_data?.retry && !signal.signal_data?.recovery && !signal.signal_data?.rejoin && !signal.signal_data?.reconnect) {
-        console.log(`[processJoinSignal] Keeping healthy connection to ${signal.from_user_id} (connected, has live tracks) — late join signal ignored`);
+      const explicit = !!(signal.signal_data?.retry || signal.signal_data?.recovery || signal.signal_data?.rejoin || signal.signal_data?.reconnect);
+      // EXLIVE (19.12.2026): połączenie właśnie się zestawia (oferta/odpowiedź, ICE) — „join” przychodzący w tej samej
+      // chwili nie może go zamykać. Wcześniej przy wejściu gościa obie strony zaczynały, „join” zrywał świeże połączenie
+      // i wszystko startowało od nowa (z odpytywaniem co 0,75 s potrafiło to trwać minutę i dłużej).
+      const age = Date.now() - (pcCreatedAtRef.current.get(signal.from_user_id) || 0);
+      const inProgress = (state === "new" || state === "connecting") || existingPc.signalingState !== "stable";
+      if (!explicit && inProgress && age < 12000) {
+        dlog(`[processJoinSignal] Keeping in-progress connection to ${signal.from_user_id} (${state}, ${existingPc.signalingState}, ${age} ms)`);
         return;
       }
-      console.log(`[processJoinSignal] Closing existing connection to ${signal.from_user_id} (${state}, liveTracks: ${hasLiveTracks}, retry: ${!!signal.signal_data?.retry}) — peer re-joined`);
+      if (state === "connected" && hasLiveTracks && !explicit) {
+        dlog(`[processJoinSignal] Keeping healthy connection to ${signal.from_user_id} (connected, has live tracks) — late join signal ignored`);
+        return;
+      }
+      dlog(`[processJoinSignal] Closing existing connection to ${signal.from_user_id} (${state}, liveTracks: ${hasLiveTracks}, retry: ${!!signal.signal_data?.retry}) — peer re-joined`);
       existingPc.close();
       peerConnectionsRef.current.delete(signal.from_user_id);
       pendingCandidatesRef.current.delete(signal.from_user_id);
     }
     
     if (isHost || userId > signal.from_user_id) {
-      console.log(`[processJoinSignal] Initiating connection to ${signal.from_user_id} (isHost: ${isHost}, userId: ${userId})`);
+      dlog(`[processJoinSignal] Initiating connection to ${signal.from_user_id} (isHost: ${isHost}, userId: ${userId})`);
       await createOffer(signal.from_user_id, currentStream);
     } else {
-      console.log(`[processJoinSignal] Waiting for ${signal.from_user_id} to initiate (they have higher userId)`);
+      dlog(`[processJoinSignal] Waiting for ${signal.from_user_id} to initiate (they have higher userId)`);
     }
   }, [isInitialized, userId, isHost, createOffer]);
 
@@ -713,14 +748,14 @@ export const useWebRTCPeer = ({
       if (pendingJoinSignalsRef.current.length > 0) {
         const queued = [...pendingJoinSignalsRef.current];
         pendingJoinSignalsRef.current = [];
-        console.log(`[isInitialized effect] Processing ${queued.length} queued join signals`);
+        dlog(`[isInitialized effect] Processing ${queued.length} queued join signals`);
         queued.forEach(signal => processJoinSignal(signal));
       }
       // Process pending offer signals
       if (pendingOfferSignalsRef.current.length > 0) {
         const queuedOffers = [...pendingOfferSignalsRef.current];
         pendingOfferSignalsRef.current = [];
-        console.log(`[isInitialized effect] Processing ${queuedOffers.length} queued offer signals`);
+        dlog(`[isInitialized effect] Processing ${queuedOffers.length} queued offer signals`);
         queuedOffers.forEach(({ fromUserId, offer }) => handleOffer(fromUserId, offer));
       }
     }
@@ -764,11 +799,11 @@ export const useWebRTCPeer = ({
     streamToUse?: MediaStream | null
   ) => {
     const stream = streamToUse || localStreamRef.current;
-    console.log(`Connecting to ${participants.length} participants with stream:`, !!stream);
+    dlog(`Connecting to ${participants.length} participants with stream:`, !!stream);
     
     for (const participant of participants) {
       if (participant.user_id !== userId) {
-        console.log(`Creating offer for participant: ${participant.user_id}`);
+        dlog(`Creating offer for participant: ${participant.user_id}`);
         await createOffer(participant.user_id, stream);
       }
     }
@@ -790,7 +825,7 @@ export const useWebRTCPeer = ({
       setIsMuted(!newEnabled);
     } else {
       // No audio tracks in stream - dynamically request microphone
-      console.log("[toggleMute] No audio tracks found, requesting microphone dynamically...");
+      dlog("[toggleMute] No audio tracks found, requesting microphone dynamically...");
       try {
         const audioStream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true },
@@ -814,7 +849,7 @@ export const useWebRTCPeer = ({
                   await sendSignal("offer", descriptionData(offer), peerId);
                 }).catch(console.warn);
               }
-              console.log(`[toggleMute] Added audio track to peer ${peerId}`);
+              dlog(`[toggleMute] Added audio track to peer ${peerId}`);
             } catch (err) {
               console.warn(`[toggleMute] Failed to add audio track to peer ${peerId}:`, err);
             }
@@ -822,7 +857,7 @@ export const useWebRTCPeer = ({
         });
 
         setIsMuted(false);
-        console.log("[toggleMute] Microphone added dynamically");
+        dlog("[toggleMute] Microphone added dynamically");
       } catch (err) {
         console.error("[toggleMute] Failed to add audio track:", err);
         setError("Nie można włączyć mikrofonu. Sprawdź uprawnienia przeglądarki.");
@@ -846,7 +881,7 @@ export const useWebRTCPeer = ({
       setIsVideoOff(!newEnabled);
     } else {
       // No video tracks in stream - dynamically request camera
-      console.log("[toggleVideo] No video tracks found, requesting camera dynamically...");
+      dlog("[toggleVideo] No video tracks found, requesting camera dynamically...");
       try {
         const videoStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user", width: { ideal: videoResolution.width }, height: { ideal: videoResolution.height } },
@@ -870,7 +905,7 @@ export const useWebRTCPeer = ({
                   await sendSignal("offer", descriptionData(offer), peerId);
                 }).catch(console.warn);
               }
-              console.log(`[toggleVideo] Added video track to peer ${peerId}`);
+              dlog(`[toggleVideo] Added video track to peer ${peerId}`);
             } catch (err) {
               console.warn(`[toggleVideo] Failed to add video track to peer ${peerId}:`, err);
             }
@@ -878,7 +913,7 @@ export const useWebRTCPeer = ({
         });
 
         setIsVideoOff(false);
-        console.log("[toggleVideo] Camera added dynamically");
+        dlog("[toggleVideo] Camera added dynamically");
       } catch (err) {
         console.error("[toggleVideo] Failed to add video track:", err);
         setError("Nie można włączyć kamery. Sprawdź uprawnienia przeglądarki.");
@@ -1005,7 +1040,7 @@ export const useWebRTCPeer = ({
   const cleanup = useCallback(() => {
     // Prevent duplicate cleanup calls
     if (isCleaningUpRef.current) {
-      console.log("[useWebRTCPeer] Already cleaning up, skipping duplicate call");
+      dlog("[useWebRTCPeer] Already cleaning up, skipping duplicate call");
       return;
     }
     isCleaningUpRef.current = true;
@@ -1090,13 +1125,13 @@ export const useWebRTCPeer = ({
           if (iceState === "disconnected" || iceState === "failed" || hasDeadTracks || forceViewerRecovery) {
             if ((hasDeadTracks || forceViewerRecovery) && (iceState === "connected" || iceState === "completed")) {
               // Connection reports OK but tracks are dead/frozen — need full reconnect
-              console.log(`[recovery:viewer] ${forceViewerRecovery ? 'Forced mobile' : 'Dead tracks'} recovery from ${peerId} (ice: ${iceState}), forcing full reconnect`);
+              dlog(`[recovery:viewer] ${forceViewerRecovery ? 'Forced mobile' : 'Dead tracks'} recovery from ${peerId} (ice: ${iceState}), forcing full reconnect`);
               pc.close();
               peerConnectionsRef.current.delete(peerId);
               pendingCandidatesRef.current.delete(peerId);
               needsReconnect = true;
             } else if (iceState === "disconnected" || iceState === "failed") {
-              console.log(`[recovery:viewer] Restarting ICE for ${peerId} (state: ${iceState})`);
+              dlog(`[recovery:viewer] Restarting ICE for ${peerId} (state: ${iceState})`);
               pc.restartIce();
             }
           } else if (iceState === "connected" || iceState === "completed") {
@@ -1113,7 +1148,7 @@ export const useWebRTCPeer = ({
         
         // If we closed dead connections, re-send join signal to trigger host to reconnect
         if (needsReconnect) {
-          console.log("[recovery:viewer] Re-sending join signal to trigger reconnection");
+          dlog("[recovery:viewer] Re-sending join signal to trigger reconnection");
           sendSignal("join", { joined: true, recovery: true }).catch(() => {});
         }
         
@@ -1130,11 +1165,11 @@ export const useWebRTCPeer = ({
       // If screen sharing is active, DON'T force re-acquire getUserMedia — it would kill the screen track
       // Only restart ICE for degraded connections and check receiver health
       if (isScreenSharingRef.current) {
-        console.log("[recovery] Screen sharing active — skipping media re-acquisition, checking ICE only");
+        dlog("[recovery] Screen sharing active — skipping media re-acquisition, checking ICE only");
         for (const [peerId, pc] of peerConnectionsRef.current) {
           if (pc.connectionState === "closed") continue;
           if (pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "failed") {
-            console.log(`[recovery] Restarting ICE for ${peerId}`);
+            dlog(`[recovery] Restarting ICE for ${peerId}`);
             pc.restartIce();
           }
         }
@@ -1152,16 +1187,16 @@ export const useWebRTCPeer = ({
         for (const [peerId, pc] of peerConnectionsRef.current) {
           if (pc.connectionState === "closed") continue;
           if (pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "failed") {
-            console.log(`[recovery] Restarting ICE for ${peerId}`);
+            dlog(`[recovery] Restarting ICE for ${peerId}`);
             pc.restartIce();
           }
         }
-        console.log("[recovery] All tracks alive, no recovery needed");
+        dlog("[recovery] All tracks alive, no recovery needed");
         isRecovering = false;
         return;
       }
 
-      console.log(`[recovery] ${deadTracks.length}/${allTracks.length} dead tracks, mutedByBrowser=${mutedByBrowser}, forceRecovery=${forceRecovery}`);
+      dlog(`[recovery] ${deadTracks.length}/${allTracks.length} dead tracks, mutedByBrowser=${mutedByBrowser}, forceRecovery=${forceRecovery}`);
 
       try {
         // Use React state for mute/video - track inspection lies on iOS
@@ -1197,7 +1232,7 @@ export const useWebRTCPeer = ({
 
           // Restart ICE if connection degraded after backgrounding
           if (pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "failed") {
-            console.log(`[recovery] Restarting ICE for ${peerId}`);
+            dlog(`[recovery] Restarting ICE for ${peerId}`);
             pc.restartIce();
           }
         }
@@ -1213,7 +1248,7 @@ export const useWebRTCPeer = ({
           );
 
           if (hasDeadReceiverTracks && (iceState === "connected" || iceState === "completed")) {
-            console.log(`[recovery:p2p] Dead receiver tracks from ${peerId}, forcing reconnect`);
+            dlog(`[recovery:p2p] Dead receiver tracks from ${peerId}, forcing reconnect`);
             pc.close();
             peerConnectionsRef.current.delete(peerId);
             pendingCandidatesRef.current.delete(peerId);
@@ -1222,7 +1257,7 @@ export const useWebRTCPeer = ({
         }
 
         if (needsReconnect) {
-          console.log("[recovery:p2p] Re-sending join signal");
+          dlog("[recovery:p2p] Re-sending join signal");
           sendSignal("join", { joined: true, recovery: true }).catch(() => {});
         }
 
@@ -1234,7 +1269,7 @@ export const useWebRTCPeer = ({
         setIsMuted(wasMuted);
         setIsVideoOff(wasVideoOff);
 
-        console.log("[recovery] Media recovered successfully");
+        dlog("[recovery] Media recovered successfully");
       } catch (err) {
         console.error("[recovery] Failed to recover media:", err);
         setError("Kamera/mikrofon przestały działać po powrocie do aplikacji. Spróbuj ponownie włączyć kamerę lub mikrofon.");
@@ -1269,7 +1304,7 @@ export const useWebRTCPeer = ({
               }
             }
             if (hasMissingStreams) {
-              console.log("[recovery:retry] Still missing streams after 3s, retrying...");
+              dlog("[recovery:retry] Still missing streams after 3s, retrying...");
               recoverMedia();
             }
           }, 3000);
@@ -1314,8 +1349,9 @@ export const useWebRTCPeer = ({
   }, []);
 
   // Reconnect to a specific peer - close existing connection and create fresh one
-  const reconnectToPeer = useCallback(async (targetUserId: string) => {
-    console.log(`[reconnectToPeer] Reconnecting to ${targetUserId}...`);
+  const reconnectToPeer = useCallback(async (targetUserId: string, opts?: { relay?: boolean }) => {
+    dlog(`[reconnectToPeer] Reconnecting to ${targetUserId}...`);
+    if (opts?.relay && hasTurn(iceServersRef.current)) relayPeersRef.current.add(targetUserId);
     const existingPc = peerConnectionsRef.current.get(targetUserId);
     if (existingPc) {
       existingPc.close();
@@ -1343,7 +1379,7 @@ export const useWebRTCPeer = ({
 
   // Mark as viewer (receive-only) - sets initialized without media
   const markAsViewer = useCallback(() => {
-    console.log("[markAsViewer] Setting initialized for receive-only mode");
+    dlog("[markAsViewer] Setting initialized for receive-only mode");
     setIsInitialized(true);
   }, []);
 
@@ -1352,11 +1388,12 @@ export const useWebRTCPeer = ({
     const stream = localStreamRef.current;
     if (!stream) return;
 
-    console.log(`[changeVideoQuality] Switching to ${newResolution.width}x${newResolution.height}`);
+    dlog(`[changeVideoQuality] Switching to ${newResolution.width}x${newResolution.height}`);
 
     try {
       const newStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: newResolution.width }, height: { ideal: newResolution.height } },
+        // Kamera wybrana w poczekalni albo w ustawieniach pokoju (wcześniej zawsze domyślna „user”).
+        video: videoConstraint({ width: { ideal: newResolution.width }, height: { ideal: newResolution.height } }),
       });
       const newVideoTrack = newStream.getVideoTracks()[0];
       if (!newVideoTrack) throw new Error("No video track obtained");
@@ -1387,10 +1424,53 @@ export const useWebRTCPeer = ({
 
       setLocalStream(stream);
       localStreamRef.current = stream;
-      console.log(`[changeVideoQuality] Switched to ${newResolution.width}x${newResolution.height} successfully`);
+      dlog(`[changeVideoQuality] Switched to ${newResolution.width}x${newResolution.height} successfully`);
     } catch (err) {
       console.error("[changeVideoQuality] Failed:", err);
       setError("Nie można zmienić jakości wideo.");
+    }
+  }, []);
+
+  // EXLIVE (19.12.2026): zmiana kamery albo mikrofonu w trakcie rozmowy — nowa ścieżka z wybranego urządzenia
+  // i replaceTrack u wszystkich połączeń, bez ponownego łączenia. Stan wyciszenia / wyłączenia obrazu zostaje.
+  const switchDevice = useCallback(async ({ cam, mic }: { cam?: string; mic?: string }) => {
+    const stream = localStreamRef.current;
+    if (!stream) return false;
+    const swap = async (kind: "video" | "audio", deviceId: string) => {
+      const constraint = kind === "video"
+        ? { ...videoConstraint(), deviceId: { exact: deviceId } }
+        : { ...audioConstraint({ echoCancellation: true, noiseSuppression: true }), deviceId: { exact: deviceId } };
+      const fresh = await navigator.mediaDevices.getUserMedia(kind === "video" ? { video: constraint } : { audio: constraint });
+      const next = kind === "video" ? fresh.getVideoTracks()[0] : fresh.getAudioTracks()[0];
+      if (!next) throw new Error("Brak ścieżki z wybranego urządzenia");
+      const old = kind === "video" ? stream.getVideoTracks()[0] : stream.getAudioTracks()[0];
+      next.enabled = old?.enabled ?? true;
+      const screen = screenStreamRef.current?.getVideoTracks()[0] ?? null;
+      const tasks: Promise<void>[] = [];
+      peerConnectionsRef.current.forEach((pc, peerId) => {
+        if (pc.connectionState === "closed") return;
+        const sender = pc.getSenders().find((s) => s.track && s.track.kind === kind && s.track !== screen
+          && (kind === "audio" || (!!old && (s.track === old || s.track === outgoing(old))) || s.track === videoOverrideRef.current || s.track === blackTrackRef.current));
+        if (!sender) return;
+        // Obraz: z tłem kamery wysyłany jest obraz przetworzony — silnik tła sam przejdzie na nową kamerę.
+        const send = kind === "video" ? outgoing(next) : next;
+        if (sender.track !== send) tasks.push(sender.replaceTrack(send).catch((err) => console.warn(`[switchDevice] replaceTrack failed for ${peerId}:`, err)));
+      });
+      if (old) stream.removeTrack(old);
+      stream.addTrack(next);
+      await Promise.all(tasks);
+      old?.stop();
+    };
+    try {
+      if (cam) await swap("video", cam);
+      if (mic) await swap("audio", mic);
+      setLocalStream(stream);
+      localStreamRef.current = stream;
+      return true;
+    } catch (err) {
+      console.error("[switchDevice] Failed:", err);
+      setError("Nie udało się przełączyć urządzenia. Sprawdź, czy nie jest zajęte przez inny program.");
+      return false;
     }
   }, []);
 
@@ -1446,6 +1526,7 @@ export const useWebRTCPeer = ({
     cleanup,
     reconnectToPeer,
     changeVideoQuality,
+    switchDevice,
     closePeerConnection,
   };
 };
