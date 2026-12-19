@@ -3,9 +3,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // EXLIVE (17.12.2026): „czyste” nagranie webinaru na komputer prowadzącego — wyłącznie kamery prowadzącego
 // i osób na scenie (prelegentów), bez czatu, listy uczestników i przycisków. Obraz składany na płótnie 1920×1080
 // (1 osoba — cały kadr, 2 — obok siebie, 3–4 — siatka), dźwięk: mikrofon prowadzącego + głos prelegentów.
-// Zapis: w Chrome/Edge na komputerze prosto do wybranego pliku na dysku (kawałki co 2 s — bez zapychania pamięci);
-// gdzie indziej plik pobiera się po zakończeniu. Uczestnicy widzą pasek „REC”.
+// Zapis (19.12.2026): nic nie gromadzi się w przeglądarce.
+//  - Folder nagrań wybrany w EXLIVE → Ustawienia (Chrome/Edge): plik powstaje w tym folderze, kawałki co 2 s idą od razu na dysk.
+//  - Bez folderu (albo bez zgody na zapis): nagranie pobiera się w częściach co 5 minut do zwykłych Pobranych
+//    („…-czesc-01.mp4”, „…-czesc-02.mp4”) — w pamięci jest najwyżej jedna część.
+// Uczestnicy widzą pasek „REC”.
+import { ensureWrite, getFolder } from "@/lib/recordingFolder";
+
 const W = 1920, H = 1080, FPS = 30;
+const VIDEO_BPS = 5_000_000; // Full HD do obróbki; godzina ≈ 2,3 GB
+const SEGMENT_MS = 5 * 60 * 1000;
 
 function pickMime() {
   const list = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
@@ -40,7 +47,7 @@ function download(blob, name) {
 
 // getSources(): [{ id, stream }] — strumienie z obrazem i dźwiękiem (prowadzący pierwszy).
 export default function useCleanRecording(getSources) {
-  const [state, setState] = useState({ on: false, mb: 0, note: "", toDisk: false });
+  const [state, setState] = useState({ on: false, mb: 0, note: "", toDisk: false, where: "" });
   const ref = useRef(null);
   const getRef = useRef(getSources);
   getRef.current = getSources;
@@ -50,14 +57,16 @@ export default function useCleanRecording(getSources) {
     if (!r) return;
     clearInterval(r.draw); clearInterval(r.sync); clearInterval(r.tick);
     r.videos.forEach((v) => { v.srcObject = null; });
+    r.out?.getTracks().forEach((t) => t.stop());
+    clearInterval(r.segment);
     r.audioCtx?.close?.().catch(() => {});
     ref.current = null;
   }, []);
-  useEffect(() => () => { if (ref.current?.recorder?.state === "recording") ref.current.recorder.stop(); }, []);
+  useEffect(() => () => { const r = ref.current; if (r?.recorder?.state === "recording") { r.stopping = true; r.recorder.stop(); } }, []);
 
   const stop = useCallback(() => {
     const r = ref.current;
-    if (r?.recorder?.state === "recording") r.recorder.stop();
+    if (r?.recorder?.state === "recording") { r.stopping = true; r.recorder.stop(); }
   }, []);
 
   const start = useCallback(async () => {
@@ -68,18 +77,16 @@ export default function useCleanRecording(getSources) {
     }
     const mime = pickMime();
     const ext = mime.includes("mp4") ? "mp4" : "webm";
-    const name = `exmortis-webinar-${stamp()}.${ext}`;
+    const base = `exmortis-nagranie-${stamp()}`;
 
-    // Zapis prosto na dysk (Chrome/Edge): okno „Zapisz jako” otwiera się teraz, przed startem nagrania.
-    let writable = null;
-    if (window.showSaveFilePicker) {
-      try {
-        const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: "Nagranie wideo", accept: { [ext === "mp4" ? "video/mp4" : "video/webm"]: [`.${ext}`] } }] });
-        writable = await handle.createWritable();
-      } catch (e) {
-        if (e?.name === "AbortError") return; // prowadzący zamknął okno zapisu
-        writable = null;
-      }
+    // Folder nagrań (Chrome/Edge): plik powstaje od razu; prośba o dostęp korzysta z tego kliknięcia.
+    let writable = null, where = "", warn = "";
+    const dir = await getFolder();
+    if (dir) {
+      if (await ensureWrite(dir)) {
+        try { writable = await (await dir.getFileHandle(`${base}.${ext}`, { create: true })).createWritable(); where = dir.name; }
+        catch { warn = "Nie udało się utworzyć pliku w folderze nagrań — nagrywam w częściach do Pobranych."; }
+      } else warn = "Brak dostępu do folderu nagrań — nagrywam w częściach do Pobranych.";
     }
 
     const canvas = document.createElement("canvas");
@@ -121,41 +128,62 @@ export default function useCleanRecording(getSources) {
     };
 
     const out = new MediaStream([...canvas.captureStream(FPS).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const recorder = new MediaRecorder(out, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 192_000 });
-    const chunks = [];
-    let bytes = 0;
-    let writing = Promise.resolve();
-    recorder.ondataavailable = (e) => {
-      if (!e.data?.size) return;
-      bytes += e.data.size;
-      if (writable) {
-        const piece = e.data;
-        writing = writing.then(() => writable.write(piece)).catch(() => { chunks.push(piece); });
-      } else chunks.push(e.data);
-    };
-    recorder.onstop = async () => {
-      setState((s) => ({ ...s, on: false, note: "Kończę zapis nagrania…" }));
+    let bytes = 0, part = 0, chunks = [], writing = Promise.resolve(), failed = false;
+    const r = { videos, audioCtx, out, recorder: null, stopping: false };
+
+    const finish = async () => {
+      setState((st) => ({ ...st, on: false, note: "Kończę zapis nagrania…" }));
       await writing;
       const mb = Math.round(bytes / 1048576);
       if (writable) {
         try { await writable.close(); } catch { /* */ }
-        if (chunks.length) download(new Blob(chunks, { type: recorder.mimeType }), name.replace(/\.(\w+)$/, "-koncowka.$1"));
-        setState({ on: false, mb, toDisk: true, note: `Nagranie zapisane na Twoim komputerze: ${name} (${mb} MB).${chunks.length ? " Część nie zapisała się w pliku — pobrała się osobno jako „-koncowka”." : ""}` });
+        setState({ on: false, mb, toDisk: true, where, note: failed
+          ? `Zapis przerwany (np. brak miejsca na dysku). Zapisana część: ${base}.${ext} w folderze „${where}” (${mb} MB).`
+          : `Nagranie zapisane w folderze „${where}”: ${base}.${ext} (${mb} MB).` });
       } else {
-        download(new Blob(chunks, { type: recorder.mimeType }), name);
-        setState({ on: false, mb, toDisk: false, note: `Nagranie pobrane na komputer: ${name} (${mb} MB). Sprawdź folder Pobrane.` });
+        setState({ on: false, mb, toDisk: false, where: "Pobrane", note: `Nagranie zapisane w Pobranych w ${part} ${part === 1 ? "części" : "częściach"} (${mb} MB): ${base}-czesc-01.${ext}${part > 1 ? " i kolejne" : ""}.` });
       }
       cleanup();
     };
 
-    ref.current = {
-      recorder, videos, audioCtx,
+    const newRecorder = () => {
+      const rec = new MediaRecorder(out, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: VIDEO_BPS, audioBitsPerSecond: 192_000 });
+      rec.ondataavailable = (e) => {
+        if (!e.data?.size) return;
+        bytes += e.data.size;
+        if (writable) {
+          const piece = e.data;
+          writing = writing.then(() => writable.write(piece)).catch(() => {
+            if (failed) return;
+            failed = true; r.stopping = true;
+            if (rec.state === "recording") rec.stop();
+          });
+        } else chunks.push(e.data);
+      };
+      rec.onstop = async () => {
+        if (!writable && chunks.length) {
+          part++;
+          const blob = new Blob(chunks, { type: rec.mimeType });
+          chunks = [];
+          download(blob, `${base}-czesc-${String(part).padStart(2, "0")}.${ext}`);
+        }
+        if (!r.stopping) { r.recorder = newRecorder(); r.recorder.start(2000); return; } // kolejna część
+        finish();
+      };
+      return rec;
+    };
+
+    Object.assign(r, {
       draw: setInterval(draw, 1000 / FPS),
       sync: setInterval(sync, 1000),
-      tick: setInterval(() => setState((s) => ({ ...s, mb: Math.round(bytes / 1048576) })), 3000),
-    };
-    recorder.start(2000);
-    setState({ on: true, mb: 0, toDisk: !!writable, note: "" });
+      tick: setInterval(() => setState((st) => ({ ...st, mb: Math.round(bytes / 1048576) })), 3000),
+      // Bez folderu: co 5 minut zamknięcie części i pobranie jej do Pobranych (pamięć nie rośnie).
+      segment: writable ? 0 : setInterval(() => { if (r.recorder?.state === "recording") r.recorder.stop(); }, SEGMENT_MS),
+    });
+    ref.current = r;
+    r.recorder = newRecorder();
+    r.recorder.start(2000);
+    setState({ on: true, mb: 0, toDisk: !!writable, where: writable ? where : "Pobrane (części co 5 min)", note: warn });
   }, [cleanup]);
 
   return { ...state, start, stop };

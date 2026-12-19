@@ -31,6 +31,25 @@ async function pdfToImages(file, onStep) {
   return { files: out, cut: doc.numPages > MAX_PAGES };
 }
 
+// Zdjęcie przed wysłaniem (19.12.2026): najwyżej 1920 px po dłuższym boku, WebP — zdjęcie z telefonu (4–12 MB)
+// zamiast w pełnym rozmiarze ma ok. 200–400 KB, więc telefony uczestników nie zacinają się przy jego dekodowaniu.
+// Animowany GIF i małe pliki zostają bez zmian. Orientacja z EXIF jest uwzględniana (imageOrientation).
+async function shrinkImage(file, max = 1920) {
+  if (file.type === "image/gif" || file.size < 400 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    const blob = await new Promise((res) => canvas.toBlob(res, "image/webp", 0.85));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[a-z0-9]+$/i, "") + ".webp", { type: "image/webp" });
+  } catch { return file; }
+}
+
 // Menu prowadzącego: co pokazać na scenie (jak RoomHostMenu / PresenterFilesDialog w noweeqq).
 export default function RoomContentMenu({ content, publish, onDone }) {
   const input = useRef(null);
@@ -60,7 +79,7 @@ export default function RoomContentMenu({ content, publish, onDone }) {
       const pages = [];
       for (let i = 0; i < images.length; i++) {
         setBusy(`Wysyłanie slajdu ${i + 1} z ${images.length}…`);
-        const { file_url } = await UploadPublicFile({ file: images[i] });
+        const { file_url } = await UploadPublicFile({ file: pdf ? images[i] : await shrinkImage(images[i]) });
         const path = slidePath(file_url);
         if (path) pages.push(path);
       }

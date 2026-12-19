@@ -24,17 +24,46 @@ import useCleanRecording from "./room/useCleanRecording";
 // pytania, reakcje, treści sceny, nagrywanie na hosting) w kolorach Exmortis. Silnik połączeń bez zmian.
 const noStreams={};
 
-function VideoTile({stream,name,local=false,off=false,muted=false,share=false,speaking=false,compact=false,host=false,tall=false}){
- const ref=useRef(null);const [blocked,setBlocked]=useState(false);
+// Kafel wideo (19.12.2026): bez nadmiernego przybliżenia. Proporcje prawdziwego obrazu (pionowy z telefonu, poziomy z komputera):
+//  - fit="adapt": kafel przyjmuje kształt obrazu (rozmowa indywidualna, własny podgląd) — widać cały kadr;
+//  - siatka: kafel 16:9, obraz o innym kształcie jest pokazany w całości (pasy po bokach), a nie przycięty.
+const clampRatio=r=>Math.min(16/9,Math.max(9/16,r||16/9));
+function VideoTile({stream,name,local=false,off=false,muted=false,share=false,speaking=false,compact=false,host=false,fit="grid",onRatio}){
+ const ref=useRef(null);const [blocked,setBlocked]=useState(false);const [ratio,setRatio]=useState(16/9);
  const play=useCallback(()=>{const el=ref.current;if(el){el.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}},[]);
  useEffect(()=>{const el=ref.current;if(!el)return;el.srcObject=stream||null;if(stream)play();return()=>{el.srcObject=null;};},[stream,play]);
  useEffect(()=>{const fn=()=>{if(document.visibilityState==="visible")play()};document.addEventListener("visibilitychange",fn);return()=>document.removeEventListener("visibilitychange",fn)},[play]);
- return <div className={`relative overflow-hidden rounded-xl bg-[#151515] border-2 ${speaking?"border-[#C9A24A]":"border-white/10"} ${tall?"aspect-[3/4] sm:aspect-video":"aspect-video"} min-w-0 transition-colors`}>
-  <video ref={ref} autoPlay playsInline muted={local} className={`h-full w-full ${share?"object-contain":"object-cover"} ${local&&!share?"-scale-x-100":""} ${off?"opacity-0":""}`} />
+ const measure=useCallback(()=>{const el=ref.current;if(el?.videoWidth&&el.videoHeight){const r=clampRatio(el.videoWidth/el.videoHeight);setRatio(r);onRatio?.(r);}},[onRatio]);
+ const adapt=fit==="adapt"&&!share;
+ const fill=adapt||(!share&&Math.abs(ratio-16/9)<0.2);
+ return <div className={`relative overflow-hidden rounded-xl bg-[#151515] border-2 ${speaking?"border-[#C9A24A]":"border-white/10"} ${adapt?"":"aspect-video"} min-w-0 transition-colors`} style={adapt?{aspectRatio:String(ratio)}:undefined}>
+  <video ref={ref} autoPlay playsInline muted={local} onLoadedMetadata={measure} onResize={measure} className={`h-full w-full ${fill?"object-cover":"object-contain"} ${local&&!share?"-scale-x-100":""} ${off?"opacity-0":""}`} />
   {(!stream||off)&&<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none bg-gradient-to-b from-[#1b1813] to-[#0f0f10]"><div className={`rounded-full ${compact?"w-10 h-10 text-sm":"w-16 h-16 text-xl"} grid place-content-center bg-[#292420] text-[#E6C57C] font-semibold`}>{initials(name)}</div>{!compact&&<span className="text-sm text-[#F5EFE1]/80">{name}</span>}</div>}
   {blocked&&stream&&!local&&<button className={ui.primary+" absolute top-2 left-2"} onClick={play}>Włącz dźwięk</button>}
   <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2"><span className="truncate rounded-md bg-black/65 px-2 py-1 text-xs">{share?"Ekran · ":""}{name}{local?" (Ty)":""}{host&&!share?" · prowadzący":""}</span>{!share&&<span className={`grid h-6 w-6 place-content-center rounded-full ${muted?"bg-red-900/80":"bg-black/65"}`}>{muted?<MicOff size={13}/>:<Mic size={13}/>}</span>}</div>
  </div>;
+}
+
+// Zegar spotkania (19.12.2026): odświeża tylko siebie co sekundę — wcześniej przerysowywał cały pokój.
+function Clock({since}){
+ const [now,setNow]=useState(Date.now());
+ useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id);},[]);
+ const t=Math.max(0,Math.floor((now-since)/1000)),p=n=>String(n).padStart(2,"0");
+ return <span className="font-mono text-[#F5EFE1]/80" aria-label="Czas trwania">{`${p(Math.floor(t/3600))}:${p(Math.floor(t/60)%60)}:${p(t%60)}`}</span>;
+}
+
+// „Na wizji” (19.12.2026): prowadzący widzi dokładnie to, co w tej chwili widzą uczestnicy — z tych samych danych
+// i tymi samymi komponentami (scena Studia albo treść „Pokaż”). YouTube jako plansza (drugi odtwarzacz grałby podwójnie).
+function OnAir({sceneVis,scene,content,cameras}){
+ const label=content?(content.kind==="slides"?`Pokaż: slajd ${Number(content.index||0)+1}/${content.pages?.length||0}`:content.kind==="youtube"?"Pokaż: film YouTube":"Pokaż: tablica"):sceneVis?"Scena Studia":"Kamery";
+ return <section className={ui.panel+" p-2 space-y-2"} aria-label="Na wizji — tak widzą uczestnicy">
+  <p className="flex items-center gap-2 px-1 text-xs"><span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true"/><strong className="text-[#F5EFE1]">Na wizji</strong><span className="truncate text-[#F5EFE1]/60">· {label}</span></p>
+  {content?(content.kind==="youtube"
+    ?<div className="grid aspect-video place-content-center rounded-lg border border-white/10 bg-black text-center text-xs text-[#F5EFE1]/70">Film YouTube<br/>{content.playing?"odtwarzany":"zatrzymany"} u uczestników</div>
+    :<div className="pointer-events-none"><RoomStage content={content} isHost={false} publish={()=>{}}/></div>)
+   :sceneVis?<SceneView scene={scene} preview/>
+   :<p className="px-1 pb-1 text-xs text-[#F5EFE1]/60">Uczestnicy widzą kamery {cameras} — tak jak na Twojej scenie.</p>}
+ </section>;
 }
 
 function Badge({n}){return n>0?<span className="ml-1 min-w-5 rounded-full bg-[#C9A24A] px-1.5 text-[11px] font-semibold leading-5 text-[#0C0C0D]">{n>99?"99+":n}</span>:null;}
@@ -52,7 +81,8 @@ export default function StudioRoom({initial,onExit}){
  const [stageMenu,setStageMenu]=useState(false); // „Pokaż na scenie”
  const [more,setMore]=useState(false);           // telefon: „Więcej” — rzadziej używane przyciski
  const [copied,setCopied]=useState(false);
- const [liveSince,setLiveSince]=useState(null),[now,setNow]=useState(Date.now());
+ const [liveSince,setLiveSince]=useState(null);
+ const [remoteRatio,setRemoteRatio]=useState(16/9); // rozmowa indywidualna: kształt obrazu drugiej osoby
  // Układ z makiet (18.12.2026): pokój na całym ekranie, bez nagłówka strony, panelu i odtwarzacza w tle.
  useEffect(()=>{const b=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=b;};},[]);
  const active=useRef(true);
@@ -67,6 +97,14 @@ export default function StudioRoom({initial,onExit}){
  // Scena Studia spotkań (odliczanie, przerwa, zakończenie) — stan od prowadzącego.
  const bridge=useSceneBridge({isHost,action:signaling.action});
  useLobbyAlert(snap.lobby,isHost);
+ // Strażnik pamięci (19.12.2026): przy długiej rozmowie z tłem kamery słabszy komputer potrafi się zawiesić.
+ // Gdy karta zbliża się do limitu (Chrome/Edge podają zużycie), pokój proponuje lżejszy tryb zamiast czekać na zawieszenie.
+ useEffect(()=>{
+  const m=performance?.memory;if(!m?.jsHeapSizeLimit)return undefined;
+  let warned=false;
+  const id=setInterval(()=>{const used=m.usedJSHeapSize/m.jsHeapSizeLimit;if(!warned&&used>0.7){warned=true;setNote("Przeglądarka zużywa dużo pamięci. Wyłącz tło kamery albo obniż jakość obrazu, żeby rozmowa nie zwolniła.");}},30000);
+  return()=>clearInterval(id);
+ },[]);
  useSpeakerSink();
  const scene=snap.state?.scene;
  const sceneOn=!!(scene?.on&&scene?.live?.on);
@@ -76,8 +114,6 @@ export default function StudioRoom({initial,onExit}){
  useEffect(()=>{if(snap.poll?.is_active&&snap.poll?.my_vote==null&&!isHost){setTab("poll");}},[snap.poll?.id]);
  const canSpeak=isHost||mode!=="broadcast"||!!self?.is_speaker;
  useEffect(()=>{if(snap.status==="live"&&!liveSince)setLiveSince(Date.now());},[snap.status,liveSince]);
- useEffect(()=>{if(!liveSince)return undefined;const id=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id);},[liveSince]);
- const clock=liveSince?(()=>{const t=Math.max(0,Math.floor((now-liveSince)/1000)),p=n=>String(n).padStart(2,"0");return `${p(Math.floor(t/3600))}:${p(Math.floor(t/60)%60)}:${p(t%60)}`;})():"";
  const invite=async()=>{if(!initial.invite_url)return;try{await navigator.clipboard.writeText(initial.invite_url);setCopied(true);setTimeout(()=>setCopied(false),1800);}catch{setNote(`Link do pokoju: ${initial.invite_url}`);}};
  idleMs.current=canSpeak?750:2000;
  const onStream=useCallback((id,stream)=>setStreams(prev=>({...prev,[id]:stream})),[]);
@@ -184,7 +220,9 @@ export default function StudioRoom({initial,onExit}){
  </section>;
 
  const content=stage.content;
- const contentOn=!!content&&!sceneOn;
+ // Co jest „na wizji” (19.12.2026): Pokaż (na całą scenę) > scena Studia > kamery. Zakończenie Pokaż przywraca scenę.
+ const contentOn=!!content;
+ const sceneVis=sceneOn&&!contentOn;
  // Kamery: przy treści/udostępnianiu na komputerze idą do kolumny bocznej (nie zasłaniają slajdu), na telefonie — pasek pod sceną.
  const cameraTiles=(compact)=><>
   {canSpeak&&<VideoTile compact={compact} stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost}/>}
@@ -236,7 +274,7 @@ export default function StudioRoom({initial,onExit}){
     <h2 className="shop-heading truncate text-xl md:text-2xl">{title}</h2>
    </div>
    <div className="flex items-center gap-3 text-xs text-[#F5EFE1]/65">
-    {clock&&<span className="font-mono text-[#F5EFE1]/80" aria-label="Czas trwania">{clock}</span>}
+    {liveSince&&<Clock since={liveSince}/>}
     {isHost&&initial.invite_url&&<button className={ui.primary+" !min-h-8 !py-1"} onClick={invite}>{copied?<Check size={14}/>:<UserPlus size={14}/>}<span className="hidden sm:inline">{copied?"Skopiowano link":"Zaproś"}</span></button>}
     <span title={ice.turnEnabled?"Połączenie przez ExpressTURN":"Połączenie bezpośrednie"}>{signaling.isConnected?"● Połączono":"○ Ponawianie…"}</span>
     <span className="inline-flex items-center gap-1"><Users size={14}/>{members.length+1}</span>
@@ -259,22 +297,23 @@ export default function StudioRoom({initial,onExit}){
     <PinnedQuestion pinned={snap.pinned}/>
     <div className="relative">
      <ReactionsOverlay flying={reactions.flying}/>
-     {sceneOn&&<SceneView scene={scene} preview={isHost}/>}
-     {!sceneOn&&contentOn&&<RoomStage content={content} isHost={isHost} publish={stage.publish}/>}
-     {!sceneOn&&!contentOn&&showShare&&layout==="spotlight"&&<div className="grid gap-2">{shareTiles}</div>}
-     {!sceneOn&&!focusMode&&canSpeak&&visible.length===1&&!showShare&&<div className="relative mx-auto w-full sm:max-w-[min(100%,calc((100dvh-260px)*16/9))]">
-       <VideoTile tall stream={streams[visible[0].user_id]} name={visible[0].display_name} off={visible[0].is_video_off} muted={visible[0].is_muted} host={visible[0].is_host} speaking={speaking?.get?.(visible[0].user_id)}/>
-       <div className="absolute right-2 top-2 z-10 w-24 shadow-xl sm:right-3 sm:top-3 sm:w-52 lg:w-64"><VideoTile tall compact stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost}/></div>
+     {sceneVis&&<SceneView scene={scene} preview={isHost}/>}
+     {contentOn&&<RoomStage content={content} isHost={isHost} publish={stage.publish}/>}
+     {isHost&&contentOn&&sceneOn&&<p className="text-xs text-[#E6C57C]">Na wizji: Pokaż. Scena Studia wróci po „Zakończ pokazywanie”.</p>}
+     {!sceneVis&&!contentOn&&showShare&&layout==="spotlight"&&<div className="grid gap-2">{shareTiles}</div>}
+     {!sceneVis&&!focusMode&&canSpeak&&visible.length===1&&!showShare&&<div className="relative mx-auto w-full" style={{maxWidth:`min(100%, calc((100dvh - 260px) * ${remoteRatio.toFixed(4)}))`}}>
+       <VideoTile fit="adapt" onRatio={setRemoteRatio} stream={streams[visible[0].user_id]} name={visible[0].display_name} off={visible[0].is_video_off} muted={visible[0].is_muted} host={visible[0].is_host} speaking={speaking?.get?.(visible[0].user_id)}/>
+       <div className="absolute right-2 top-2 z-10 w-20 shadow-xl sm:right-3 sm:top-3 sm:w-36 lg:w-44"><VideoTile fit="adapt" compact stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost}/></div>
      </div>}
-     {!sceneOn&&!focusMode&&!(canSpeak&&visible.length===1&&!showShare)&&<div className={`grid gap-2 ${gridCols}`}>
+     {!sceneVis&&!focusMode&&!(canSpeak&&visible.length===1&&!showShare)&&<div className={`grid gap-2 ${gridCols}`}>
        {layout==="grid"&&showShare&&shareTiles}
        {cameraTiles(false)}
        {!canSpeak&&!visible.length&&<div className="grid aspect-video place-content-center rounded-xl border border-white/10 bg-[#121212] p-8 text-center text-[#F5EFE1]/70">Oczekiwanie na prowadzącego.</div>}
      </div>}
     </div>
     {/* Kamery przy scenie: telefon i tablet pod sceną (pasek), komputer — w kolumnie bocznej. */}
-    {(focusMode||(sceneOn&&isHost))&&speakerCount>0&&<div className="flex gap-2 overflow-x-auto pb-1 lg:hidden [&>*]:w-40 [&>*]:shrink-0">{cameraTiles(true)}</div>}
-    {sceneOn&&!isHost&&speakerCount>0&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:hidden">{cameraTiles(true)}</div>}
+    {(focusMode||(sceneVis&&isHost))&&speakerCount>0&&<div className="flex gap-2 overflow-x-auto pb-1 lg:hidden [&>*]:w-40 [&>*]:shrink-0">{cameraTiles(true)}</div>}
+    {sceneVis&&!isHost&&speakerCount>0&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:hidden">{cameraTiles(true)}</div>}
 
     {/* Pasek sterowania */}
     <nav className="sticky bottom-0 z-10 -mx-3 !mt-auto flex flex-nowrap sm:flex-wrap items-start justify-around sm:justify-center gap-x-2 gap-y-3 border-t border-white/10 bg-[#0C0C0D]/95 px-2 pb-3 pt-3 backdrop-blur md:-mx-4" aria-label="Sterowanie pokojem">
@@ -314,7 +353,7 @@ export default function StudioRoom({initial,onExit}){
     </section>}
 
     {isHost&&(clean.note||clean.on)&&<section className={ui.panel+" p-3 text-sm space-y-2"} aria-live="polite">
-      {clean.on&&<p>Nagrywanie na komputer trwa · {clean.mb} MB{clean.toDisk?" zapisane na dysku":""}. Nagrywany jest tylko obraz i głos Twój oraz osób na scenie — bez czatu i paneli. Nie zamykaj tej karty do końca nagrania.</p>}
+      {clean.on&&<p>Nagrywanie na komputer trwa · {clean.mb} MB · zapis: <strong className="text-[#E6C57C]">{clean.where}</strong>. Nagrywany jest tylko obraz i głos Twój oraz osób na scenie — bez czatu i paneli. {clean.toDisk?"Plik rośnie na dysku na bieżąco.":"Co 5 minut pobierze się kolejna część — jeśli przeglądarka zapyta o pobieranie wielu plików, zezwól."}</p>}
       {clean.note&&<p>{clean.note}</p>}
       {clean.on&&<button className={ui.danger} onClick={clean.stop}><Square size={14}/> Zakończ nagrywanie na komputer</button>}
     </section>}
@@ -330,8 +369,9 @@ export default function StudioRoom({initial,onExit}){
 
    {/* Kolumna boczna (komputer): kamery przy treści + zakładki. */}
    <aside className="hidden lg:flex min-h-0 flex-col gap-3 border-l border-white/10 p-3">
+    {isHost&&(contentOn||sceneOn)&&<div className="shrink-0"><OnAir sceneVis={sceneVis} scene={scene} content={contentOn?content:null} cameras={speakerCount>1?"osób na scenie":"prowadzącego"}/></div>}
     {isHost&&hostTools&&<div className="max-h-[55%] shrink-0 overflow-y-auto">{hostToolsEl}</div>}
-    {(focusMode||sceneOn)&&speakerCount>0&&<div className="grid max-h-[40%] shrink-0 grid-cols-2 gap-2 overflow-y-auto">{cameraTiles(true)}</div>}
+    {(focusMode||sceneVis)&&speakerCount>0&&<div className="grid max-h-[40%] shrink-0 grid-cols-2 gap-2 overflow-y-auto">{cameraTiles(true)}</div>}
     <div className={ui.panel+" min-h-0 flex-1 overflow-hidden"}>{panel}</div>
    </aside>
   </div>

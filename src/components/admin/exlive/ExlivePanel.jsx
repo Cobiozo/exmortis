@@ -6,7 +6,8 @@ import StudioRoom from "@/components/studio/StudioRoom";
 import { ROZMOWA_TAG } from "@/components/studio/rozmowa";
 import { MAIL_KINDS } from "@/lib/useMailStatus";
 import { useAuth } from "@/lib/AuthContext";
-import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil, Share2, BarChart3, Mail } from "lucide-react";
+import { Radio, RefreshCw, Copy, Check, MonitorPlay, Pencil, Share2, BarChart3, Mail, FolderDown } from "lucide-react";
+import { canPickFolder, clearFolder, getFolder, pickFolder, SUGGESTED_FOLDER } from "@/lib/recordingFolder";
 
 // EXLIVE — webinary i spotkania online (17.12.2026). Lista spotkań online z ich stanem, zapisami, obecnością
 // i linkiem dla uczestników; pokój otwiera się z karty (silnik pokoju: studioRoom, informatyk).
@@ -267,6 +268,35 @@ function NotifyToggle() {
   return <button type="button" className="btn-ghost text-[11px]" onClick={() => Notification.requestPermission().then(setPerm).catch(() => {})}>Włącz powiadomienia o osobach w poczekalni</button>;
 }
 
+// Folder nagrań na komputerze (19.12.2026): „Nagraj na komputer” w pokoju zapisuje plik na bieżąco do tego folderu.
+// Bez wyboru — części co 5 minut do zwykłych Pobranych. Wybór zostaje na tym komputerze i w tej przeglądarce.
+function RecordingFolder() {
+  const [name, setName] = useState(undefined);
+  const [err, setErr] = useState("");
+  useEffect(() => { getFolder().then((h) => setName(h?.name || null)); }, []);
+  const pick = async () => {
+    setErr("");
+    try { const h = await pickFolder(); if (h) setName(h.name); }
+    catch (e) { setErr(e?.message || "Nie udało się wybrać folderu."); }
+  };
+  if (name === undefined) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border hairline px-4 py-3 text-sm">
+      <FolderDown size={17} className="gold-text shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="text-[#F5EFE1]">Folder nagrań na tym komputerze: </span>
+        {name ? <strong className="text-[#E6C57C]">{name}</strong> : <span className="text-foreground/60">nie wybrano — nagranie zapisze się w częściach co 5 min w Pobranych</span>}
+        <span className="block text-xs text-foreground/50">{canPickFolder()
+          ? `Wskazówka: w oknie wyboru utwórz w Pobranych folder „${SUGGESTED_FOLDER}”. Przeglądarka może przy nagraniu poprosić o potwierdzenie dostępu jednym kliknięciem.`
+          : "Wybór folderu działa w Chrome i Edge na komputerze. W tej przeglądarce nagrania pobierają się w częściach do Pobranych."}</span>
+      </span>
+      {canPickFolder() && <button type="button" className="btn-ghost text-[12px]" onClick={pick}>{name ? "Zmień folder" : "Wybierz folder"}</button>}
+      {name && <button type="button" className="text-xs text-foreground/50 hover:text-[#E8C547]" onClick={() => clearFolder().then(() => setName(null))}>Nie używaj folderu</button>}
+      {err && <p role="alert" className="w-full text-xs text-red-400">{err}</p>}
+    </div>
+  );
+}
+
 // Prośby o rozmowę z przycisku „Porozmawiajmy” — wiadomości ze Skrzynki z oznaczeniem; obsługa (status, odpowiedź) w Skrzynce.
 const ST = { nowa: "Nowa", w_toku: "W toku", odpowiedziana: "Odpowiedziana", zamknieta: "Zamknięta" };
 function ContactRequests() {
@@ -426,6 +456,7 @@ export default function ExlivePanel() {
         <Link to="/admin/spotkania" className="btn-ghost ml-auto">+ Nowe spotkanie</Link>
       </div>
       <NotifyToggle />
+      <RecordingFolder />
       {error && <p role="alert" className="text-red-400">{error}</p>}
       {tab === "rozmowy" ? <ContactRequests /> : tab === "pokoj" ? <PersonalRoom onEnter={enterPersonal} busy={busy} /> : events === null ? <p className="technical text-xs gold-text">WCZYTUJĘ…</p>
         : list.length === 0 ? <p className="text-foreground/60">{tab === "zakonczone" ? "Brak zakończonych spotkań online." : "Brak nadchodzących spotkań online. Dodaj je w Spotkaniach (forma: Online)."}</p>
