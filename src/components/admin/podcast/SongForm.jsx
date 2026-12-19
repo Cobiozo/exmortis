@@ -8,6 +8,7 @@ import { inp, lbl, PL } from "./podAdmin";
 import SongPlaylists from "./SongPlaylists";
 import CoverField from "./CoverField";
 import SongPreview from "./SongPreview";
+import LyricsField from "./LyricsField";
 
 const ST = { szkic: "Szkic", opublikowany: "Opublikowany", ukryty: "Ukryty" };
 
@@ -104,7 +105,7 @@ export default function SongForm({ song, nextOrder, firstOrder = 0, onDone, onCa
       </div>
       <CoverField value={f.okladka || ""} youtubeUrl={f.youtube_url} onChange={(url) => set({ okladka: url })} onError={setErr} />
       <label className={lbl}>Opis<textarea rows={2} className={inp} value={f.opis || ""} onChange={(e) => set({ opis: e.target.value })} /></label>
-      <label className={lbl}>Tekst utworu (pokazuje się jako rozwijany „Tekst utworu”)<textarea rows={6} className={inp} value={f.tekst || ""} onChange={(e) => set({ tekst: e.target.value })} /></label>
+      <LyricsField value={f.tekst || ""} onChange={(tekst) => set({ tekst })} />
       <SongPlaylists playlists={pls} selected={plSel} onChange={setPlSel} />
       <SongPreview song={f} />
       {note && <p className="text-xs text-foreground/60">{note}</p>}
