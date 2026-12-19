@@ -83,6 +83,10 @@ export const useWebRTCPeer = ({
 
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingCandidatesRef = useRef<Map<string, RTCIceCandidate[]>>(new Map());
+  // TURN jako zapas (decyzja 19.12.2026): najpierw połączenie bezpośrednie (STUN), a dla osoby, z którą to się nie udało,
+  // wymuszenie przekaźnika TURN (iceTransportPolicy "relay") — przy restarcie ICE i przy kolejnym połączeniu.
+  const relayPeersRef = useRef<Set<string>>(new Set());
+  const hasTurn = (servers: RTCIceServer[]) => servers.some(s => /^turns?:/.test(String(s.urls || "")));
   const disconnectTimersRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const localStreamRef = useRef<MediaStream | null>(null);
   // "Tło kamery": a processed picture sent instead of the camera track (null = the camera itself)
@@ -308,8 +312,11 @@ export const useWebRTCPeer = ({
     const servers = iceServersRef.current;
     const turnCount = servers.filter(s => s.urls?.toString().includes("turn")).length;
     dlog(`[ICE] Creating peer for ${targetUserId} — ${servers.length} servers (${turnCount} TURN)`);
+    const forceRelay = turnCount > 0 && relayPeersRef.current.has(targetUserId);
+    if (forceRelay) dlog(`[ICE] ${targetUserId}: tylko TURN (bezpośrednie połączenie wcześniej się nie udało)`);
     const pc = new RTCPeerConnection({
       iceServers: servers,
+      ...(forceRelay ? { iceTransportPolicy: "relay" as RTCIceTransportPolicy } : {}),
     });
 
     // Handle ICE candidates
@@ -366,6 +373,14 @@ export const useWebRTCPeer = ({
             });
           });
         } catch (e) { /* stats not available */ }
+        // STUN zawiódł: kolejna próba z tym połączeniem już przez TURN.
+        if (hasTurn(iceServersRef.current) && !relayPeersRef.current.has(targetUserId)) {
+          relayPeersRef.current.add(targetUserId);
+          try {
+            pc.setConfiguration({ ...pc.getConfiguration(), iceTransportPolicy: "relay" });
+            dlog(`[ICE] ${targetUserId}: przełączenie na TURN`);
+          } catch (e) { /* starsze przeglądarki: TURN przy kolejnym połączeniu */ }
+        }
         pc.restartIce();
       }
       if (state === "disconnected") {
@@ -1334,8 +1349,9 @@ export const useWebRTCPeer = ({
   }, []);
 
   // Reconnect to a specific peer - close existing connection and create fresh one
-  const reconnectToPeer = useCallback(async (targetUserId: string) => {
+  const reconnectToPeer = useCallback(async (targetUserId: string, opts?: { relay?: boolean }) => {
     dlog(`[reconnectToPeer] Reconnecting to ${targetUserId}...`);
+    if (opts?.relay && hasTurn(iceServersRef.current)) relayPeersRef.current.add(targetUserId);
     const existingPc = peerConnectionsRef.current.get(targetUserId);
     if (existingPc) {
       existingPc.close();

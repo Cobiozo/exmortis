@@ -200,7 +200,8 @@ export default function StudioRoom({initial,onExit}){
        const n=tries.get(p.user_id)||0;
        if(n>=4||now-seenAt.get(p.user_id)<8000+n*10000)continue;
        tries.set(p.user_id,n+1);
-       peerRef.current.reconnectToPeer(p.user_id).catch(()=>{});
+       // pierwsza próba: STUN z TURN w zapasie; każda kolejna (po 8 s bez połączenia) już przez TURN
+       peerRef.current.reconnectToPeer(p.user_id,{relay:true}).catch(()=>{});
      }
      for(const k of [...seenAt.keys()])if(!present.has(k)){seenAt.delete(k);tries.delete(k);}
    },3000);
