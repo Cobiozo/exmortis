@@ -19,6 +19,7 @@ import { PeoplePanel, ChatPanel, QuestionsPanel, PinnedQuestion } from "./room/R
 import { useRoomReactions, ReactionsOverlay, ReactionPicker } from "./room/RoomReactions";
 import useRoomRecording from "./room/useRoomRecording";
 import useCleanRecording from "./room/useCleanRecording";
+import DevicesPanel from "./room/DevicesPanel";
 
 // EXLIVE v2 (17.12.2026): układ pokoju jak w noweeqq (scena + kolumna boczna z zakładkami, okrągły pasek sterowania,
 // pytania, reakcje, treści sceny, nagrywanie na hosting) w kolorach Exmortis. Silnik połączeń bez zmian.
@@ -125,6 +126,7 @@ export default function StudioRoom({initial,onExit}){
  const peerRef=useRef(peer);peerRef.current=peer;
  const background=useCameraBackground({stream:peer.localStream,userKey:userId,onTrack:peer.setVideoOverride});
  const [showBackground,setShowBackground]=useState(false);
+ const [showDevices,setShowDevices]=useState(false); // kamera, mikrofon, głośniki w trakcie spotkania
  const ownInput=useRef(null);
  const recording=useRoomRecording({micStream:peer.localStream});
  // Nagranie na komputer: tylko kamery prowadzącego i osób na scenie (źródła ustawiane niżej, po wyliczeniu uczestników).
@@ -167,6 +169,35 @@ export default function StudioRoom({initial,onExit}){
    });
    if(initiators.length)peerRef.current.connectToParticipants(initiators).catch(console.warn);
  },[snap.participants,snap.admitted,mode,iceReady,peer.isInitialized,closed,userId,isHost,self?.is_speaker,onRemoved,removeScreen]);
+ // Siatka bezpieczeństwa połączeń (19.12.2026): jeśli z osobą, z którą mamy się połączyć, po 8 s nie ma połączenia,
+ // pokój sam robi to, co dotąd trzeba było klikać („Ponów”) albo co działo się dopiero po przełączeniu karty.
+ // Tylko strona inicjująca parę (ta sama zasada co wyżej), najwyżej 4 próby z rosnącą przerwą.
+ const live=useRef({});live.current={streams,participants:snap.participants,self,mode,peerStates:peer.peerStates};
+ useEffect(()=>{
+   if(!iceReady||!peer.isInitialized||!snap.admitted||closed)return undefined;
+   const seenAt=new Map(),tries=new Map();
+   const id=setInterval(()=>{
+     const {streams:st,participants,self:me,mode:md,peerStates}=live.current;const now=Date.now();
+     const mine=isHost||!!me?.is_speaker;
+     const present=new Set();
+     for(const p of participants||[]){
+       if(p.user_id===userId)continue;
+       const theirs=p.is_host||p.is_speaker;
+       if(md==="broadcast"){if(!mine&&!theirs)continue;if(mine!==theirs?!mine:!(userId>p.user_id))continue;}
+       else if(!(userId>p.user_id))continue;
+       present.add(p.user_id);
+       if(!seenAt.has(p.user_id))seenAt.set(p.user_id,now);
+       const ice=peerStates?.get?.(p.user_id);
+       if(st[p.user_id]||ice==="connected"||ice==="completed"){tries.delete(p.user_id);continue;}
+       const n=tries.get(p.user_id)||0;
+       if(n>=4||now-seenAt.get(p.user_id)<8000+n*10000)continue;
+       tries.set(p.user_id,n+1);
+       peerRef.current.reconnectToPeer(p.user_id).catch(()=>{});
+     }
+     for(const k of [...seenAt.keys()])if(!present.has(k)){seenAt.delete(k);tries.delete(k);}
+   },3000);
+   return()=>clearInterval(id);
+ },[iceReady,peer.isInitialized,snap.admitted,closed,userId,isHost]);
  useEffect(()=>{
    if(!snap.admitted||!peer.isInitialized)return;
    signaling.updateParticipantStatus({is_muted:peer.isMuted,is_video_off:peer.isVideoOff,is_screen_sharing:peer.isScreenSharing,hand_raised:raised});
@@ -322,6 +353,7 @@ export default function StudioRoom({initial,onExit}){
       <button className={ui.round} onClick={()=>media("cam")} disabled={busy} aria-pressed={!peer.isVideoOff}><span className={peer.isVideoOff?ui.discOff:ui.disc}>{peer.isVideoOff?<VideoOff size={20}/>:<Video size={20}/>}</span>Kamera</button>
       <button className={ui.round+" hidden sm:flex"} onClick={()=>media("screen")} disabled={busy||!navigator.mediaDevices?.getDisplayMedia} aria-pressed={peer.isScreenSharing}><span className={peer.isScreenSharing?ui.discOn:ui.disc}>{peer.isScreenSharing?<MonitorOff size={20}/>:<MonitorUp size={20}/>}</span>Ekran</button>
       {background.supported&&<button className={ui.round+" hidden sm:flex"} onClick={()=>setShowBackground(v=>!v)} aria-expanded={showBackground}><span className={background.choice.kind!=="none"?ui.discOn:ui.disc}><Droplets size={20}/></span>Tło</button>}
+      <button className={ui.round+" hidden sm:flex"} onClick={()=>setShowDevices(v=>!v)} aria-expanded={showDevices} title="Kamera, mikrofon i głośniki"><span className={showDevices?ui.discOn:ui.disc}><Settings2 size={20}/></span>Urządzenia</button>
      </>}
      {!isHost&&<button className={ui.round} onClick={()=>setRaised(v=>!v)} aria-pressed={raised}><span className={raised?ui.discOn:ui.disc}><Hand size={20}/></span>{raised?"Opuść rękę":"Ręka"}</button>}
      <span className="hidden sm:contents"><ReactionPicker onPick={reactions.send} disabled={!!self?.chat_muted}/></span>
@@ -335,6 +367,7 @@ export default function StudioRoom({initial,onExit}){
      <button className={ui.round} onClick={leave}><span className={ui.discDanger}><PhoneOff size={20}/></span>Wyjdź</button>
     </nav>
 
+    {showDevices&&canSpeak&&<DevicesPanel stream={peer.localStream} switchDevice={peerRef.current.switchDevice||(async()=>false)} onClose={()=>setShowDevices(false)}/>}
     {showBackground&&canSpeak&&<section className={ui.panel+" p-3 space-y-3"} aria-label="Tło kamery">
       <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Tło kamery {background.busy?"· przygotowanie…":""}</h3><button className={ui.small} onClick={()=>setShowBackground(false)} aria-label="Zamknij"><X size={14}/></button></div>
       <div className="flex flex-wrap gap-2">
@@ -382,6 +415,7 @@ export default function StudioRoom({initial,onExit}){
     <div className="mb-3 flex items-center justify-between"><span className="text-sm font-semibold">Więcej</span><button className={ui.small} onClick={()=>setMore(false)} aria-label="Zamknij"><X size={14}/></button></div>
     <div className="grid grid-cols-4 gap-3" onClick={()=>setMore(false)}>
      {canSpeak&&background.supported&&<button className={ui.round} onClick={()=>setShowBackground(v=>!v)}><span className={background.choice.kind!=="none"?ui.discOn:ui.disc}><Droplets size={20}/></span>Tło</button>}
+     {canSpeak&&<button className={ui.round} onClick={()=>setShowDevices(v=>!v)}><span className={ui.disc}><Settings2 size={20}/></span>Urządzenia</button>}
      {isHost&&<button className={ui.round} onClick={()=>setStageMenu(v=>!v)}><span className={contentOn?ui.discOn:ui.disc}><Presentation size={20}/></span>Pokaż</button>}
      {isHost&&<button className={ui.round} onClick={()=>setHostTools(v=>!v)}><span className={hostTools?ui.discOn:ui.disc}><Settings2 size={20}/></span>Prowadzący</button>}
      {isHost&&<button className={ui.round} onClick={recording.on?recording.stop:recording.start}><span className={recording.on?ui.discOff:ui.disc}>{recording.on?<Square size={18}/>:<CircleDot size={20}/>}</span>{recording.on?"Zakończ nagr.":"Nagraj"}</button>}
