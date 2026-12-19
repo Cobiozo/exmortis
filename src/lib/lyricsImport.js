@@ -82,6 +82,19 @@ export function entriesOf(text) {
 
 // Po ręcznej poprawce tekstu: czasy zostają, jeśli liczba linii się zgadza (np. poprawiona literówka,
 // inaczej rozdzielone zwrotki). Inaczej null — synchronizacja nie pasuje już do tekstu.
+// Linie, które wyglądają na pocięte przez program do napisów (np. „zro z um ie , cz emu”):
+// spacja przed przecinkiem/kropką, jednoliterowy kawałek, który nie jest polskim słowem (a, i, o, u, w, z),
+// albo dwuliterowy kawałek bez samogłoski („cz”, „gn”).
+const VOWEL = /[aeiouyąęó]/i;
+const isFragment = (w) => (w.length === 1 && !/^[aiouwz]$/i.test(w)) || (w.length === 2 && !VOWEL.test(w));
+export function brokenLines(entries) {
+  return (entries || []).map((e, i) => {
+    const l = String(e.l || "");
+    const words = l.split(/\s+/).map((w) => w.replace(/[^\p{L}]/gu, "")).filter(Boolean);
+    return /\p{L}\s+[,.!?;:]/u.test(l) || words.some(isFragment) ? i + 1 : 0;
+  }).filter(Boolean);
+}
+
 export function remapTimes(czasy, text) {
   if (!Array.isArray(czasy) || !czasy.length) return null;
   const lines = entriesOf(text);

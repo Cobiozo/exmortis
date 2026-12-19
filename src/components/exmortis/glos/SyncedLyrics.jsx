@@ -72,7 +72,7 @@ export default function SyncedLyrics({ czasy, offset = 0, getTime, playing, tick
         <div aria-hidden="true" className="h-[30%]" />
         {czasy.map((e, i) => {
           const state = i === idx ? "now" : i < idx ? "past" : "next";
-          const cls = `${e.s && i ? (big ? "mt-7" : "mt-5") : big ? "mt-2.5" : "mt-1.5"} block w-full text-left font-exm-serif ${text} transition-[color,opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+          const cls = `${e.s && i ? (big ? "mt-7" : "mt-5") : big ? "mt-2.5" : "mt-1.5"} block w-full pr-[4%] text-left font-exm-serif ${text} transition-[color,opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
             state === "now" ? "origin-left scale-[1.03] text-[#fff6df] opacity-100 [text-shadow:0_0_24px_rgba(201,162,74,.35)]" : state === "past" ? "text-[#efe7d6] opacity-[.32]" : "text-[#efe7d6] opacity-[.48]"
           } ${onSeek ? "rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-exm-gold" : ""}`;
           return onSeek

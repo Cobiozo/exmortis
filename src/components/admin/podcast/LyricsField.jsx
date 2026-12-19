@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { FileUp, Undo2, Timer, X } from "lucide-react";
-import { lyricsFromFile, remapTimes } from "@/lib/lyricsImport";
+import { lyricsFromFile, remapTimes, brokenLines } from "@/lib/lyricsImport";
 import SyncedLyrics, { syncOf } from "@/components/exmortis/glos/SyncedLyrics";
 import { inp, lbl } from "./podAdmin";
 
@@ -30,7 +30,9 @@ export default function LyricsField({ tekst, czasy, offset, audioUrl, onChange }
       const prev = { tekst, czasy: czasy || null };
       onChange({ tekst: r.tekst, tekst_czasy: r.czasy });
       const timed = r.czasy ? " z czasami — tekst będzie podświetlał się razem z muzyką" : " (bez czasów — zwykły tekst)";
-      setInfo({ msg: `Wczytano ${r.linie} ${plLines(r.linie)} z pliku ${file.name}${timed}. Sprawdź tekst przed zapisem.`, prev: prev.tekst.trim() ? prev : null });
+      const bad = brokenLines(r.czasy || []);
+      setInfo({ msg: `Wczytano ${r.linie} ${plLines(r.linie)} z pliku ${file.name}${timed}. Sprawdź tekst przed zapisem.`, prev: prev.tekst.trim() ? prev : null,
+        warn: bad.length ? `Plik ma pocięte słowa (linie: ${bad.slice(0, 8).join(", ")}${bad.length > 8 ? "…" : ""}). To błąd programu, który zrobił napisy. Popraw te linie w polu obok albo wklej cały poprawny tekst — przy tej samej liczbie linii czasy zostaną zachowane.` : undefined });
     } catch (err) {
       setInfo({ err: err?.message || "Nie udało się odczytać pliku." });
     }
