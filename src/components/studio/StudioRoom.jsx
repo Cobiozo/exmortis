@@ -1,5 +1,5 @@
 import React,{useState,useRef,useEffect,useCallback,useMemo} from "react";
-import { Mic,MicOff,Video,VideoOff,MonitorUp,MonitorOff,PhoneOff,Hand,Users,MessageCircle,MessageSquareText,BarChart3,Radio,RefreshCw,LayoutGrid,Focus,Droplets,Presentation,CircleDot,Square,Settings2,X,Copy,MoreHorizontal,UserPlus,Check } from "lucide-react";
+import { Pin,PinOff,PictureInPicture2,VolumeX,Mic,MicOff,Video,VideoOff,MonitorUp,MonitorOff,PhoneOff,Hand,Users,MessageCircle,MessageSquareText,BarChart3,Radio,RefreshCw,LayoutGrid,Focus,Droplets,Presentation,CircleDot,Square,Settings2,X,Copy,MoreHorizontal,UserPlus,Check } from "lucide-react";
 import { useWebRTCPeer, DEFAULT_VIDEO_RESOLUTION, HD_VIDEO_RESOLUTION } from "@/hooks/useWebRTCPeer";
 import { useRoomSignaling } from "@/hooks/useRoomSignaling";
 import { useDeviceInfo } from "@/hooks/useDeviceInfo";
@@ -19,6 +19,7 @@ import { PeoplePanel, ChatPanel, QuestionsPanel, PinnedQuestion } from "./room/R
 import { useRoomReactions, ReactionsOverlay, ReactionPicker } from "./room/RoomReactions";
 import useRoomRecording from "./room/useRoomRecording";
 import useCleanRecording from "./room/useCleanRecording";
+import { useMutedSpeechHint, useRoomShortcuts, canPip, togglePip } from "./room/roomExtras";
 
 // EXLIVE v2 (17.12.2026): układ pokoju jak w noweeqq (scena + kolumna boczna z zakładkami, okrągły pasek sterowania,
 // pytania, reakcje, treści sceny, nagrywanie na hosting) w kolorach Exmortis. Silnik połączeń bez zmian.
@@ -28,7 +29,7 @@ const noStreams={};
 //  - fit="adapt": kafel przyjmuje kształt obrazu (rozmowa indywidualna, własny podgląd) — widać cały kadr;
 //  - siatka: kafel 16:9, obraz o innym kształcie jest pokazany w całości (pasy po bokach), a nie przycięty.
 const clampRatio=r=>Math.min(16/9,Math.max(9/16,r||16/9));
-function VideoTile({stream,name,local=false,off=false,muted=false,share=false,speaking=false,compact=false,host=false,fit="grid",onRatio}){
+function VideoTile({stream,name,local=false,off=false,muted=false,share=false,speaking=false,compact=false,host=false,fit="grid",onRatio,pinned=false,onPin}){
  const ref=useRef(null);const [blocked,setBlocked]=useState(false);const [ratio,setRatio]=useState(16/9);
  const play=useCallback(()=>{const el=ref.current;if(el){el.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}},[]);
  useEffect(()=>{const el=ref.current;if(!el)return;el.srcObject=stream||null;if(stream)play();return()=>{el.srcObject=null;};},[stream,play]);
@@ -36,7 +37,12 @@ function VideoTile({stream,name,local=false,off=false,muted=false,share=false,sp
  const measure=useCallback(()=>{const el=ref.current;if(el?.videoWidth&&el.videoHeight){const r=clampRatio(el.videoWidth/el.videoHeight);setRatio(r);onRatio?.(r);}},[onRatio]);
  const adapt=fit==="adapt"&&!share;
  const fill=adapt||(!share&&Math.abs(ratio-16/9)<0.2);
- return <div className={`relative overflow-hidden rounded-xl bg-[#151515] border-2 ${speaking?"border-[#C9A24A]":"border-white/10"} ${adapt?"":"aspect-video"} min-w-0 transition-colors`} style={adapt?{aspectRatio:String(ratio)}:undefined}>
+ return <div className={`group relative overflow-hidden rounded-xl bg-[#151515] border-2 ${speaking?"border-[#C9A24A]":"border-white/10"} ${adapt?"":"aspect-video"} min-w-0 transition-colors`} style={adapt?{aspectRatio:String(ratio)}:undefined}>
+  {/* Przypnij i obraz w obrazie (19.12.2026): na komputerze po najechaniu, na telefonie zawsze. */}
+  {(onPin||(!compact&&!local&&stream&&canPip()))&&<div className="absolute right-2 top-2 z-10 flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+   {onPin&&<button type="button" onClick={onPin} className="grid h-8 w-8 place-content-center rounded-full bg-black/65 text-[#F5EFE1] hover:text-[#E6C57C]" aria-pressed={pinned} aria-label={pinned?`Odepnij: ${name}`:`Przypnij: ${name}`} title={pinned?"Odepnij":"Przypnij na dużym obrazie"}>{pinned?<PinOff size={15}/>:<Pin size={15}/>}</button>}
+   {!compact&&!local&&stream&&canPip()&&<button type="button" onClick={()=>togglePip(ref.current)} className="grid h-8 w-8 place-content-center rounded-full bg-black/65 text-[#F5EFE1] hover:text-[#E6C57C]" aria-label={`Obraz w obrazie: ${name}`} title="Obraz w obrazie (okienko nad innymi programami)"><PictureInPicture2 size={15}/></button>}
+  </div>}
   <video ref={ref} autoPlay playsInline muted={local} onLoadedMetadata={measure} onResize={measure} className={`h-full w-full ${fill?"object-cover":"object-contain"} ${local&&!share?"-scale-x-100":""} ${off?"opacity-0":""}`} />
   {(!stream||off)&&<div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none bg-gradient-to-b from-[#1b1813] to-[#0f0f10]"><div className={`rounded-full ${compact?"w-10 h-10 text-sm":"w-16 h-16 text-xl"} grid place-content-center bg-[#292420] text-[#E6C57C] font-semibold`}>{initials(name)}</div>{!compact&&<span className="text-sm text-[#F5EFE1]/80">{name}</span>}</div>}
   {blocked&&stream&&!local&&<button className={ui.primary+" absolute top-2 left-2"} onClick={play}>Włącz dźwięk</button>}
@@ -125,6 +131,8 @@ export default function StudioRoom({initial,onExit}){
  const peerRef=useRef(peer);peerRef.current=peer;
  const background=useCameraBackground({stream:peer.localStream,userKey:userId,onTrack:peer.setVideoOverride});
  const [showBackground,setShowBackground]=useState(false);
+ const [pinned,setPinned]=useState(null); // przypięta osoba — duży obraz, reszta w pasku
+ const mutedHint=useMutedSpeechHint(peer.localStream,peer.isMuted,canSpeak&&!self?.force_muted);
  const ownInput=useRef(null);
  const recording=useRoomRecording({micStream:peer.localStream});
  // Nagranie na komputer: tylko kamery prowadzącego i osób na scenie (źródła ustawiane niżej, po wyliczeniu uczestników).
@@ -190,6 +198,16 @@ export default function StudioRoom({initial,onExit}){
    setNote("");setBusy(true);
    try{await (kind==="mic"?peerRef.current.toggleMute():kind==="cam"?peerRef.current.toggleVideo():peerRef.current.toggleScreenShare());}catch(e){setNote(e.message);}finally{setBusy(false);}
  };
+ // Skróty: M — mikrofon, V — kamera, spacja przytrzymana — mów (19.12.2026).
+ useRoomShortcuts({enabled:canSpeak&&!!snap.admitted&&!closed,muted:peer.isMuted,onMic:()=>{if(!self?.force_muted)media("mic");},onCam:()=>media("cam")});
+ // Wycisz wszystkich (jak w Zoomie): wyciszenie u każdego, potem zdjęcie blokady — każdy może sam włączyć mikrofon.
+ const muteAll=()=>{
+  const targets=(snap.participants||[]).filter(p=>p.user_id!==userId&&!p.is_muted&&!p.force_muted).map(p=>p.user_id);
+  if(!targets.length){setNote("Wszyscy mają już wyciszone mikrofony.");return;}
+  targets.forEach(target=>run("force_mute",{target,value:true}));
+  setTimeout(()=>targets.forEach(target=>run("force_mute",{target,value:false})),4000);
+  setNote(`Wyciszono ${targets.length} ${targets.length===1?"osobę":"osoby"}. Każdy może sam włączyć mikrofon.`);
+ };
  const members=(snap.participants||[]).filter(p=>p.user_id!==userId);
  const streamMap=useMemo(()=>new Map(Object.entries(streams)),[streams]);
  const speaking=useMultiVoiceActivity(streamMap);
@@ -224,10 +242,15 @@ export default function StudioRoom({initial,onExit}){
  const contentOn=!!content;
  const sceneVis=sceneOn&&!contentOn;
  // Kamery: przy treści/udostępnianiu na komputerze idą do kolumny bocznej (nie zasłaniają slajdu), na telefonie — pasek pod sceną.
- const cameraTiles=(compact)=><>
-  {canSpeak&&<VideoTile compact={compact} stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost}/>}
-  {visible.map(p=><VideoTile compact={compact} key={p.user_id} stream={streams[p.user_id]} name={p.display_name} off={p.is_video_off} muted={p.is_muted} host={p.is_host} speaking={speaking?.get?.(p.user_id)}/>)}
+ // Przypinanie (19.12.2026): kliknięta osoba na dużym obrazie, reszta w pasku pod nią; drugie kliknięcie odpina.
+ const pin=(id)=>()=>setPinned(v=>v===id?null:id);
+ const meTile=(compact,props={})=><VideoTile compact={compact} stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost} {...props}/>;
+ const personTile=(p,compact,props={})=><VideoTile compact={compact} key={p.user_id} stream={streams[p.user_id]} name={p.display_name} off={p.is_video_off} muted={p.is_muted} host={p.is_host} speaking={speaking?.get?.(p.user_id)} {...props}/>;
+ const cameraTiles=(compact,pinnable=false)=><>
+  {canSpeak&&meTile(compact,pinnable?{onPin:pin("me"),pinned:pinned==="me"}:{})}
+  {visible.map(p=>personTile(p,compact,pinnable?{onPin:pin(p.user_id),pinned:pinned===p.user_id}:{}))}
  </>;
+ const pinnedOk=pinned&&(pinned==="me"?canSpeak:visible.some(p=>p.user_id===pinned));
  const shareTiles=<>{peer.isScreenSharing&&<VideoTile stream={peer.screenStream} name="Mój ekran" local share/>}{shared.map(([id,s])=><VideoTile key={"s"+id} stream={s} name={members.find(p=>p.user_id===id)?.display_name} share/>)}</>;
  const focusMode=contentOn||(showShare&&layout==="spotlight");
  const speakerCount=(canSpeak?1:0)+visible.length;
@@ -246,6 +269,7 @@ export default function StudioRoom({initial,onExit}){
       <button className={ui.control} onClick={()=>{const q=quality.width===1280?HD_VIDEO_RESOLUTION:DEFAULT_VIDEO_RESOLUTION;setQuality(q);peerRef.current.changeVideoQuality(q);}}>Jakość obrazu: {quality.width===1280?"720p":"1080p"}</button>
       <button className={ui.control+" sm:hidden"} onClick={recording.on?recording.stop:recording.start}>{recording.on?"Zakończ nagranie":"Nagraj"}</button>
       <button className={clean.on?ui.danger:ui.control} onClick={clean.on?clean.stop:clean.start} title="Tylko Ty i osoby na scenie, plik na Twoim komputerze — do obróbki">{clean.on?<><Square size={14}/> Zakończ nagrywanie na komputer</>:<><CircleDot size={14}/> Nagraj na komputer (Ty i prelegenci)</>}</button>
+      <button className={ui.control} onClick={muteAll}><VolumeX size={15}/> Wycisz wszystkich</button>
       <button className={ui.danger} onClick={()=>{if(window.confirm("Zakończyć spotkanie dla wszystkich?"))run("end")}}>Zakończ dla wszystkich</button>
      </div>
      <SceneHostBar bridge={bridge} control={ui.control} primary={ui.primary} onSceneShown={()=>{if(!peerRef.current.isMuted)peerRef.current.toggleMute().catch(console.warn);setNote("Mikrofon wyciszony na czas sceny Studia. Włącz go, gdy zaczniesz mówić.");}}/>
@@ -305,9 +329,16 @@ export default function StudioRoom({initial,onExit}){
        <VideoTile fit="adapt" onRatio={setRemoteRatio} stream={streams[visible[0].user_id]} name={visible[0].display_name} off={visible[0].is_video_off} muted={visible[0].is_muted} host={visible[0].is_host} speaking={speaking?.get?.(visible[0].user_id)}/>
        <div className="absolute right-2 top-2 z-10 w-20 shadow-xl sm:right-3 sm:top-3 sm:w-36 lg:w-44"><VideoTile fit="adapt" compact stream={background.viewStream} name={self?.display_name||"Ja"} local off={peer.isVideoOff} muted={peer.isMuted} host={isHost}/></div>
      </div>}
-     {!sceneVis&&!focusMode&&!(canSpeak&&visible.length===1&&!showShare)&&<div className={`grid gap-2 ${gridCols}`}>
+     {!sceneVis&&!focusMode&&pinnedOk&&speakerCount>2&&<div className="space-y-2">
+       <div className="mx-auto w-full" style={{maxWidth:"min(100%, calc((100dvh - 400px) * 16 / 9))"}}>{pinned==="me"?meTile(false,{onPin:pin("me"),pinned:true}):personTile(visible.find(p=>p.user_id===pinned),false,{onPin:pin(pinned),pinned:true})}</div>
+       <div className="flex justify-center gap-2 overflow-x-auto pb-1 [&>*]:w-40 [&>*]:shrink-0 sm:[&>*]:w-48">
+        {canSpeak&&pinned!=="me"&&meTile(true,{onPin:pin("me")})}
+        {visible.filter(p=>p.user_id!==pinned).map(p=>personTile(p,true,{onPin:pin(p.user_id)}))}
+       </div>
+     </div>}
+     {!sceneVis&&!focusMode&&!(pinnedOk&&speakerCount>2)&&!(canSpeak&&visible.length===1&&!showShare)&&<div className={`grid gap-2 ${gridCols}`}>
        {layout==="grid"&&showShare&&shareTiles}
-       {cameraTiles(false)}
+       {cameraTiles(false,true)}
        {!canSpeak&&!visible.length&&<div className="grid aspect-video place-content-center rounded-xl border border-white/10 bg-[#121212] p-8 text-center text-[#F5EFE1]/70">Oczekiwanie na prowadzącego.</div>}
      </div>}
     </div>
@@ -315,6 +346,7 @@ export default function StudioRoom({initial,onExit}){
     {(focusMode||(sceneVis&&isHost))&&speakerCount>0&&<div className="flex gap-2 overflow-x-auto pb-1 lg:hidden [&>*]:w-40 [&>*]:shrink-0">{cameraTiles(true)}</div>}
     {sceneVis&&!isHost&&speakerCount>0&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:hidden">{cameraTiles(true)}</div>}
 
+    {mutedHint&&peer.isMuted&&<div role="status" className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-[#C9A24A]/50 bg-[#1a160f] px-3 py-2 text-sm text-[#F5EFE1]"><VolumeX size={16} className="text-[#E6C57C]"/>Mówisz, ale masz wyciszony mikrofon.<button className={ui.small+" !border-[#C9A24A] !text-[#E6C57C]"} onClick={()=>media("mic")}>Włącz mikrofon</button><span className="hidden text-xs text-[#F5EFE1]/60 sm:inline">albo przytrzymaj spację</span></div>}
     {/* Pasek sterowania */}
     <nav className="sticky bottom-0 z-10 -mx-3 !mt-auto flex flex-nowrap sm:flex-wrap items-start justify-around sm:justify-center gap-x-2 gap-y-3 border-t border-white/10 bg-[#0C0C0D]/95 px-2 pb-3 pt-3 backdrop-blur md:-mx-4" aria-label="Sterowanie pokojem">
      {canSpeak&&<>
