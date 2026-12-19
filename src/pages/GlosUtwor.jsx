@@ -12,6 +12,7 @@ import NotFoundUtwor from "@/components/exmortis/glos/NotFoundUtwor";
 import { FavButton, PlaylistMenu, Stars } from "@/components/exmortis/glos/center/libUi";
 import { fmt, loadGlos } from "@/components/exmortis/glos/center/glosData";
 import { YtPlay } from "@/components/exmortis/glos/center/ui";
+import SyncedLyrics, { syncOf } from "@/components/exmortis/glos/SyncedLyrics";
 
 // Strona jednego utworu (30.11.2026): /glos/muzyka/<slug> — adres do udostępniania. Bez autostartu dźwięku.
 // Podgląd linku (okładka, tytuł, opis) podaje serwer strony; tu tytuł karty i adres kanoniczny.
@@ -56,6 +57,7 @@ export default function GlosUtwor() {
     p.play(songItem(song), 0);
   };
   const lyrics = song.tekst?.trim() || "";
+  const sync = audio ? syncOf(song) : null;
   const related = album?.songs.find((entry) => entry.id !== song.id);
   // Wejście z listy (historia w obrębie strony) — cofnięcie przywraca katalog, zakładkę i miejsce na liście.
   const inApp = location.key && location.key !== "default";
@@ -108,7 +110,16 @@ export default function GlosUtwor() {
           {lyrics && (
             <section aria-labelledby="tekst-utworu" className="mt-8 max-w-[62ch] scroll-mt-[calc(var(--exm-header-h)+16px)] border-t border-exm-line pt-6">
               <h2 id="tekst-utworu" tabIndex={-1} className="exm-h3 outline-none scroll-mt-[calc(var(--exm-header-h)+16px)]">Tekst</h2>
-              <p className="mt-4 whitespace-pre-line font-exm-serif text-[18px] leading-[1.7] text-[#efe7d6] sm:text-[19px]">{lyrics}</p>
+              {sync && on ? (
+                // Utwór gra: tekst zsynchronizowany w oknie (19.12.2026); kliknięcie linii przewija nagranie.
+                <SyncedLyrics czasy={sync} offset={Number(song.tekst_przesuniecie) || 0} getTime={p.time} playing={p.playing} tick={p.t}
+                  onSeek={(t) => { p.seek(t); if (!p.playing) p.resume(); }} className="mt-4 h-[min(60vh,520px)]" />
+              ) : (
+                <>
+                  {sync && audio && <p className="mt-2 text-[13px] text-exm-muted">Włącz utwór — tekst będzie podświetlał się razem z muzyką.</p>}
+                  <p className="mt-4 whitespace-pre-line font-exm-serif text-[18px] leading-[1.7] text-[#efe7d6] sm:text-[19px]">{lyrics}</p>
+                </>
+              )}
             </section>
           )}
           {related && <section className="mt-8 border-t border-exm-line pt-5">

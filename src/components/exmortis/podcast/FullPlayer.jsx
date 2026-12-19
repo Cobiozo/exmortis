@@ -7,6 +7,7 @@ import { isMusic, kindOf } from "./playerStore";
 import { fmtT } from "./podcastUtils";
 import SeekBar from "./SeekBar";
 import PlayerQueue from "./PlayerQueue";
+import SyncedLyrics, { syncOf } from "@/components/exmortis/glos/SyncedLyrics";
 import { canVolume } from "./canVolume";
 import { songPath } from "@/components/exmortis/glos/musicUtils";
 import { loadGlos } from "@/components/exmortis/glos/center/glosData";
@@ -172,7 +173,12 @@ export default function FullPlayer({ onClose }) {
             </div>
             {tab === "tekst" && (music
               ? (info === null ? <p className="text-exm-muted">Wczytywanie…</p>
-                : info.tekst ? <><p className="whitespace-pre-line font-exm-serif text-[20px] leading-[1.6] text-[#efe7d6]">{info.tekst}</p><p className="mt-4 text-[12px] text-exm-muted">Tekst wyświetlany jako całość — bez synchronizacji z nagraniem.</p></>
+                : syncOf(info) ? (
+                  // Tekst zsynchronizowany (19.12.2026): podąża za nagraniem, kliknięcie linii przewija utwór.
+                  <SyncedLyrics czasy={syncOf(info)} offset={Number(info.tekst_przesuniecie) || 0} getTime={p.time} playing={p.playing} tick={p.t}
+                    onSeek={(t) => { p.seek(t); if (!p.playing) p.resume(); }} size="lg" className="h-[56vh] min-h-[280px] lg:h-[calc(100dvh-230px)]" />
+                )
+                : info.tekst ? <p className="whitespace-pre-line font-exm-serif text-[20px] leading-[1.6] text-[#efe7d6]">{info.tekst}</p>
                 : <p className="text-exm-muted">Tekst tego utworu nie został jeszcze dodany.</p>)
               : <p className="whitespace-pre-line text-[16px] leading-relaxed text-exm-text">{ep.opis_krotki || "Opis odcinka znajdziesz na jego stronie."}</p>)}
             {tab === "info" && (

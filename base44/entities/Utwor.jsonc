@@ -30,6 +30,15 @@
       "type": "string",
       "description": "Tekst utworu (rozwijany na stronie, tylko gdy uzupe\u0142niony)"
     },
+    "tekst_czasy": {
+      "type": "array",
+      "description": "Tekst zsynchronizowany z nagraniem (19.12.2026): [{ t: sekunda startu, l: linia, s?: 1 = nowa zwrotka }] z pliku SRT/LRC/VTT",
+      "items": { "type": "object" }
+    },
+    "tekst_przesuniecie": {
+      "type": "number",
+      "description": "Korekta całej synchronizacji w sekundach (+ wcześniej, − później)"
+    },
     "kategoria": {
       "type": "string"
     },

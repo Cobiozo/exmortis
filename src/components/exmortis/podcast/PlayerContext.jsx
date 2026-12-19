@@ -231,6 +231,8 @@ export function PodcastPlayerProvider({ children }) {
 
   const api = {
     ep, queue, playing, buffering, error, restored, t, dur, volume, buffered: restored ? 0 : buffered, play, pause, resume, next, prev, seek, skip,
+    // Dokładny czas (ułamki sekund) do tekstu zsynchronizowanego — `t` zmienia się tylko co sekundę.
+    time: () => (R.current.restored ? R.current.t : a.current?.currentTime || 0),
     rate: isMusic(ep) ? 1 : rate,
     hasNext: !!step(1), hasPrev: !!step(-1),
     shuffle: mode.shuffle, repeat: mode.repeat,

@@ -8,6 +8,7 @@ import MusicInfo from "./now/MusicInfo";
 import MusicProgress from "./now/MusicProgress";
 import MusicTransport from "./now/MusicTransport";
 import MusicExtras from "./now/MusicExtras";
+import SyncedLyrics, { syncOf } from "./SyncedLyrics";
 
 // Główny odtwarzacz muzyki (etap 1, 30.11.2026): okładka, informacje, pasek postępu, kontrolki ikonowe, dodatki.
 // Własne audio → wspólny odtwarzacz strony (gra dalej między stronami, zsynchronizowany z belką).
@@ -16,6 +17,7 @@ export default function MusicNowCard({ song, pos, n, started, live, collection, 
   const p = usePodcastPlayer();
   const [lyrics, setLyrics] = useState(false);
   const audio = hasAudio(song);
+  const sync = syncOf(song);
   const vid = ytId(song);
   const eyebrow = live || (!audio && started) ? "Teraz gra" : song.wyrozniony ? "Wyróżniony utwór" : "Utwór";
   const loading = audio && p?.ep?.id === song.id && p.buffering;
@@ -60,7 +62,15 @@ export default function MusicNowCard({ song, pos, n, started, live, collection, 
         {lyrics && song.tekst?.trim() && (
           <div id="glos-tekst" className="border-t border-exm-line px-5 py-5 md:px-6">
             <p className="exm-eyebrow mb-3">Tekst utworu</p>
-            <p className="whitespace-pre-line text-[15px] leading-relaxed text-exm-text">{song.tekst}</p>
+            {sync && audio && p?.ep?.id === song.id ? (
+              <SyncedLyrics czasy={sync} offset={Number(song.tekst_przesuniecie) || 0} getTime={p.time} playing={p.playing} tick={p.t}
+                onSeek={(t) => { p.seek(t); if (!p.playing) p.resume(); }} className="h-[360px]" />
+            ) : (
+              <>
+                {sync && audio && <p className="mb-3 text-[13px] text-exm-muted">Włącz utwór — tekst będzie podświetlał się razem z muzyką.</p>}
+                <p className="whitespace-pre-line text-[15px] leading-relaxed text-exm-text">{song.tekst}</p>
+              </>
+            )}
           </div>
         )}
       </article>

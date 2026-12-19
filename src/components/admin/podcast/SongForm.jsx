@@ -105,7 +105,7 @@ export default function SongForm({ song, nextOrder, firstOrder = 0, onDone, onCa
       </div>
       <CoverField value={f.okladka || ""} youtubeUrl={f.youtube_url} onChange={(url) => set({ okladka: url })} onError={setErr} />
       <label className={lbl}>Opis<textarea rows={2} className={inp} value={f.opis || ""} onChange={(e) => set({ opis: e.target.value })} /></label>
-      <LyricsField value={f.tekst || ""} onChange={(tekst) => set({ tekst })} />
+      <LyricsField tekst={f.tekst || ""} czasy={f.tekst_czasy} offset={f.tekst_przesuniecie} audioUrl={f.audio_url} onChange={set} />
       <SongPlaylists playlists={pls} selected={plSel} onChange={setPlSel} />
       <SongPreview song={f} />
       {note && <p className="text-xs text-foreground/60">{note}</p>}
